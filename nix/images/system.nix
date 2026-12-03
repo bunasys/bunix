@@ -98,6 +98,9 @@ stagedBuild {
     base.boot-picture
     # the locale systemd gives every service and session
     base.c-utf8-locale
+    # what a person asks which libraries a program needs, and finds
+    # missing
+    base.ldd
   ]
   # and what a Mac's own boot loader loads from the ESP, for the
   # installer to put there (x86 has no such Mac to start)
