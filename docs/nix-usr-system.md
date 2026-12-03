@@ -889,8 +889,9 @@ tools/mac-stage1.sh <id of the ESP> [try | put root@<address>]
   image with glibc has its headers and static libraries; one with ncurses
   has its .pc files.  gcc is split by hand (above); the rest are not.
 - **Scripts in glibc.**  ldd, sotruss, tzselect and xtrace are bash
-  scripts, and glibc cannot depend on bash, which depends on glibc.  They
-  are left out for now; they belong in a small package of their own.
+  scripts, and glibc cannot depend on bash, which depends on glibc.  ldd
+  is in a small package of its own (base.nix, ldd), which takes the one
+  glibc's build made; the other three are left out for now.
 - **libgcc_s.**  glibc loads it by name when a thread is cancelled or
   exits early, which no check can see, and glibc cannot depend on a
   package built from it.  Every image lists `gccLibraries` in its contents.
