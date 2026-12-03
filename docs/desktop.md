@@ -50,11 +50,13 @@ and starts it.
 
 What changed from 0.4.0:
 
-- **No GTK 4**, libadwaita, gtk4-layer-shell or graphene for the
-  desktop's own programs (the browser brings them; gdk-pixbuf is there
-  for the browser and a Touch Bar's tiny-dfr), and
+- **No GTK 4**, libadwaita, gtk4-layer-shell or graphene (gdk-pixbuf
+  is there for a Touch Bar's tiny-dfr), and
   Alacritty for a terminal where 0.4.0 had Ghostty, which is a GTK
   program.  Nothing of the rest needs GTK.
+- **No browser.**  Hudhud was in the extension, and is not any more
+  (2026-12-03): a person brings the browser they want.  Its packages
+  stay in `nix/browser.nix` (`docs/browser.md`).
 - **Noto Serif for serif**, where 0.4.0 had Noto Naskh Arabic first,
   which carries Latin letters too, and drew English serif text in them
   (`files/fontconfig/58-bunix-fonts.conf`).  Arabic serif text is still
