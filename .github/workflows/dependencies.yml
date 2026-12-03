@@ -3,7 +3,7 @@
 # and the crates beside it; not the bootstrap's seed), posted to one
 # tracking issue, which each run replaces with its report.
 #
-# On bunasys' own runners (tools/firecracker-runner): a fresh VM per run.
+# On GitHub's default runners.
 # Runs only from main, on a schedule or by hand; never for pull requests.
 name: Dependencies
 
@@ -23,13 +23,13 @@ concurrency:
 
 jobs:
   check:
-    runs-on: bunix-firecracker
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - name: Check out
-        run: |
-          git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY" bunix
-          git -C bunix log -1 --format='%H %s'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: bunix
 
       - name: PyYAML
         run: |
