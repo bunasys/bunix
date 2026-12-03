@@ -19,6 +19,11 @@
 # binutils, make and patch are in the llvm extension too: either works
 # without the other, and with both on, the two copies are the same files.
 #
+# Not cc and c++: they are the llvm extension's, clang's.  With both on,
+# which one a name ran would depend on the order sysext lays them in.  Here
+# gcc is gcc and g++; a build that asks for cc alone is told CC=gcc.  A
+# bunix package's build never sees these: it has its own /usr.
+#
 #   signature, version
 #           as images/extension.nix takes them
 { system ? builtins.currentSystem, signature ? null, version ? import ../release.nix }:
@@ -37,4 +42,5 @@ extension {
     tools.make tools.patch tools.xz tools.m4 tools.bison tools.python
   ];
   keep = [ "include/c++" "${libraries}/libstdc++.a" "${libraries}/libsupc++.a" ];
+  without = [ "bin/cc" "bin/c++" ];
 }
