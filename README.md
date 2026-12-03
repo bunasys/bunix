@@ -58,6 +58,7 @@ downloaded and laid over `/usr` when it is turned on:
 bunix ext                    # the extensions, and which are on
 bunix ext enable devtools    # git, gdb, strace, file, bsdtar and unzip, Node.js, Nix
 bunix ext enable llvm        # clang and lld, make, cmake, meson, ninja
+bunix ext enable gcc         # gcc, binutils, make, bison, Python: what bunix is built with
 ```
 
 Other programs are built on the machine, by the llvm extension, from
