@@ -11,7 +11,8 @@
 #      update puts it, and systemd-sysext merges it; the unit it brings
 #      (the font cache) runs, the generic font names are the fonts bunix
 #      means, in English and Arabic, and libinput's udev rules reach the
-#      keyboard, which was there before them; and upower answers
+#      keyboard, which was there before them; upower answers; and
+#      xdg-open opens a link in the application set for its scheme
 #   2. the login screen comes up: greetd, upheld once merged, runs DMS's
 #      greeter on tty1, in niri, which draws with OpenGL through Mesa's
 #      llvmpipe; libinput finds the keyboard; niri takes a picture of the
@@ -184,6 +185,32 @@ if grep -q "failed to load config file" "$work/upower-journal.log"; then
     fail "upower did not find its settings; see $work/upower-journal.log"
 fi
 echo "  upower answers, with its settings"
+# xdg-open, the generic way it takes on niri (desktop/xdg-utils.sh): a
+# link goes to the application its scheme's default names, found by
+# xdg-mime in a home's mimeapps.list and applications/; and xdg-mime
+# tells a local file's type with `file`.  The application is the test's:
+# it writes down the link it was given.  xdg-open asks xdg-mime only when
+# there is a display, and looks for none but the variable's being set.
+in_guest "sh -s" > "$work/xdg-open.log" 2>&1 <<'EOF' || fail "could not set up xdg-open's test; see $work/xdg-open.log"
+set -e
+home=/tmp/xdg-test
+mkdir -p $home/.config $home/.local/share/applications
+printf '#!/bin/sh\necho "$1" > %s/opened\n' $home > $home/handler
+chmod 755 $home/handler
+printf '[Desktop Entry]\nType=Application\nName=bunix test\nExec=%s/handler %%u\n' $home \
+    > $home/.local/share/applications/bunix-test.desktop
+printf '[Default Applications]\nx-scheme-handler/bunix-test=bunix-test.desktop\n' > $home/.config/mimeapps.list
+echo hello > $home/note.txt
+EOF
+xdg_test_env="env HOME=/tmp/xdg-test XDG_CONFIG_HOME=/tmp/xdg-test/.config XDG_DATA_HOME=/tmp/xdg-test/.local/share WAYLAND_DISPLAY=wayland-test"
+in_guest "$xdg_test_env xdg-open bunix-test://hello && cat /tmp/xdg-test/opened" >> "$work/xdg-open.log" 2>&1 \
+    || fail "xdg-open did not open a link; see $work/xdg-open.log"
+grep -q '^bunix-test://hello$' "$work/xdg-open.log" \
+    || fail "xdg-open gave the link's application something else; see $work/xdg-open.log"
+xdg_filetype=$(in_guest "$xdg_test_env xdg-mime query filetype /tmp/xdg-test/note.txt") \
+    || fail "xdg-mime could not tell a file's type"
+[ "$xdg_filetype" = text/plain ] || fail "xdg-mime says a text file is $xdg_filetype"
+echo "  xdg-open opens a link in the application its scheme's default names, and xdg-mime tells a file's type"
 
 echo "2. the login screen comes up"
 # The services the login screen needs, upheld once merged: the list of

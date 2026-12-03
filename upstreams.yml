@@ -891,6 +891,11 @@ wireplumber:
   anitya: 235056
   debian: wireplumber
   alpine: wireplumber
+xdg-utils:
+  anitya: 5176
+  cpe: 'a:freedesktop:xdg-utils'
+  debian: xdg-utils
+  alpine: xdg-utils
 xkeyboard-config:
   anitya: 5191
   debian: xkeyboard-config
