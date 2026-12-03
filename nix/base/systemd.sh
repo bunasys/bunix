@@ -28,6 +28,10 @@ version=$(cat meson.version)
 #   looks at the machine that builds it.
 # fallback-hostname: the machine's name until /etc has one, which on a
 #   first boot from a disk is some way into the boot.
+# backlight: systemd-backlight, which keeps each backlight's brightness,
+#   and a keyboard's (an LED named *kbd_backlight), across boots: the
+#   kernel starts them where the firmware left them, a Mac's keyboard
+#   dark.  The Touch Bar's is tiny-dfr's to set (desktop/tiny-dfr.sh).
 # time-epoch: the time a clock is not allowed to be before, for a machine
 #   whose own clock starts at 1970: the first of November 2026, to be
 #   moved on with the version.  Left alone it is the time of the build,
@@ -58,7 +62,7 @@ meson setup build --prefix=/usr --bindir=bin --sbindir=bin --libdir=lib/$triplet
     -Dmachined=false -Dportabled=false -Duserdb=false \
     -Dcoredump=false -Doomd=false -Dhibernate=false \
     -Dutmp=false -Dbinfmt=false -Dfirstboot=false -Drandomseed=false \
-    -Dbacklight=false -Drfkill=false -Dvconsole=false -Dquotacheck=false \
+    -Dbacklight=true -Drfkill=false -Dvconsole=false -Dquotacheck=false \
     -Dstoragetm=false -Dhwdb=true -Dkernel-install=false \
     -Dnss-myhostname=false -Dnss-systemd=false -Didn=false \
     -Dtranslations=false -Dtests=false -Dinstall-tests=false

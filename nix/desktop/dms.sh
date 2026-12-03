@@ -67,6 +67,19 @@ for part in binds layout colors alttab input; do
 done
 sed -i 's/{{TERMINAL_COMMAND}}/alacritty/g' $niri/config.kdl $niri/dms/binds.kdl
 sed -i '/^        xkb {$/a\            layout "us,ara"\n            options "grp:alt_shift_toggle"' $niri/config.kdl
+# The keyboard's backlight keys (on a Mac with a Touch Bar, its two keys
+# of a backlight), which DMS's keys leave out: DMS sets the LED through
+# logind, as it does the screen's backlight.  Before its keys of input,
+# after those of the screen's brightness.
+sed -i '/^    \/\/ === Input ===$/i\
+    XF86KbdBrightnessUp allow-when-locked=true {\
+       spawn "dms" "ipc" "call" "brightness" "increment" "10" "leds:kbd_backlight";\
+    }\
+    XF86KbdBrightnessDown allow-when-locked=true {\
+       spawn "dms" "ipc" "call" "brightness" "decrement" "10" "leds:kbd_backlight";\
+    }\
+' $niri/dms/binds.kdl
+grep -q '^    XF86KbdBrightnessUp ' $niri/dms/binds.kdl
 if grep -rq '{{' $niri; then
     echo "dms.sh: a template left unfilled in $niri" >&2
     exit 1
