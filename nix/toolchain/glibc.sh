@@ -28,8 +28,11 @@ make DESTDIR=$out install
 rm -r $out/etc/ld.so.cache $out/var
 
 # ldd, sotruss, tzselect and xtrace are bash scripts.  glibc cannot need
-# bash, which needs glibc; they are left out.  (`ld.so --list <program>`
-# is what ldd runs.)
+# bash, which needs glibc; they are left out of its /usr.  ldd is kept
+# beside it, in scripts/, which no image takes: the ldd package puts it in
+# /usr/bin, and needs bash (base.nix).
+mkdir $out/scripts
+mv $out/usr/bin/ldd $out/scripts/ldd
 for program in $out/usr/bin/*; do
     if [ "$(head -c 2 $program)" = '#!' ]; then
         rm $program
