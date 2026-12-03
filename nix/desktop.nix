@@ -261,6 +261,10 @@ let
   #   Noto Kufi Arabic, IBM Plex Sans Arabic, Tajawal
   #                                           Arabic, only by name
   #   Noto Color Emoji
+  #   Noto Sans Symbols, Noto Sans Symbols 2  symbols, only as fallback:
+  #                                           the other fonts lack them,
+  #                                           and they were drawn as
+  #                                           boxes (⎿ U+23BF, ⏵ U+23F5)
   # The files of the Google Fonts repository, at one commit, each pinned
   # (desktop/fonts.json); Kawkab Mono, which is not in it, from its
   # release's zip (libarchive's bsdtar unpacks it).  All under the SIL
