@@ -5,11 +5,13 @@
 # the compositor on seat0 leaves alone; the other starts tiny-dfr when
 # the bar's touch screen shows up, and names the bar's display and
 # backlight, which its unit waits for (docs/mac-touch-bar.md).  Upstream has the unit and rules under etc/, for /etc: here they
-# are the package's, under /usr/lib.  Its two empty units mask
-# systemd-backlight (base/systemd.sh) for the bar's backlight, which
-# tiny-dfr dims and blanks itself: brightness restored at boot would
-# fight it.  A third, for the bar of a 13-inch M1 (228600000.dsi.0,
-# which its rules name and its masks do not).
+# are the package's, under /usr/lib.  Not its two empty units, which
+# mask systemd-backlight (base/systemd.sh) for the bar's backlight, which
+# tiny-dfr dims and blanks itself: those are in /usr's own image
+# (images/system/usr/lib/systemd/system), with a third for a 13-inch
+# M1's bar (228600000.dsi.0).  From this extension they would come too
+# late: systemd-backlight runs at udev's first pass over the devices,
+# which can be before the extensions are merged.
 unpack $src
 
 # ../cargo.sh's lines that give cargo its crates (the same lines are in
@@ -39,9 +41,5 @@ install -D -m 755 target/release/tiny-dfr $out/usr/bin/tiny-dfr
 install -d $out/usr/share/tiny-dfr
 install -m 644 share/tiny-dfr/* $out/usr/share/tiny-dfr/
 install -D -m 644 etc/systemd/system/tiny-dfr.service $out/usr/lib/systemd/system/tiny-dfr.service
-install -m 644 -t $out/usr/lib/systemd/system \
-    'etc/systemd/system/systemd-backlight@backlight:appletb_backlight.service' \
-    'etc/systemd/system/systemd-backlight@backlight:228200000.display-pipe.0.service'
-: > "$out/usr/lib/systemd/system/systemd-backlight@backlight:228600000.dsi.0.service"
 install -D -m 644 -t $out/usr/lib/udev/rules.d \
     etc/udev/rules.d/99-touchbar-seat.rules etc/udev/rules.d/99-touchbar-tiny-dfr.rules

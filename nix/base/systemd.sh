@@ -31,7 +31,8 @@ version=$(cat meson.version)
 # backlight: systemd-backlight, which keeps each backlight's brightness,
 #   and a keyboard's (an LED named *kbd_backlight), across boots: the
 #   kernel starts them where the firmware left them, a Mac's keyboard
-#   dark.  The Touch Bar's is tiny-dfr's to set (desktop/tiny-dfr.sh).
+#   dark.  The Touch Bar's is tiny-dfr's to set: masked for it in /usr's
+#   image (desktop/tiny-dfr.sh says why there).
 # time-epoch: the time a clock is not allowed to be before, for a machine
 #   whose own clock starts at 1970: the first of November 2026, to be
 #   moved on with the version.  Left alone it is the time of the build,
