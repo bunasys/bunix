@@ -947,6 +947,20 @@ let
     env = { libfuse2_source = fetch sources.libfuse2; };
   };
 
+  # ---- Opening files and links ----------------------------------------------------
+
+  # xdg-open, and the xdg-mime it asks (desktop/xdg-utils.sh): what a
+  # program runs to open a file or an address in the person's chosen
+  # application.  Shell scripts; what they run is the system's (sh, sed,
+  # grep, coreutils), and `file`, which tells xdg-mime a local file's
+  # type, and which the system has not.
+  xdg-utils = mkSystemPackage {
+    name = "xdg-utils";
+    source = sources.xdg-utils;
+    script = ./desktop/xdg-utils.sh;
+    depends = [ tools.bash tools.coreutils tools.sed tools.grep base.file ];
+  };
+
   # ---- The Touch Bar -------------------------------------------------------------
 
   # A 13-inch MacBook Pro's Touch Bar (docs/mac-touch-bar.md): tiny-dfr
@@ -1040,6 +1054,6 @@ in
   inherit cli11 jemalloc quickshell go dms dms-greeter greetd accountsservice libgudev upower dbus-user-session;
   inherit alsa-lib alsa-ucm-conf alsa-ucm-conf-asahi pipewire lua wireplumber alsa-utils;
   inherit lv2 zix serd sord sratom lilv libsndfile lsp-plugins bankstown triforce speakersafetyd asahi-audio;
-  inherit alacritty libfuse3 libfuse2 fuse-hello;
+  inherit alacritty libfuse3 libfuse2 fuse-hello xdg-utils;
   inherit libxml2 gdk-pixbuf cargo-c librsvg tiny-dfr;
 }
