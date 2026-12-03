@@ -11,7 +11,8 @@
 #
 # What is kept of what every extension is stripped of: the C++ library's
 # headers, and its static libraries, with which a C++ program is linked
-# static (the seed's gcc is: tools/seed.sh).  gcc's own headers and
+# static (the seed's gcc is: tools/seed.sh).  libatomic's are among them:
+# gcc 16 links every C++ program with -latomic_asneeded.  gcc's own headers and
 # libgcc.a are under lib/gcc/, which no extension is stripped of.  The C
 # library's headers and static libraries are the system's (an image is of
 # whole packages, images/system.nix).
@@ -41,6 +42,11 @@ extension {
     toolchain.gcc
     tools.make tools.patch tools.xz tools.m4 tools.bison tools.python
   ];
-  keep = [ "include/c++" "${libraries}/libstdc++.a" "${libraries}/libsupc++.a" ];
+  keep = [
+    "include/c++"
+    "${libraries}/libstdc++.a" "${libraries}/libsupc++.a"
+    "${libraries}/libstdc++exp.a" "${libraries}/libstdc++fs.a"
+    "${libraries}/libatomic.a" "${libraries}/libatomic_asneeded.a"
+  ];
   without = [ "bin/cc" "bin/c++" ];
 }

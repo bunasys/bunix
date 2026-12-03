@@ -58,8 +58,10 @@ done < $system_image/usr-paths
 # they are set aside while the rest goes.
 cd $tree/usr
 mkdir /build/kept
+# -L as well: a link to a path kept before it points nowhere once that has
+# been set aside (gcc's libatomic_asneeded.a, a link to libatomic.a)
 for path in $keep; do
-    [ -e "$path" ] || { echo "extension-parts.sh: nothing to keep at usr/$path" >&2; exit 1; }
+    [ -e "$path" ] || [ -L "$path" ] || { echo "extension-parts.sh: nothing to keep at usr/$path" >&2; exit 1; }
     mkdir -p "/build/kept/$(dirname "$path")"
     mv "$path" "/build/kept/$path"
 done
