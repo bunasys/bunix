@@ -1,5 +1,10 @@
 # A browser for bunix
 
+Hudhud is not in the desktop extension (2026-12-03): it was taken out of
+`nix/images/desktop.nix`, and its key, Super+Shift+Return, and its step
+of `tools/desktop-test.sh` with it.  Its packages are still built by
+`nix/browser.nix`, and what follows is how it was made.
+
 Hudhud is not in what Nix builds yet (`docs/nix-usr-system.md`).  Its
 elements are kept, to port from, and no longer build: BuildStream's
 tooling, the Fly machine's among it, was removed when Nix took over.

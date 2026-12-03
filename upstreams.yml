@@ -979,6 +979,11 @@ xdg-desktop-portal:
   anitya: 11089
   debian: xdg-desktop-portal
   alpine: xdg-desktop-portal
+xdg-utils:
+  anitya: 5176
+  cpe: 'a:freedesktop:xdg-utils'
+  debian: xdg-utils
+  alpine: xdg-utils
 xkeyboard-config:
   anitya: 5191
   debian: xkeyboard-config
