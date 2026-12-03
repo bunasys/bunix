@@ -12,6 +12,7 @@ Installed systems fetch it with systemd-sysupdate from
 | `bunix_<version>.<arch>.efi` | the kernel image that starts it |
 | `devtools_<version>.<arch>.raw` | the devtools extension (`nix/images/devtools.nix`) |
 | `llvm_<version>.<arch>.raw` | the llvm extension (`nix/images/llvm.nix`) |
+| `gcc_<version>.<arch>.raw` | the gcc extension (`nix/images/gcc.nix`) |
 | `desktop_<version>.<arch>.raw` | the desktop extension (`nix/images/desktop.nix`) |
 | `bunix-x86-64-live.img` | x86-64 only: the live image, to write to a USB stick and install from (`nix/images/live.nix`) |
 
@@ -76,7 +77,7 @@ days, `BUNIX_MANIFEST_DAYS`) and has it signed with the release key
 (`tools/sign-list.sh`).  1Password asks for the image key once an image
 (the system and each extension of `extensions` in `tools/publish.sh`,
 for each architecture), three times for the Secure Boot key, and once
-for the release key: twelve in all.  It says what in
+for the release key: fourteen in all.  It says what in
 the working tree is not in the commit, and so not in the release, and
 ends with the line that tags the commit it built.
 
