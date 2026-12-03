@@ -160,6 +160,9 @@ expect_font sans-serif:charset=627 "Noto Sans Arabic"
 expect_font serif:charset=627 "Noto Naskh Arabic"
 expect_font monospace:lang=ar "Kawkab Mono"
 expect_font monospace:charset=627 "Kawkab Mono"
+# Symbols no other font has, which terminals drew as boxes: ⎿ and ⏵
+expect_font monospace:charset=23bf "Noto Sans Symbols"
+expect_font monospace:charset=23f5 "Noto Sans Symbols 2"
 # The keyboard was there before libinput's rules: what the merge does to
 # udev (systemd-sysext.service.d/bunix.conf) gives it what they set.
 in_guest "udevadm settle && udevadm info --query=property /dev/input/event*" > "$work/input.log" 2>&1 || true

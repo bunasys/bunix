@@ -11,7 +11,7 @@ the next release waits for the last:
 
 1. **First pixels** (done): Mesa, libinput and seatd, the text stack
    (FreeType, Fontconfig, HarfBuzz, FriBidi, cairo, pango), the fonts
-   (Noto, and the Arabic fonts) and niri.  `tools/desktop-test.sh`
+   (Noto, its symbol fonts, and the Arabic fonts) and niri.  `tools/desktop-test.sh`
    merges the extension, checks which fonts the generic names are, in
    English and Arabic, starts niri, and has it take a picture of its
    screen.
