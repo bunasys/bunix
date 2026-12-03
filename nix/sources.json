@@ -1217,5 +1217,105 @@
     "version": "0.3.8",
     "url": "https://github.com/AsahiLinux/tiny-dfr/archive/refs/tags/v0.3.8.tar.gz",
     "sha256": "fb60a8bd24947b933389ab6f949d7a915040e594f9ba3edd4dac08a6af3dee62"
+  },
+  "libgpg-error": {
+    "version": "1.61",
+    "url": "https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-1.61.tar.bz2",
+    "sha256": "7a85413f2bc354f4f8aa832b718af122e48965e9e0eb9012ee659c13c6385c93"
+  },
+  "libassuan": {
+    "version": "3.0.2",
+    "url": "https://gnupg.org/ftp/gcrypt/libassuan/libassuan-3.0.2.tar.bz2",
+    "sha256": "d2931cdad266e633510f9970e1a2f346055e351bb19f9b78912475b8074c36f6"
+  },
+  "libgcrypt": {
+    "version": "1.12.4",
+    "url": "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.12.4.tar.bz2",
+    "sha256": "d77f68f48879510e79a2f65977ccc68981781ea0923e5bdffac2a193ea3d660e"
+  },
+  "libksba": {
+    "version": "1.9.1",
+    "url": "https://gnupg.org/ftp/gcrypt/libksba/libksba-1.9.1.tar.bz2",
+    "sha256": "9afdd398b4a076735e1e7fd29c7f6e7670b6c382aee2d3a55aa937b283f43e5b"
+  },
+  "npth": {
+    "version": "1.8",
+    "url": "https://gnupg.org/ftp/gcrypt/npth/npth-1.8.tar.bz2",
+    "sha256": "8bd24b4f23a3065d6e5b26e98aba9ce783ea4fd781069c1b35d149694e90ca3e"
+  },
+  "gnupg": {
+    "version": "2.5.24",
+    "url": "https://gnupg.org/ftp/gcrypt/gnupg/gnupg-2.5.24.tar.bz2",
+    "sha256": "bf149d01a2b9fcc0e4589b8ae8697d3d5c557ea48ed95a3fa55dd3b1187e6039"
+  },
+  "gpgme": {
+    "version": "2.3.1",
+    "url": "https://gnupg.org/ftp/gcrypt/gpgme/gpgme-2.3.1.tar.bz2",
+    "sha256": "2bf94e0e677e5a8fc31f79dd323f91c5416b36fb851058bc1e8bce39f2642434"
+  },
+  "json-glib": {
+    "version": "1.10.8",
+    "url": "https://download.gnome.org/sources/json-glib/1.10/json-glib-1.10.8.tar.xz",
+    "sha256": "55c5c141a564245b8f8fbe7698663c87a45a7333c2a2c56f06f811ab73b212dd"
+  },
+  "libseccomp": {
+    "version": "2.6.2",
+    "url": "https://github.com/seccomp/libseccomp/releases/download/v2.6.2/libseccomp-2.6.2.tar.gz",
+    "sha256": "6b845d352c6d7887d8d134c43d86850d40f5dcee11ad1675c18197ae4d869d42"
+  },
+  "libfyaml": {
+    "version": "0.9.6",
+    "url": "https://github.com/pantoniou/libfyaml/releases/download/v0.9.6/libfyaml-0.9.6.tar.gz",
+    "sha256": "a59cc3331e2eb903ec36933ad52a45888041cac31e44f553a00511131242c483"
+  },
+  "libxmlb": {
+    "version": "0.3.30",
+    "url": "https://github.com/hughsie/libxmlb/releases/download/0.3.30/libxmlb-0.3.30.tar.xz",
+    "sha256": "2cb894b873aac5fc9e9b6228d4e795f7236d16e429ed2de8f95179a131be3a68"
+  },
+  "appstream": {
+    "version": "1.2.3",
+    "url": "https://www.freedesktop.org/software/appstream/releases/AppStream-1.2.3.tar.xz",
+    "sha256": "8daa01a4d66c73f036aa92af9bf76abfe8408eaa76fcda6ca54fa8ef5b93ed17"
+  },
+  "ostree": {
+    "version": "2026.7",
+    "url": "https://github.com/ostreedev/ostree/releases/download/v2026.7/libostree-2026.7.tar.xz",
+    "sha256": "43e0295e869927edfd41e7cb9cdf5ca8f8515a6f1460af4b381f1f701168494c"
+  },
+  "bubblewrap": {
+    "version": "0.13.1",
+    "url": "https://github.com/containers/bubblewrap/releases/download/v0.13.1/bubblewrap-0.13.1.tar.xz",
+    "sha256": "0e85c8702248b8dd64144f594147553650cdd0e4c951690345faace79c217c4d"
+  },
+  "xdg-dbus-proxy": {
+    "version": "0.1.9",
+    "url": "https://github.com/flatpak/xdg-dbus-proxy/releases/download/0.1.9/xdg-dbus-proxy-0.1.9.tar.xz",
+    "sha256": "5450dda586ec3bb3ca709d311e845487883faa3b09cf562608d7e84f4311dced"
+  },
+  "python-pyparsing": {
+    "version": "3.3.3",
+    "url": "https://files.pythonhosted.org/packages/source/p/pyparsing/pyparsing-3.3.3.tar.gz",
+    "sha256": "928ae7e20211f3b6f3915a72f06a0cfd29ab9d24279dd6346b6b1a7146397d36"
+  },
+  "flatpak": {
+    "version": "1.18.6",
+    "url": "https://github.com/flatpak/flatpak/releases/download/1.18.6/flatpak-1.18.6.tar.xz",
+    "sha256": "a822afacfc3a36196dbf7fa567f8d366114779564146903fceef0805b5147a14"
+  },
+  "gstreamer": {
+    "version": "1.28.9",
+    "url": "https://gstreamer.freedesktop.org/src/gstreamer/gstreamer-1.28.9.tar.xz",
+    "sha256": "6dbf744f583131a34845cc641e803843766a9ba80ce00378a9043fd6d8d5fb38"
+  },
+  "gst-plugins-base": {
+    "version": "1.28.9",
+    "url": "https://gstreamer.freedesktop.org/src/gst-plugins-base/gst-plugins-base-1.28.9.tar.xz",
+    "sha256": "c1fda668b520e6aef763c0eb962c032c9fe52bce322e8b00c69b4e9e847bddc1"
+  },
+  "xdg-desktop-portal": {
+    "version": "1.22.1",
+    "url": "https://github.com/flatpak/xdg-desktop-portal/releases/download/1.22.1/xdg-desktop-portal-1.22.1.tar.xz",
+    "sha256": "d4879ddb3d65ff1a8f19187497e6f13dc5d267bcac404a5d501218be355753d3"
   }
 }

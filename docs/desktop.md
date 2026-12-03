@@ -174,9 +174,15 @@ start:
   speakersafetyd, for a Mac's speakers (docs/mac-speakers.md), and
   tiny-dfr, for a MacBook Pro's Touch Bar (docs/mac-touch-bar.md).
 
+A service the system bus starts, when a program asks for its name, needs
+neither: its D-Bus service file names it (`SystemdService=`), and the
+bus reads the extension's service files after the merge (Flatpak's
+system helper, docs/flatpak.md).
+
 An extension's build refuses a service that nothing starts: no target
-upholds it, it has no socket of its own, and no udev rule of the
-extension's asks for it (`extension-parts.sh`; a socket, as devtools'
+upholds it, it has no socket of its own, no udev rule of the
+extension's asks for it, and no D-Bus service file names it
+(`extension-parts.sh`; a socket, as devtools'
 Nix daemon has, is started by `sockets.target`, which the same drop-in
 asks again).  `tools/desktop-test.sh` checks that
 the desktop's units run.
