@@ -42,6 +42,11 @@ appstream:
   alpine: appstream
 asahi-audio:
   untracked: Aurora Silicon's fork, at the commit alarm-aurora's packages/aurora-audio pins; bankstown, triforce and alsa-ucm-conf-asahi move with it
+at-spi2-core:
+  anitya: 7841
+  cpe: 'a:gnome:at-spi2-core'
+  debian: at-spi2-core
+  alpine: at-spi2-core
 attr:
   anitya: 137
   cpe: 'a:attr_project:attr'
@@ -327,6 +332,11 @@ gstreamer:
   cpe: 'a:gstreamer_project:gstreamer'
   debian: gstreamer1.0
   alpine: gstreamer
+gtk3:
+  anitya: 311549
+  cpe: 'a:gnome:gtk'
+  debian: gtk+3.0
+  alpine: gtk+3.0
 gzip:
   anitya: 1290
   cpe: 'a:gnu:gzip'
@@ -409,6 +419,10 @@ libdrm:
   anitya: 1596
   debian: libdrm
   alpine: libdrm
+libepoxy:
+  anitya: 6090
+  debian: libepoxy
+  alpine: libepoxy
 libevdev:
   anitya: 20540
   debian: libevdev
@@ -896,6 +910,10 @@ xdg-desktop-portal:
   anitya: 11089
   debian: xdg-desktop-portal
   alpine: xdg-desktop-portal
+xdg-desktop-portal-gtk:
+  anitya: 11108
+  debian: xdg-desktop-portal-gtk
+  alpine: xdg-desktop-portal-gtk
 xdg-utils:
   anitya: 5176
   cpe: 'a:freedesktop:xdg-utils'

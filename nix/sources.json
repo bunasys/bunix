@@ -1171,6 +1171,27 @@
     "url": "https://github.com/flatpak/xdg-desktop-portal/releases/download/1.22.1/xdg-desktop-portal-1.22.1.tar.xz",
     "sha256": "d4879ddb3d65ff1a8f19187497e6f13dc5d267bcac404a5d501218be355753d3"
   },
+  "libepoxy": {
+    "version": "1.5.10",
+    "url": "https://github.com/anholt/libepoxy/archive/refs/tags/1.5.10.tar.gz",
+    "sha256": "a7ced37f4102b745ac86d6a70a9da399cc139ff168ba6b8002b4d8d43c900c15",
+    "name": "libepoxy-1.5.10.tar.gz"
+  },
+  "at-spi2-core": {
+    "version": "2.62.2",
+    "url": "https://download.gnome.org/sources/at-spi2-core/2.62/at-spi2-core-2.62.2.tar.xz",
+    "sha256": "7ce81820ddf873b8d930177e0790f730f60d22d8e0acee9ba8f75d8202598de3"
+  },
+  "gtk3": {
+    "version": "3.24.52",
+    "url": "https://download.gnome.org/sources/gtk/3.24/gtk-3.24.52.tar.xz",
+    "sha256": "80931fa472a77b9a164f6740e3c0b444fac6770054632d35a7ff9d679e5e7b9f"
+  },
+  "xdg-desktop-portal-gtk": {
+    "version": "1.15.3",
+    "url": "https://github.com/flatpak/xdg-desktop-portal-gtk/releases/download/1.15.3/xdg-desktop-portal-gtk-1.15.3.tar.xz",
+    "sha256": "47a3743d2419a8601e691db37e85bb5fac5ae4b26842177065cd5f22ada23b37"
+  },
   "xdg-utils": {
     "version": "1.2.1",
     "url": "https://gitlab.freedesktop.org/xdg/xdg-utils/-/archive/v1.2.1/xdg-utils-v1.2.1.tar.gz",

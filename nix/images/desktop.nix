@@ -12,9 +12,9 @@
 # Touch Bar (tiny-dfr, docs/mac-touch-bar.md); the terminal, Alacritty;
 # FUSE's libraries and fusermount, with which an AppImage runs; xdg-open,
 # which opens a file or a link in the person's chosen application; and
-# Flatpak, with Flathub, and the desktop portal (flatpak.nix,
-# docs/flatpak.md).  No browser: Hudhud is not in it (bunasys/hudhud).
-# It needs no other extension.
+# Flatpak, with Flathub, and the desktop portal with GTK's backend
+# (flatpak.nix, docs/flatpak.md).  No browser: Hudhud is not in it
+# (bunasys/hudhud).  It needs no other extension.
 #
 #   nix-build /bunix/nix/images/desktop.nix -A image
 #
@@ -37,7 +37,7 @@ extension {
     desktop.wireplumber desktop.alsa-utils
     desktop.lsp-plugins desktop.bankstown desktop.triforce desktop.alsa-ucm-conf
     desktop.alacritty desktop.libfuse3 desktop.libfuse2 desktop.xdg-utils
-    flatpak.flatpak flatpak.xdg-desktop-portal
+    flatpak.flatpak flatpak.xdg-desktop-portal flatpak.xdg-desktop-portal-gtk
   ]
   # arm64's, whose machines are Macs: the profiles of Apple's sound cards,
   # the speakers' protection and their processing (docs/mac-speakers.md),
@@ -47,6 +47,8 @@ extension {
   # which takes root's rights; and libfuse 2 runs it by its old name
   # (desktop/libfuse2.sh)
   set_user_id = [ "usr/bin/fusermount3" ];
+  # GTK 3's, which the portal's file chooser reads its settings through
+  gsettings_schemas = true;
   links = [ "bin/fusermount=fusermount3" ];
   # Programs of what these need to run that are for building software
   # against them, not for a desktop.  And libinput's tools that are
@@ -69,5 +71,11 @@ extension {
     "${qt6Directory}/metatypes" "${qt6Directory}/modules" "${qt6Directory}/sbom"
     "bin/qmake6" "bin/androiddeployqt6" "bin/harmonydeployqt6" "bin/wasmdeployqt6"
     "bin/qml6" "bin/qmleasing6" "bin/qmlpreview6" "bin/qmlscene6"
+    # GTK 3's: what writes and checks a program's interface files and
+    # icons, valgrind's list of what to ignore in it, and the lister of
+    # input method modules, which are all built into its library
+    "bin/gtk-builder-tool" "bin/gtk-encode-symbolic-svg" "bin/gtk-query-immodules-3.0"
+    "share/gtk-3.0/gtkbuilder.rng" "share/gtk-3.0/valgrind"
+    "share/gettext/its/gtkbuilder.its" "share/gettext/its/gtkbuilder.loc"
   ];
 }
