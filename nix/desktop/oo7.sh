@@ -51,11 +51,11 @@ ln -s ../oo7-daemon.service $units/default.target.wants/oo7-daemon.service
 
 # x86_64: the TPM key that opens a person's keyring in place of their
 # login password, which greetd's PAM file makes at a first login
-# (keyring-sealed), and the command they look after it with
+# (keyring-tpm-key), and the command they look after it with
 # (bunix-keyring).  Not on a Mac, which has no TPM.
 case $system in
     x86_64-linux)
-        install -D -m 755 $files/keyring-sealed $out/usr/lib/bunix/keyring-sealed
+        install -D -m 755 $files/keyring-tpm-key $out/usr/lib/bunix/keyring-tpm-key
         install -D -m 755 $files/bunix-keyring $out/usr/bin/bunix-keyring
         ;;
     aarch64-linux) ;;

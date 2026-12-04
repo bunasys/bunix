@@ -241,7 +241,7 @@ password; gnome-keyring's, from another system, are taken over.
 
 On x86_64, a machine with a TPM 2.0 opens a person's keyring with a key
 the TPM keeps, and not with their login password.  At their first login
-there, greetd's PAM file runs `/usr/lib/bunix/keyring-sealed`
+there, greetd's PAM file runs `/usr/lib/bunix/keyring-tpm-key`
 (`files/oo7`), which makes a random key of 128 bits and seals it with
 `systemd-creds` to three things: the TPM, this install's host key
 (`/var/lib/systemd/credential.secret`), and PCR 7, which holds Secure
@@ -250,23 +250,28 @@ Boot's state.  The sealed key is
 oo7-daemon is given when it starts (`ImportCredential=`); it makes the
 keyring with it.  The key is made before the person's services start,
 so that oo7-daemon has it from its first start; `pam_oo7` is skipped
-for that person from then on.
+for that person from then on, in the session and in a password change
+at the login screen.
 
 - **`passwd` changes nothing.**  The login password is not the
   keyring's.
-- **A Secure Boot change needs the recovery key.**  A kernel or a bunix
+- **A change to what PCR 7 holds needs the recovery key.**  A kernel
   update leaves PCR 7 as it is.  Enrolling a key, turning Secure Boot
-  off or on, a firmware update that changes Secure Boot's lists, or a
-  cleared TPM changes it, and then the TPM does not unseal the key:
+  off or on, a firmware update that changes Secure Boot's lists, a
+  cleared TPM, and (to be checked against shim) an update of shim or of
+  its SBAT level change it.  Then the TPM does not unseal the key:
   oo7-daemon starts without it, and the keyring stays locked.
   `bunix-keyring recovery-key` shows the key while the TPM still opens
-  it: write it down.  `bunix-keyring recover` asks for it, checks that
-  it opens every item of the keyring, and seals it again; sealing is
-  root's (`run0`), because systemd-creds, run by a user, leaves the TPM
-  and PCR 7 out.
+  it: write it down.  `bunix-keyring recover` asks for it, seals it
+  again, and keeps it only if oo7-daemon, started again with it, opens
+  the keyring, which it does only if the key opens every item.  It works
+  as well when the sealed key was lost.  Sealing is root's (`run0`, so
+  it needs someone who may use it), because systemd-creds, run by a
+  user, seals with PCRs of its own choosing.
 - **A keyring made with the login password stays so**: one made before
-  the machine had a TPM key for it, or gnome-keyring's, which oo7 takes
-  over.  Only a person with no keyring yet gets a TPM key.
+  the machine had a TPM key for it, or gnome-keyring's or KWallet's,
+  which oo7 takes over.  Only a person with no keyring at all gets a TPM
+  key.
 - **A PC without a TPM 2.0** opens the keyring with the login password,
   as a Mac does.
 

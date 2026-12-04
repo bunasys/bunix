@@ -1,24 +1,31 @@
 #!/bin/sh
 # A person's keyring and the TPM key that opens it (docs/desktop.md,
-# "The keyring"; /usr/lib/bunix/keyring-sealed makes the key).  x86_64
-# only: a Mac has no TPM.
+# "The keyring"; /usr/lib/bunix/keyring-tpm-key makes the key at a first
+# login).  x86_64 only: a Mac has no TPM.
 #
 #   bunix-keyring recovery-key   shows the key, to write down
 #   bunix-keyring recover        seals the key again, typed in: for when
 #                                the TPM no longer opens it (Secure Boot
-#                                changed, or the TPM was cleared)
+#                                changed, the TPM was cleared, or the
+#                                sealed key was lost)
 set -eu
-# Where keyring-sealed puts it, and where the person's services read it
+# Where keyring-tpm-key puts it, and where the person's services read it
 credential=$HOME/.config/credstore.encrypted/oo7.keyring-encryption-password
-keyring=$HOME/.local/share/keyrings/v1/login.keyring
 
 fail() {
     echo "bunix-keyring: $*" >&2
     exit 1
 }
 
-[ $# = 1 ] || fail "usage: bunix-keyring recovery-key|recover"
-case $1 in
+# oo7-daemon opens the Login keyring with its key only if the key opens
+# every item in it (one with no items, or none yet, opens with any key)
+login_keyring_is_open() {
+    locked=$(busctl --user get-property org.freedesktop.secrets \
+        /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked)
+    [ "$locked" = "b false" ]
+}
+
+case ${1:-} in
 recovery-key)
     [ -e "$credential" ] || fail "this keyring is opened by the login password: it has no key"
     systemd-creds decrypt --user --name=oo7.keyring-encryption-password "$credential" -
@@ -26,32 +33,34 @@ recovery-key)
     ;;
 
 recover)
-    [ -e "$credential" ] || fail "this keyring is opened by the login password: there is nothing to recover"
-    [ -e "$keyring" ] || fail "there is no keyring ($keyring)"
     systemd-creds has-tpm2 --quiet || fail "this machine's TPM cannot be used"
     key=$(systemd-ask-password --echo=no "The keyring's recovery key:")
+    # Sealed by what seals it at a login, as root (run0 asks for the
+    # password of someone who may)
+    sealed=$(printf %s "$key" | run0 /usr/lib/bunix/keyring-tpm-key seal "$(id -un)") \
+        || fail "the key was not sealed; nothing changed"
 
-    # The key is checked before anything changes.  Changing the keyring
-    # file's password to the same key reads every item with it, and
-    # fails on any it does not open; the other ways of opening a file
-    # leave out what they cannot read, without a word.  oo7-cli asks the
-    # running oo7-daemon for a session, and holds the keyring locked.
+    # The key is tried by oo7-daemon, started again with it; the key
+    # it had before is put back if the keyring does not open.  (Nothing
+    # puts the key on a command line, where other people's ps would see
+    # it.)
+    umask 077
+    mkdir -p "$(dirname "$credential")"
+    previous=$credential.before-recover
+    if [ -e "$credential" ]; then
+        mv "$credential" "$previous"
+    fi
+    printf '%s\n' "$sealed" > "$credential"
     systemctl --user restart oo7-daemon.service
-    if ! printf %s "$key" | oo7-cli change-secret --keyring "$keyring" --secret - "$key" > /dev/null; then
+    if ! login_keyring_is_open; then
+        rm "$credential"
+        if [ -e "$previous" ]; then
+            mv "$previous" "$credential"
+        fi
+        systemctl --user restart oo7-daemon.service
         fail "that key does not open the keyring; nothing changed"
     fi
-
-    # Sealed as keyring-sealed seals it, and so as root (run0 asks for
-    # the password of someone who may): a user's systemd-creds asks
-    # systemd's service, which takes neither the key nor the PCRs it is
-    # given.
-    sealed=$(printf %s "$key" | run0 systemd-creds encrypt --uid="$(id -un)" \
-        --with-key=host+tpm2 --tpm2-pcrs=7 --name=oo7.keyring-encryption-password - -) \
-        || fail "the key was not sealed; nothing changed"
-    umask 077
-    printf '%s\n' "$sealed" > "$credential.new"
-    mv "$credential.new" "$credential"
-    systemctl --user restart oo7-daemon.service
+    rm -f "$previous"
     echo "The TPM opens the keyring again."
     ;;
 

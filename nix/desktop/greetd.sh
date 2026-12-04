@@ -47,18 +47,24 @@ pam=$out/usr/lib/pam.d
 # to refuse a login.  Its password stack follows a password changed here;
 # one changed with passwd is not (docs/desktop.md, "The keyring").
 #
-# On x86_64, a keyring the TPM opens is not given the login password:
-# keyring-sealed (files/oo7) makes the TPM key at a first login, before
-# system-login starts the person's oo7-daemon, and skips pam_oo7 for a
-# person who has one.  Not on a Mac, which has no TPM.
+# On x86_64, a keyring the TPM opens is not given the login password
+# (files/oo7/keyring-tpm-key).  Not on a Mac, which has no TPM.
 case $system in
     x86_64-linux)
-        make_tpm_key="session   optional  pam_exec.so quiet /usr/lib/bunix/keyring-sealed"
-        skip_if_tpm_key="session   [success=1 default=ignore]  pam_exec.so quiet /usr/lib/bunix/keyring-sealed"
+        # A first login's key is made before system-login starts the
+        # person's services, oo7-daemon among them, which reads it once,
+        # when it starts
+        make_tpm_key="session   optional  pam_exec.so quiet type=open_session /usr/lib/bunix/keyring-tpm-key make"
+        # success=1: a person with a TPM key skips the pam_oo7 line that
+        # follows, in both stacks; a password changed here is not their
+        # keyring's either
+        if_tpm_key_skip_pam_oo7_password="password  [success=1 default=ignore]  pam_exec.so quiet /usr/lib/bunix/keyring-tpm-key exists"
+        if_tpm_key_skip_pam_oo7_session="session   [success=1 default=ignore]  pam_exec.so quiet type=open_session /usr/lib/bunix/keyring-tpm-key exists"
         ;;
     aarch64-linux)
         make_tpm_key=""
-        skip_if_tpm_key=""
+        if_tpm_key_skip_pam_oo7_password=""
+        if_tpm_key_skip_pam_oo7_session=""
         ;;
     *) echo "greetd.sh: no keyring choice made for $system" >&2; exit 1 ;;
 esac
@@ -68,10 +74,11 @@ auth      include   system-login
 auth      optional  pam_oo7.so
 account   include   system-login
 password  include   system-login
+$if_tpm_key_skip_pam_oo7_password
 password  optional  pam_oo7.so
 $make_tpm_key
 session   include   system-login
-$skip_if_tpm_key
+$if_tpm_key_skip_pam_oo7_session
 session   optional  pam_oo7.so auto_start
 PAM
 install -D -m 644 /dev/stdin $pam/greetd-greeter <<'PAM'
