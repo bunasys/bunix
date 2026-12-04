@@ -605,10 +605,12 @@ in_guest "busctl call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop
 in_guest "$as_sara bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent sh -c 'echo in a sandbox'" \
     > "$work/bwrap.log" 2>&1 || fail "bubblewrap could not make a sandbox for sara; see $work/bwrap.log"
 grep -q '^in a sandbox$' "$work/bwrap.log" || fail "bubblewrap's sandbox ran nothing; see $work/bwrap.log"
-# The desktop portal answers on sara's session bus, which starts it
-in_guest "$as_sara busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.OpenURI version" \
+# The desktop portal answers on sara's session bus, which starts it.
+# NetworkMonitor: one it has without a backend, which bunix has none of
+# yet (docs/flatpak.md, #53); OpenURI waits for one.
+in_guest "$as_sara busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.NetworkMonitor version" \
     > "$work/portal.log" 2>&1 || fail "the desktop portal does not answer on sara's session bus; see $work/portal.log"
-grep -q '^u [0-9]' "$work/portal.log" || fail "the desktop portal has no OpenURI; see $work/portal.log"
+grep -q '^u [0-9]' "$work/portal.log" || fail "the desktop portal has no NetworkMonitor; see $work/portal.log"
 # Signatures: OSTree checks Flathub's through GPGME, which runs Sequoia's
 # gpg in /usr/lib/sequoia-gpg; /usr/bin/gpg stays the system's, which
 # checks updates with sqv, and there is no GnuPG (docs/flatpak.md).

@@ -49,7 +49,7 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
 | Where it ships | the desktop extension | A sandboxed application needs a desktop; a console has no use for one. |
 | Flathub | `/usr/share/flatpak/remotes.d/flathub.flatpakrepo` | Flatpak adds a remote it finds there to the system installation the first time it opens it, once: one a person removes stays removed.  An extension cannot bring `/etc/flatpak/remotes.d`, which is the machine's own. |
 | A person's own installation | not given Flathub | Flatpak applies remotes.d to the system installation only.  `flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo` adds it there. |
-| Portal backend | none | niri has none of its own; GTK's would bring GTK 3, GNOME's GTK 4, libadwaita and Nautilus.  Without one, the portal still hands files over (the document portal) and keeps permissions, and opens links and files in the person's default application (OpenURI): to be checked, since it asks a backend's app chooser when there is no default.  An application that asks for a file chooser falls back to its own dialog. |
+| Portal backend | none, for now (#53) | niri has none of its own; GTK's would bring GTK 3, GNOME's GTK 4, libadwaita and Nautilus.  Without one, the portal hands files over (the document portal), keeps permissions, and answers what needs no backend: NetworkMonitor, MemoryMonitor, PowerProfileMonitor, ProxyResolver, Trash, Realtime, GameMode.  It has no OpenURI, which 1.22 offers only with a backend's app chooser: **a link or file an application opens does not reach the person's browser or other applications.**  Nor Settings (dark mode), notifications, screenshots or screen sharing.  An application that asks for a file chooser falls back to its own dialog. |
 | Notification sounds | not checked | Checking one takes GStreamer's WAV plugin, which is in gst-plugins-good; the portal is built with `-Dsandboxed-sound-validation=disabled`.  Pictures are checked, in a bubblewrap sandbox. |
 | Signatures | Sequoia's gpg, in `/usr/lib/sequoia-gpg`; no GnuPG | OSTree speaks only GPGME, and GPGME runs a gpg; sqv, which the system checks its updates with, is not one.  Sequoia's gpg is gpg's command line on the same OpenPGP library as sqv.  GPGME and its libgpg-error and libassuan stay: they are GnuPG's project's, but none of GnuPG's programs.  Out of `/usr/bin`, so the system's `gpg` stays the one updates are checked with, whether the extension is merged or not. |
 
@@ -72,15 +72,11 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
 
 ## Not tested yet
 
-- None of it is built: the port was written where the builder's toolchain
-  seed was out of reach.  The first build on each architecture will need
-  fixes.
 - `tools/desktop-test.sh` runs with no network, so nothing is installed
   from Flathub there.  On a machine: install an application (the first
   pull is the first time OSTree checks a signature with Sequoia's gpg
-  through GPGME), run it,
-  open a link from it (the portal's OpenURI, with and without a default
-  browser set), and
-  check that its menu entry shows in DMS's launcher after a new login.
+  through GPGME), run it, and check that its menu entry shows in DMS's
+  launcher after a new login.  (Opening a link from it waits for a
+  portal backend, #53.)
 - Whether DMS's launcher sees the generators' `XDG_DATA_DIRS`: niri's
   session imports systemd's user environment, which should carry it.
