@@ -413,15 +413,29 @@ let
     env = { meson_arguments = "-Dmoduledir=/usr/lib/modules -Dzstd=enabled -Dxz=enabled -Dzlib=disabled -Dopenssl=enabled -Dmanpages=false -Ddocs=false -Dbuild-tests=false -Dbashcompletiondir=no -Dzshcompletiondir=no"; };
   };
 
+  # The TPM 2.0's software stack: the libraries systemd loads to use the
+  # TPM (base/tpm2-tss.sh says which).  x86_64 only: a Mac has no TPM,
+  # and the arm64 system has nothing of it (systemd's depends, below).
+  tpm2-tss = mkSystemPackage {
+    name = "tpm2-tss";
+    source = sources.tpm2-tss;
+    script = ./base/tpm2-tss.sh;
+    depends = [ glibc openssl ];
+    buildDepends = [ pkgconf ];
+  };
+
   # systemd, configured down to an init system and its network stack: PID
   # 1, journald, udevd, tmpfiles, sysusers, networkd, resolved, timesyncd,
   # logind, hostnamed, timedated, repart, sysext and sysupdate, and their
   # client tools (base/systemd.sh says what of the element is not on yet).
+  # On x86_64, the TPM too: tpm2-tss is among its depends there only, so
+  # that the arm64 system has no TPM library.
   systemd = mkSystemPackage {
     name = "systemd";
     source = sources.systemd;
     script = ./base/systemd.sh;
-    depends = [ glibc libcap libxcrypt linux-pam util-linux openssl kmod acl zlib tools.xz tools.bash cryptsetup curl ];
+    depends = [ glibc libcap libxcrypt linux-pam util-linux openssl kmod acl zlib tools.xz tools.bash cryptsetup curl ]
+      ++ (if system == "x86_64-linux" then [ tpm2-tss ] else [ ]);
     buildDepends = [ meson ninja gperf pkgconf python-jinja2 python-pyelftools python-ctypes ];
   };
 
@@ -1215,7 +1229,7 @@ let
 in
 {
   inherit readline zlib bzip2 elfutils zstd openssl libmnl expat libcap libxcrypt linux-pam shadow util-linux-login libffi pcre2 glib duktape attr acl popt json-c device-mapper dm-udev-rules lz4 ca-certificates;
-  inherit util-linux cryptsetup erofs-utils curl kmod systemd e2fsprogs dosfstools efivar efibootmgr procps-ng iproute2 iputils openssh dbus polkit iwd wireless-regdb rust rust-std-aarch64-none;
+  inherit util-linux cryptsetup erofs-utils curl kmod tpm2-tss systemd e2fsprogs dosfstools efivar efibootmgr procps-ng iproute2 iputils openssh dbus polkit iwd wireless-regdb rust rust-std-aarch64-none;
   inherit strace file libarchive git nodejs gmp mpfr gdb nix firecracker pixman libslirp dtc qemu neovim;
   inherit pkgconf flex bc perl ninja autoconf automake libtool gperf mtools python-markupsafe python-jinja2 python-pyelftools python-pefile python-packaging python-zlib python-bz2 python-ctypes meson gettext cmake llvm bindgen botan sqv fish bunix-command boot-picture c-utf8-locale ldd osslsigncode;
 }

@@ -1,0 +1,61 @@
+#!/bin/sh
+# A person's keyring and the TPM key that opens it (docs/desktop.md,
+# "The keyring"; /usr/lib/bunix/keyring-sealed makes the key).  x86_64
+# only: a Mac has no TPM.
+#
+#   bunix-keyring recovery-key   shows the key, to write down
+#   bunix-keyring recover        seals the key again, typed in: for when
+#                                the TPM no longer opens it (Secure Boot
+#                                changed, or the TPM was cleared)
+set -eu
+# Where keyring-sealed puts it, and where the person's services read it
+credential=$HOME/.config/credstore.encrypted/oo7.keyring-encryption-password
+keyring=$HOME/.local/share/keyrings/v1/login.keyring
+
+fail() {
+    echo "bunix-keyring: $*" >&2
+    exit 1
+}
+
+[ $# = 1 ] || fail "usage: bunix-keyring recovery-key|recover"
+case $1 in
+recovery-key)
+    [ -e "$credential" ] || fail "this keyring is opened by the login password: it has no key"
+    systemd-creds decrypt --user --name=oo7.keyring-encryption-password "$credential" -
+    echo
+    ;;
+
+recover)
+    [ -e "$credential" ] || fail "this keyring is opened by the login password: there is nothing to recover"
+    [ -e "$keyring" ] || fail "there is no keyring ($keyring)"
+    systemd-creds has-tpm2 --quiet || fail "this machine's TPM cannot be used"
+    key=$(systemd-ask-password --echo=no "The keyring's recovery key:")
+
+    # The key is checked before anything changes.  Changing the keyring
+    # file's password to the same key reads every item with it, and
+    # fails on any it does not open; the other ways of opening a file
+    # leave out what they cannot read, without a word.  oo7-cli asks the
+    # running oo7-daemon for a session, and holds the keyring locked.
+    systemctl --user restart oo7-daemon.service
+    if ! printf %s "$key" | oo7-cli change-secret --keyring "$keyring" --secret - "$key" > /dev/null; then
+        fail "that key does not open the keyring; nothing changed"
+    fi
+
+    # Sealed as keyring-sealed seals it, and so as root (run0 asks for
+    # the password of someone who may): a user's systemd-creds asks
+    # systemd's service, which takes neither the key nor the PCRs it is
+    # given.
+    sealed=$(printf %s "$key" | run0 systemd-creds encrypt --uid="$(id -un)" \
+        --with-key=host+tpm2 --tpm2-pcrs=7 --name=oo7.keyring-encryption-password - -) \
+        || fail "the key was not sealed; nothing changed"
+    umask 077
+    printf '%s\n' "$sealed" > "$credential.new"
+    mv "$credential.new" "$credential"
+    systemctl --user restart oo7-daemon.service
+    echo "The TPM opens the keyring again."
+    ;;
+
+*)
+    fail "usage: bunix-keyring recovery-key|recover"
+    ;;
+esac
