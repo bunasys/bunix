@@ -19,7 +19,7 @@
 #      screen, copied here to be looked at
 #   3. a person logs in, typing their name and password on the machine's
 #      keyboard: their session is niri with DMS, and a session bus; their
-#      keyring, which the password unlocked, keeps a secret; a
+#      keyring, which the password unlocked, keeps a secret, and its file takes a new password; a
 #      picture of the desktop is copied here too; and Qt has a UTF-8
 #      locale (base.nix, c-utf8-locale)
 #   4. sound: the card's volumes are set, WirePlumber gives the person's
@@ -362,6 +362,20 @@ stored=$(in_guest "$keyring_as_sara timeout 10 oo7-cli lookup --secret-only test
 in_guest "test -f /home/sara/.local/share/keyrings/v1/login.keyring" \
     || fail "sara's keyring is not the Login keyring, made at login, in their home"
 echo "  sara's keyring was unlocked by their login, and keeps a secret"
+# After a passwd, the keyring's own password is changed in its file, with
+# its daemon stopped: the way docs/desktop.md gives, as niri has no prompt
+# for oo7-cli's usual way.  Changed, read with the new one, and changed back.
+login_keyring=/home/sara/.local/share/keyrings/v1/login.keyring
+in_guest "$keyring_as_sara systemctl --user stop oo7-daemon.service" \
+    >> "$work/keyring.log" 2>&1 || fail "could not stop sara's oo7-daemon; see $work/keyring.log"
+in_guest "echo secret | $keyring_as_sara oo7-cli change-secret --keyring $login_keyring --secret - changed-secret" \
+    >> "$work/keyring.log" 2>&1 || fail "could not change the password of sara's keyring file; see $work/keyring.log"
+stored=$(in_guest "$keyring_as_sara oo7-cli lookup --keyring $login_keyring --secret changed-secret --secret-only test=desktop-test" 2>> "$work/keyring.log") \
+    || fail "could not read sara's keyring file with its new password; see $work/keyring.log"
+[ "$stored" = desktop-test-secret ] || fail "sara's keyring file, with its new password, gave back '$stored'"
+in_guest "echo changed-secret | $keyring_as_sara oo7-cli change-secret --keyring $login_keyring --secret - secret" \
+    >> "$work/keyring.log" 2>&1 || fail "could not change the password of sara's keyring file back; see $work/keyring.log"
+echo "  sara's keyring file takes a new password, with no prompt"
 sleep $qs_draws_its_first_frame
 take_picture sara "$sara_socket" "$work/desktop.png"
 echo "  the desktop: $work/desktop.png"

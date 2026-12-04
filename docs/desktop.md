@@ -207,8 +207,18 @@ password; gnome-keyring's, from another system, are taken over.
   in the PAM file: a keyring that does not open does not stop a login.
 - **A password changed with `passwd` is not the keyring's.**  Only
   greetd's PAM file has `pam_oo7`; `passwd` is the base system's, which
-  knows nothing of the extension.  The keyring keeps the old password
-  until it is changed with `oo7-cli change-secret`.
+  knows nothing of the extension.  Until the keyring's password is
+  changed too, each login hands it the new one, and it stays locked.
+  `oo7-cli change-secret` alone asks through a prompt niri does not
+  have; change the keyring's file instead, with its daemon stopped:
+
+  ```
+  systemctl --user stop oo7-daemon
+  oo7-cli change-secret --keyring ~/.local/share/keyrings/v1/login.keyring
+  ```
+
+  It asks for the old password, then the new one; a wrong old password
+  changes nothing.  The next login unlocks the keyring.
 - **Nothing asks for the password later.**  oo7 asks through GNOME
   Shell's or Plasma's prompt, and niri with DMS has neither: a keyring
   that is locked stays locked until the next login.
