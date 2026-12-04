@@ -19,9 +19,9 @@
 #      screen, copied here to be looked at
 #   3. a person logs in, typing their name and password on the machine's
 #      keyboard: their session is niri with DMS, and a session bus; their
-#      keyring, which the password unlocked, keeps a secret, and its file takes a new password; a
-#      picture of the desktop is copied here too; and Qt has a UTF-8
-#      locale (base.nix, c-utf8-locale)
+#      keyring, which the password unlocked, keeps a secret, and its
+#      file takes a new password; a picture of the desktop is copied
+#      here too; and Qt has a UTF-8 locale (base.nix, c-utf8-locale)
 #   4. sound: the card's volumes are set, WirePlumber gives the person's
 #      PipeWire the card for its output, and a sound plays through it
 #   5. the terminal and FUSE: Alacritty opens a window in the person's
