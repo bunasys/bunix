@@ -12,8 +12,8 @@ it.
 ## The goal
 
 bunix builds about a hundred projects from source, and a few hundred Rust
-crates inside them.  Once the desktop and Hudhud are ported it is about
-230 projects, and a few thousand crates, Go modules and Python packages.
+crates inside them.  Once the desktop is ported it is about 200
+projects, and a few thousand crates, Go modules and Python packages.
 Each needs watching for security fixes and new releases.  The process should be
 autonomous where that is safe, secure against a compromised upstream or a
 misleading changelog, and give the same answer twice for the same input.
@@ -49,7 +49,7 @@ misleading changelog, and give the same answer twice for the same input.
 
 3. **An agent per update** (a scheduled Claude cloud routine).  For each
    update it reads the changelog and the source diff between the two
-   versions (as tools/chromium-update.py does for Chromium), updates the
+   versions (as Hudhud's tools/chromium-update.py does for Chromium), updates the
    source's entry, pushes an `update/<source>` branch and opens a pull request
    with a review report: new network endpoints, new prebuilt binaries,
    build-system and licence changes.
@@ -95,8 +95,10 @@ a person's decision.
 
 An update to glibc, LLVM, Rust or GTK rebuilds most of the system; these go
 into one weekly batch with a full build.  Everything else, and every
-security fix, goes daily.  Chromium keeps its own flow (docs/browser.md,
-"Chromium updates").
+security fix, goes daily.  Hudhud, the browser, is checked the same way
+in its own repository (bunasys/hudhud), for what only it is built from;
+Chromium keeps its own flow there (its docs/browser.md, "Chromium
+updates").
 
 ## Order of work
 

@@ -965,10 +965,10 @@ let
 
   # A 13-inch MacBook Pro's Touch Bar (docs/mac-touch-bar.md): tiny-dfr
   # draws its keys, with librsvg's pictures.  librsvg needs libxml2 and
-  # gdk-pixbuf, which the browser uses too (browser.nix imports this
+  # gdk-pixbuf, which Hudhud uses too (bunasys/hudhud imports this
   # file, and takes them from here), and cargo-c to be built.
 
-  # libxml2: XML, which librsvg reads SVG with, and the browser's
+  # libxml2: XML, which librsvg reads SVG with, and Hudhud's
   # accessibility (at-spi2-core) its interfaces' descriptions
   libxml2 = mkSystemPackage {
     name = "libxml2";
@@ -978,7 +978,7 @@ let
     buildDepends = [ pkgconf ];
   };
 
-  # gdk-pixbuf: pictures, PNG, JPEG and GIF: icons in the browser's
+  # gdk-pixbuf: pictures, PNG, JPEG and GIF: icons in Hudhud's
   # dialogs, and what librsvg's API hands a picture back as
   gdk-pixbuf = mkSystemPackage {
     name = "gdk-pixbuf";

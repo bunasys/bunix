@@ -80,11 +80,10 @@ SOURCES = REPO / "nix" / "sources.json"
 CRATES_SUFFIX = "-crates.json"
 # This repository's own code that is built with crates: no source in
 # nix/sources.json, but its crates are checked as any source's are.  Each
-# with its version, as its Cargo.toml has it (and nix/browser.nix).
-# upstreams.yml has it as untracked.
-OWN_CODE = {
-    "hudhud-shields": "0.1.0",  # files/hudhud/shields
-}
+# with its version, as its Cargo.toml has it (and the .nix that builds it).
+# upstreams.yml has it as untracked.  None now: Hudhud's Shields was the
+# one, and is in Hudhud's repository (bunasys/hudhud) with its check.
+OWN_CODE = {}
 
 TRACKING_KEYS = ("anitya", "github", "follows", "part-of", "pinned-by", "untracked")
 ADVISORY_KEYS = ("cpe", "debian", "alpine")

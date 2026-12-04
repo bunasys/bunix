@@ -55,8 +55,8 @@ What changed from 0.4.0:
   Alacritty for a terminal where 0.4.0 had Ghostty, which is a GTK
   program.  Nothing of the rest needs GTK.
 - **No browser.**  Hudhud was in the extension, and is not any more
-  (2026-12-03): a person brings the browser they want.  Its packages
-  stay in `nix/browser.nix` (`docs/browser.md`).
+  (2026-12-03): a person brings the browser they want.  It is built in
+  its own repository since, bunasys/hudhud.
 - **Noto Serif for serif**, where 0.4.0 had Noto Naskh Arabic first,
   which carries Latin letters too, and drew English serif text in them
   (`files/fontconfig/58-bunix-fonts.conf`).  Arabic serif text is still

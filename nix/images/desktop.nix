@@ -11,7 +11,7 @@
 # Touch Bar (tiny-dfr, docs/mac-touch-bar.md); the terminal, Alacritty;
 # FUSE's libraries and fusermount, with which an AppImage runs; and
 # xdg-open, which opens a file or a link in the person's chosen
-# application.  No browser: Hudhud is not in it (docs/browser.md).  It
+# application.  No browser: Hudhud is not in it (bunasys/hudhud).  It
 # needs no other extension.
 #
 #   nix-build /bunix/nix/images/desktop.nix -A image
