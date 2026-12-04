@@ -1086,9 +1086,15 @@ let
         # The source and nothing beside it: not target/, which cargo
         # leaves when it is run by hand there, nor what an editor or a
         # Mac's Finder leaves.  Any of those would make another package.
+        # And files/, all of it: what the program carries in itself
+        # (include_str!), as Nix's settings for `bunix tools add nix`.
         filter = path: type:
-          let name = baseNameOf path; in
-          name == "Cargo.toml" || name == "Cargo.lock" || name == "src" || builtins.match ".*\\.rs" name != null;
+          let
+            name = baseNameOf path;
+            files = toString ../src/bunix/files;
+            isInFiles = path == files || builtins.substring 0 (builtins.stringLength files + 1) path == files + "/";
+          in
+          isInFiles || name == "Cargo.toml" || name == "Cargo.lock" || name == "src" || builtins.match ".*\\.rs" name != null;
       };
     };
   };

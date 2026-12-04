@@ -4,7 +4,11 @@
 # /usr/local/bin before /usr/bin: what a person built and installed on
 # this machine (`bunix install`, or make install) is what they mean by
 # its name.  /usr/local is on the root partition (usr/local, a link).
-PATH DEFAULT=/usr/local/bin:/usr/bin
+# So are Homebrew's and Nix's directories (`bunix tools add`), for the
+# same reason: Homebrew's, then a person's own Nix profile, then the
+# machine's.  A directory that is not there costs nothing on PATH, as on
+# a machine without them, or after `bunix tools remove`.
+PATH DEFAULT=/usr/local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:@{HOME}/.nix-profile/bin:/nix/var/nix/profiles/default/bin:/usr/bin
 # The locale: a login over SSH has only what PAM gives it.  What the
 # service that logs in has from systemd, which is /etc/locale.conf's
 # (OVERRIDE, as pam_env's own example does with DISPLAY); else C.UTF-8,

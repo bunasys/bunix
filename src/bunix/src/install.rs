@@ -28,7 +28,7 @@ const INSTALLED: &str = "/var/lib/bunix/installed";
 /// Where an installation works: root's alone, as /var/tmp is not.  In a
 /// directory anyone can write to, another user could put their own files
 /// where root is about to build.
-const WORK: &str = "/var/lib/bunix/work";
+pub const WORK: &str = "/var/lib/bunix/work";
 const LOGS: &str = "/var/log/bunix";
 /// Where packages go.  The builder is told the same (its `prefix`).
 const PREFIX: &str = "/usr/local";
@@ -184,7 +184,7 @@ fn install_one(recipe: &Recipe) -> Result<(), String> {
 /// WORK is closed to everyone but root, whatever it was; what is above
 /// it is not this program's alone (the list of what is installed is
 /// there, for anyone to read).
-fn make_work_directory(work: &Path) -> Result<(), String> {
+pub fn make_work_directory(work: &Path) -> Result<(), String> {
     let closed_to_others = std::fs::Permissions::from_mode(0o700);
     std::fs::create_dir_all(WORK)
         .and_then(|()| std::fs::set_permissions(WORK, closed_to_others))
@@ -236,7 +236,7 @@ fn download_build_and_put_in_place(recipe: &Recipe, work: &Path) -> Result<(), S
     Ok(())
 }
 
-fn download(url: &str, to: &Path) -> Result<(), String> {
+pub fn download(url: &str, to: &Path) -> Result<(), String> {
     // --fail: a page that says "not found" is not the source.  And not
     // for ever: a server that does not answer, or sends nothing for a
     // minute, ends it.
@@ -255,7 +255,7 @@ fn download(url: &str, to: &Path) -> Result<(), String> {
     Err(format!("Could not download {url}.\n{}", said_by_curl.trim()))
 }
 
-fn sha256_of(file: &Path) -> Result<String, String> {
+pub fn sha256_of(file: &Path) -> Result<String, String> {
     let hashed = Command::new("sha256sum")
         .arg(file)
         .output()

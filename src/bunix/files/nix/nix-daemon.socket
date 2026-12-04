@@ -1,0 +1,13 @@
+# After upstream's misc/systemd/nix-daemon.socket.in.  `bunix tools add
+# nix` puts it in /etc/systemd/system and enables it: started with the
+# system, it starts the daemon when something first asks.  Changes go in
+# a drop-in (systemctl edit nix-daemon.socket), which bunix never touches.
+[Unit]
+Description=Nix daemon socket
+Before=multi-user.target
+
+[Socket]
+ListenStream=/nix/var/nix/daemon-socket/socket
+
+[Install]
+WantedBy=sockets.target
