@@ -612,8 +612,7 @@ fn remove_nix(asked: &Asked) -> Result<(), String> {
     // Its units count too: an install cut short, or a profile removed by
     // hand, leaves them listening for a daemon that is not there.
     let has_nix = Path::new(NIX_IN_PROFILE).exists();
-    let has_its_units = NIX_UNITS.iter().any(|unit| Path::new(unit.path).exists());
-    let is_installed = has_nix || has_its_units;
+    let is_installed = has_nix || has_bunix_units(Path::new(THIS_MACHINE));
     let has_something_to_purge = Path::new(NIX).exists() || Path::new("/etc/nix").exists();
     let is_purged = asked.purge && has_something_to_purge;
     if !is_installed && !is_purged {
@@ -796,8 +795,11 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
     // devtools' socket, which disable --now stopped with bunix's, is
     // started by sockets.target, at a start only: started again here, or
     // its nix has no daemon until then.  Not after --purge, which takes
-    // the store it serves.  Until #46 takes Nix out of devtools.
-    let devtools_nix_stays = Path::new(NIX_FROM_DEVTOOLS).exists() && !purge;
+    // the store it serves; nor while a unit changed here is kept, which
+    // takes the place of devtools' and runs the nix-daemon just removed.
+    // Until #46 takes Nix out of devtools.
+    let has_devtools_nix = Path::new(NIX_FROM_DEVTOOLS).exists() && !purge;
+    let devtools_nix_stays = has_devtools_nix && kept.is_empty();
     if devtools_nix_stays {
         let restarted = Command::new("systemctl").args(["start", "nix-daemon.socket"]).status();
         if !matches!(restarted, Ok(status) if status.success()) {
@@ -831,8 +833,18 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
             screen::aside("devtools' Nix, /usr/bin/nix, is the one that runs again.");
         }
     }
-    for path in kept {
+    for path in &kept {
         screen::aside(&format!("{path} stays, stopped and disabled: it was changed here."));
+    }
+    let kept_unit_is_in_the_way = has_devtools_nix && !kept.is_empty();
+    if kept_unit_is_in_the_way {
+        screen::aside(
+            "devtools' Nix has no daemon while that stays: it takes the place of devtools' unit.  To have it:",
+        );
+        screen::aside(&format!(
+            "  run0 rm {}  then:  run0 systemctl daemon-reload; run0 systemctl start nix-daemon.socket",
+            kept.join(" ")
+        ));
     }
     screen::aside("People's ~/.nix-profile links point into what was removed.");
     Ok(())
@@ -883,6 +895,13 @@ fn etc_file_state(root: &Path, file: &EtcFile) -> EtcFileState {
         return EtcFileState::DevtoolsCopy;
     }
     EtcFileState::Changed
+}
+
+/// Whether bunix's own units for Nix are in /etc, as an install leaves
+/// them, even one cut short.  A unit someone changed, kept after a
+/// removal, is not: it is theirs.
+fn has_bunix_units(root: &Path) -> bool {
+    NIX_UNITS.into_iter().any(|unit| matches!(etc_file_state(root, unit), EtcFileState::BunixCopy))
 }
 
 /// What write_etc_files writes: bunix's copy where there is none, or
@@ -1185,6 +1204,19 @@ fi
 
         let wrote_again = write_etc_files(&root).unwrap();
         assert!(!wrote_again);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn only_bunix_own_units_count_as_nix_installed() {
+        let root = new_root("units");
+        assert!(!has_bunix_units(&root));
+
+        put(&root, NIX_SERVICE.path, "[Service]\nExecStart=/somewhere/else\n");
+        assert!(!has_bunix_units(&root));
+
+        put(&root, NIX_SOCKET.path, NIX_SOCKET.text);
+        assert!(has_bunix_units(&root));
         let _ = std::fs::remove_dir_all(&root);
     }
 
