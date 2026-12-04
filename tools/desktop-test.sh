@@ -363,11 +363,12 @@ in_guest "test -f /home/sara/.local/share/keyrings/v1/login.keyring" \
     || fail "sara's keyring is not the Login keyring, made at login, in their home"
 echo "  sara's keyring was unlocked by their login, and keeps a secret"
 # After a passwd, the keyring's own password is changed in its file, with
-# its daemon stopped: the way docs/desktop.md gives, as niri has no prompt
-# for oo7-cli's usual way.  Changed, read with the new one, and changed back.
+# its daemon started again with no password, which leaves it locked: the
+# way docs/desktop.md gives, as niri has no prompt for oo7-cli's usual
+# way.  Changed, read with the new one, and changed back.
 login_keyring=/home/sara/.local/share/keyrings/v1/login.keyring
-in_guest "$keyring_as_sara systemctl --user stop oo7-daemon.service" \
-    >> "$work/keyring.log" 2>&1 || fail "could not stop sara's oo7-daemon; see $work/keyring.log"
+in_guest "$keyring_as_sara systemctl --user restart oo7-daemon.service" \
+    >> "$work/keyring.log" 2>&1 || fail "could not start sara's oo7-daemon again; see $work/keyring.log"
 in_guest "echo secret | $keyring_as_sara oo7-cli change-secret --keyring $login_keyring --secret - changed-secret" \
     >> "$work/keyring.log" 2>&1 || fail "could not change the password of sara's keyring file; see $work/keyring.log"
 stored=$(in_guest "$keyring_as_sara oo7-cli lookup --keyring $login_keyring --secret changed-secret --secret-only test=desktop-test" 2>> "$work/keyring.log") \
