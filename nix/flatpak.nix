@@ -78,6 +78,9 @@ let
       cargo_arguments = "--no-default-features --features crypto-botan";
       # as sqv's: Botan's Rust bindings do not link its C++ library
       RUSTFLAGS = "-C link-arg=-lstdc++";
+      # sequoia-ipc's build would compile an example's Cap'n Proto schema
+      # with capnp, which bunix does not have; the library does not use it
+      patches = [ ../files/sequoia-chameleon-gnupg/sequoia-ipc-no-example-capnp.patch ];
       # the crate's own Cargo.lock
       crates = map (crate: fetch {
         url = "https://static.crates.io/crates/${crate.name}/${crate.name}-${crate.version}.crate";
@@ -147,7 +150,7 @@ let
   appstream = mkSystemPackage {
     name = "appstream";
     source = sources.appstream;
-    script = ./meson.sh;
+    script = ./flatpak/appstream.sh;
     depends = [ glibc base.glib base.curl desktop.libxml2 libfyaml libxmlb base.zstd base.systemd ];
     buildDepends = [ meson ninja pkgconf base.gperf base.gettext tools.python ];
     env = { meson_arguments = "-Dstemming=false -Dsystemd=true -Dvapi=false -Dqt=false -Dcompose=false -Dbash-completion=false -Dapt-support=false -Dgir=false -Dtools=false -Dzstd-support=true -Dblake3-support=false -Ddisplay-detection=none -Ddocs=false -Dapidocs=false -Dinstall-docs=false -Dman=false"; };

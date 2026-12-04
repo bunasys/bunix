@@ -15,6 +15,13 @@ for crate in $crates; do
     echo "{\"files\":{},\"package\":\"${checksum%% *}\"}" > vendor/$name/.cargo-checksum.json
 done
 
+# The patches are of sequoia-ipc, a crate it is made of
+# (files/sequoia-chameleon-gnupg/).
+# --fuzz=0: one that no longer fits exactly is to be looked at, not applied.
+for fix in $patches; do
+    patch --fuzz=0 -p1 -d vendor/sequoia-ipc-[0-9]* -i $fix
+done
+
 export CARGO_HOME=$PWD/cargo-home
 mkdir -p $CARGO_HOME
 cat > $CARGO_HOME/config.toml <<END

@@ -1,0 +1,15 @@
+sequoia-ipc's build script compiles the Cap'n Proto schema of one of its
+examples (examples/ipc-standalone) with the capnp program, which bunix
+does not have.  The library does not use what it makes: no example is
+built here.  (bunix: for Sequoia's gpg, nix/flatpak.nix.)
+
+--- a/build.rs	2026-12-04 11:38:32.283854729 +0000
++++ b/build.rs	2026-12-04 11:38:32.296150958 +0000
+@@ -5,7 +5,6 @@
+ 
+ fn main() {
+     lalrpop::Configuration::new().use_cargo_dir_conventions().process().unwrap();
+-    capnp("examples/ipc-standalone/hello_protocol.capnp");
+     include_test_data().unwrap();
+ }
+ 
