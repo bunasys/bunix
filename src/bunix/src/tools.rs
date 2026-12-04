@@ -63,6 +63,14 @@ const NIX_ETC_FILES: [&EtcFile; 3] = [&NIX_CONF, &NIX_SOCKET, &NIX_SERVICE];
 /// (in /etc/systemd/system, they take the place of devtools' units of the
 /// same name in /usr)
 const NIX_UNITS: [&EtcFile; 2] = [&NIX_SOCKET, &NIX_SERVICE];
+/// Where the /etc files are looked at and written: this machine's /.  The
+/// tests give a directory of their own instead.
+const THIS_MACHINE: &str = "/";
+
+/// `path`, an absolute path such as /etc/nix/nix.conf, under `root`
+fn under(root: &Path, path: &str) -> PathBuf {
+    root.join(path.trim_start_matches('/'))
+}
 
 /// /nix/store, put together where it is used: the build of a system
 /// package fails on a file that has the store's path in it, as text
@@ -484,7 +492,7 @@ fn installed_nix_version() -> Option<String> {
 }
 
 fn add_nix(_tool: &Tool) -> Result<(), String> {
-    let missing = etc_files_to_write();
+    let missing = etc_files_to_write(Path::new(THIS_MACHINE));
     say_how_etc_files_differ();
 
     if Path::new(NIX_IN_PROFILE).exists() {
@@ -638,7 +646,7 @@ pub fn as_root(words: &[&str]) -> Result<(), String> {
     match words {
         ["install-nix", tarball, sha256] => install_nix(Path::new(tarball), sha256),
         ["repair-nix"] => {
-            let written = write_etc_files()?;
+            let written = write_etc_files(Path::new(THIS_MACHINE))?;
             if written { start_nix_daemon() } else { Ok(()) }
         }
         ["remove-nix"] => uninstall_nix(false),
@@ -693,7 +701,7 @@ fn unpack_and_install_nix(tarball: &Path, work: &Path) -> Result<(), String> {
     // what another put there.
     make_directory_if_missing(&nix_store(), 0o1775)?;
     copy_store_paths(&unpacked.join("store"))?;
-    write_etc_files()?;
+    write_etc_files(Path::new(THIS_MACHINE))?;
 
     screen::step("registering it in Nix's database, and making it the default profile's");
     let reginfo = std::fs::File::open(unpacked.join(".reginfo"))
@@ -775,7 +783,7 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
         .status();
     let mut kept = Vec::new();
     for unit in NIX_UNITS {
-        match etc_file_state(unit) {
+        match etc_file_state(Path::new(THIS_MACHINE), unit) {
             EtcFileState::Missing => {}
             EtcFileState::BunixCopy | EtcFileState::DevtoolsCopy => {
                 std::fs::remove_file(unit.path).map_err(|error| format!("Cannot remove {}: {error}.", unit.path))?;
@@ -785,6 +793,17 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
     }
     let _ = Command::new("systemctl").arg("daemon-reload").status();
     remove_default_profile()?;
+    // devtools' socket, which disable --now stopped with bunix's, is
+    // started by sockets.target, at a start only: started again here, or
+    // its nix has no daemon until then.  Not after --purge, which takes
+    // the store it serves.  Until #46 takes Nix out of devtools.
+    let devtools_nix_stays = Path::new(NIX_FROM_DEVTOOLS).exists() && !purge;
+    if devtools_nix_stays {
+        let restarted = Command::new("systemctl").args(["start", "nix-daemon.socket"]).status();
+        if !matches!(restarted, Ok(status) if status.success()) {
+            screen::aside("devtools' nix-daemon.socket did not start: devtools' nix has no daemon until a restart.");
+        }
+    }
 
     if purge {
         for directory in [NIX, "/etc/nix"] {
@@ -808,6 +827,9 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
         screen::aside(
             "bunix tools add nix takes up what is in it again.  To delete it:  bunix tools remove nix --purge",
         );
+        if devtools_nix_stays {
+            screen::aside("devtools' Nix, /usr/bin/nix, is the one that runs again.");
+        }
     }
     for path in kept {
         screen::aside(&format!("{path} stays, stopped and disabled: it was changed here."));
@@ -848,14 +870,14 @@ enum EtcFileState {
     Changed,
 }
 
-fn etc_file_state(file: &EtcFile) -> EtcFileState {
-    let Ok(bytes) = std::fs::read(file.path) else {
+fn etc_file_state(root: &Path, file: &EtcFile) -> EtcFileState {
+    let Ok(bytes) = std::fs::read(under(root, file.path)) else {
         return EtcFileState::Missing;
     };
     if bytes == file.text.as_bytes() {
         return EtcFileState::BunixCopy;
     }
-    let devtools_copy = std::fs::read(format!("/usr/share/factory{}", file.path));
+    let devtools_copy = std::fs::read(under(root, &format!("/usr/share/factory{}", file.path)));
     let is_devtools_copy = devtools_copy.is_ok_and(|devtools_bytes| devtools_bytes == bytes);
     if is_devtools_copy {
         return EtcFileState::DevtoolsCopy;
@@ -865,10 +887,10 @@ fn etc_file_state(file: &EtcFile) -> EtcFileState {
 
 /// What write_etc_files writes: bunix's copy where there is none, or
 /// where devtools' is.
-fn etc_files_to_write() -> Vec<&'static EtcFile> {
+fn etc_files_to_write(root: &Path) -> Vec<&'static EtcFile> {
     NIX_ETC_FILES
         .into_iter()
-        .filter(|file| matches!(etc_file_state(file), EtcFileState::Missing | EtcFileState::DevtoolsCopy))
+        .filter(|file| matches!(etc_file_state(root, file), EtcFileState::Missing | EtcFileState::DevtoolsCopy))
         .collect()
 }
 
@@ -876,7 +898,7 @@ fn etc_files_to_write() -> Vec<&'static EtcFile> {
 /// differs, and how to have bunix's instead.
 fn say_how_etc_files_differ() {
     for file in NIX_ETC_FILES {
-        if !matches!(etc_file_state(file), EtcFileState::Changed) {
+        if !matches!(etc_file_state(Path::new(THIS_MACHINE), file), EtcFileState::Changed) {
             continue;
         }
         screen::aside(&format!("{} is not bunix's copy, and stays as it is.  What bunix's has:", file.path));
@@ -902,16 +924,16 @@ fn show_difference(file: &EtcFile) {
 /// Says whether it wrote any.  A file someone changed is never written:
 /// bunix's copy goes to a new file beside it (create_new), which then
 /// takes the place of what was missing or devtools' copy, at once.
-fn write_etc_files() -> Result<bool, String> {
-    let to_write = etc_files_to_write();
+fn write_etc_files(root: &Path) -> Result<bool, String> {
+    let to_write = etc_files_to_write(root);
     for file in &to_write {
-        let path = Path::new(file.path);
+        let path = under(root, file.path);
         if let Some(directory) = path.parent() {
             std::fs::create_dir_all(directory)
                 .map_err(|error| format!("Cannot make {}: {error}.", directory.display()))?;
         }
         screen::step(&format!("writing {}", file.path));
-        let new_copy = PathBuf::from(format!("{}.bunix-new", file.path));
+        let new_copy = under(root, &format!("{}.bunix-new", file.path));
         let _ = std::fs::remove_file(&new_copy);
         OpenOptions::new()
             .write(true)
@@ -919,7 +941,7 @@ fn write_etc_files() -> Result<bool, String> {
             .mode(0o644)
             .open(&new_copy)
             .and_then(|mut written| written.write_all(file.text.as_bytes()))
-            .and_then(|()| std::fs::rename(&new_copy, path))
+            .and_then(|()| std::fs::rename(&new_copy, &path))
             .map_err(|error| format!("Cannot write {}: {error}.", file.path))?;
     }
     Ok(!to_write.is_empty())
@@ -1108,6 +1130,62 @@ fi
         assert!(shown.contains(&"Warning: Failed to delete /opt/homebrew/Cellar".to_string()));
         assert!(shown.iter().any(|line| line.contains("partially uninstalled")));
         assert!(!shown.iter().any(|line| line.contains("/usr/bin/sudo") || line.contains("with `sudo`")));
+    }
+
+    /// An empty directory of its own, standing for /, for one test
+    fn new_root(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("bunix-tools-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn put(root: &Path, path: &str, text: &str) {
+        let file = under(root, path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+
+    fn read(root: &Path, path: &str) -> String {
+        std::fs::read_to_string(under(root, path)).unwrap()
+    }
+
+    const DEVTOOLS_NIX_CONF: &str = "substituters =\n";
+    const CHANGED_NIX_CONF: &str = "max-jobs = 8\n";
+
+    #[test]
+    fn etc_file_states_are_told_apart() {
+        let root = new_root("states");
+        assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::Missing));
+
+        put(&root, NIX_CONF.path, NIX_CONF.text);
+        assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::BunixCopy));
+
+        put(&root, "/usr/share/factory/etc/nix/nix.conf", DEVTOOLS_NIX_CONF);
+        put(&root, NIX_CONF.path, DEVTOOLS_NIX_CONF);
+        assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::DevtoolsCopy));
+
+        put(&root, NIX_CONF.path, CHANGED_NIX_CONF);
+        assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::Changed));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn etc_files_take_the_place_of_missing_ones_and_devtools_copy_only() {
+        let root = new_root("write");
+        put(&root, "/usr/share/factory/etc/nix/nix.conf", DEVTOOLS_NIX_CONF);
+        put(&root, NIX_CONF.path, DEVTOOLS_NIX_CONF);
+        put(&root, NIX_SERVICE.path, "[Service]\nExecStart=/somewhere/else\n");
+
+        let wrote_any = write_etc_files(&root).unwrap();
+        assert!(wrote_any);
+        assert_eq!(read(&root, NIX_CONF.path), NIX_CONF.text);
+        assert_eq!(read(&root, NIX_SOCKET.path), NIX_SOCKET.text);
+        assert_eq!(read(&root, NIX_SERVICE.path), "[Service]\nExecStart=/somewhere/else\n");
+
+        let wrote_again = write_etc_files(&root).unwrap();
+        assert!(!wrote_again);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
