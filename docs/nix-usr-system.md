@@ -153,7 +153,8 @@ source with such a download as its seed; that is not ported.
 Two more, both in the devtools extension only.  Nix: the one program,
 linked with all it needs, as the Nix project's own builds publish it;
 building it here is Nix and ten libraries this system does not have
-yet.  Its source is a build of their build server, named by its number,
+yet.  It is going away (#46): a machine's Nix is `bunix tools add
+nix`'s, upstream's latest release in `/nix` (`docs/tools.md`).  Its source is a build of their build server, named by its number,
 which that server may not keep for ever.  And Firecracker, for x86_64,
 as on x86: its makers' release.
 
@@ -525,7 +526,8 @@ extensions are looked for is merged as it is.)
 
 `images/devtools.nix` is the first: git, gdb, strace, file, libarchive's
 bsdtar and unzip, as on x86; Node.js 24 with npm and corepack; Nix,
-which bunix is built by, with its daemon; and on x86_64 Firecracker.
+with its daemon, for one more release (`bunix tools add nix` has taken
+its place, `docs/tools.md`); and on x86_64 Firecracker.
 The image for arm64 is about 134 MiB, more than half of it Node.
 
 `/usr` is read-only, so what npm installs for everyone

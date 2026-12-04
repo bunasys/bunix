@@ -56,7 +56,7 @@ downloaded and laid over `/usr` when it is turned on:
 
 ```
 bunix ext                    # the extensions, and which are on
-bunix ext enable devtools    # git, gdb, strace, file, bsdtar and unzip, Node.js, Nix
+bunix ext enable devtools    # git, gdb, strace, file, bsdtar and unzip, Node.js
 bunix ext enable llvm        # clang and lld, make, cmake, meson, ninja
 bunix ext enable gcc         # gcc, binutils, make, bison, Python: what bunix is built with
 ```
@@ -68,6 +68,16 @@ partition:
 ```
 bunix install                # the packages there are recipes for
 bunix install htop
+```
+
+Homebrew and Nix come from their makers, each installed and removed
+with a command (`docs/tools.md`):
+
+```
+bunix tools                  # the tools, and which are installed
+bunix tools add homebrew     # in /opt/homebrew, for you (turns devtools on, for git)
+bunix tools add nix          # the latest Nix, in /nix, with flakes and cache.nixos.org
+bunix tools remove nix
 ```
 
 `bunix`, the llvm extension and `/usr/local` are in systems after 0.4.1.
@@ -121,6 +131,7 @@ tools/desktop-test.sh               merge the desktop extension, bring up the lo
 - `docs/nix-usr-system.md`: the design, what works, and what does not yet.
 - `docs/release.md`: making a release.
 - `docs/updates.md`: how a running system is updated and extended.
+- `docs/tools.md`: Homebrew and Nix, installed with `bunix tools`.
 - `docs/dependencies.md`: the daily check of every source for new
   releases and known vulnerabilities.
 

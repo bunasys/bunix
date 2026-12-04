@@ -4,7 +4,9 @@ Status: proposal, 2026-11-14.  Nothing here is built yet.
 
 (Since then it is built: `docs/nix-usr-system.md` has what is there.
 BuildStream's tools and elements that this names are gone, and in git's
-history.)
+history.  The Nix extension below became the devtools extension's Nix,
+which goes in turn: on a bunix, Nix is `bunix tools add nix`'s, and
+`docs/tools.md` has the two settings building bunix with it needs.)
 
 The first steps towards building bunix with Nix instead of BuildStream: a
 Nix store whose toolchain is built from source, starting from bunix 0.4.0

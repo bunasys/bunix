@@ -30,7 +30,8 @@
 #      with no newer version there: the installed version's own is
 #      downloaded and laid over /usr at once, and its programs run.
 #      While no release has the extension, asking leaves the machine as
-#      it was
+#      it was.  Its Nix gives way to `bunix tools add nix`'s, and the
+#      store stays
 #   4. the llvm extension builds software: turned on the same way, a C
 #      and a C++ program are compiled and run, and /usr/local takes
 #      what is installed there
@@ -72,7 +73,7 @@
 #   BUNIX_HTTP_PORT  the Mac's port the files are served on; default 8643
 #
 # Needs: what tools/boot-vm.sh needs, python3 (the server), gpg (the
-# signatures), and the internet (steps 1 and 5).
+# signatures), and the internet (steps 1, 3 and 5).
 set -eu
 
 tool=update-test.sh
@@ -467,6 +468,27 @@ if in_guest bunix ext enable nothing-of-the-kind > "$work/ext-enable-unknown.log
     fail "bunix ext enable took an extension there is none of"
 fi
 echo "  on, and its programs run: $(head -n 1 "$work/ext-enable-programs.log")"
+
+# Nix from devtools gives way to Nix from its makers' latest release
+# (`bunix tools add nix`, from the internet), and the store devtools' Nix
+# filled stays, with what is in it.
+in_guest bunix tools > "$work/tools-list.log" 2>&1 || fail "bunix tools failed; see $work/tools-list.log"
+grep -q -F "from devtools, going away: bunix tools add nix" "$work/tools-list.log" \
+    || fail "bunix tools does not say that devtools' Nix is going away; see $work/tools-list.log"
+kept_store_path=$(in_guest "echo kept > /tmp/kept && nix-store --add /tmp/kept") \
+    || fail "devtools' Nix could not add to its store"
+in_guest bunix tools add nix > "$work/tools-add-nix.log" 2>&1 \
+    || fail "bunix tools add nix failed; see $work/tools-add-nix.log"
+[ "$(in_guest "command -v nix")" = /nix/var/nix/profiles/default/bin/nix ] \
+    || fail "a login does not find the Nix of bunix tools add nix first"
+in_guest "systemctl show -P ExecStart nix-daemon.service" | grep -q -F /nix/var/nix/profiles/default/bin/nix-daemon \
+    || fail "the Nix daemon does not run from the default profile after bunix tools add nix"
+in_guest "nix-store --check-validity $kept_store_path" \
+    || fail "the store of devtools' Nix lost $kept_store_path to bunix tools add nix"
+in_guest bunix tools > "$work/tools-list-nix.log" 2>&1 || fail "bunix tools failed; see $work/tools-list-nix.log"
+grep -q -E "^ +nix +on, [0-9]" "$work/tools-list-nix.log" \
+    || fail "bunix tools does not list nix as on; see $work/tools-list-nix.log"
+echo "  devtools' Nix gives way to bunix tools add nix, which keeps its store: $(in_guest "nix --version")"
 
 echo "4. the llvm extension builds software on $installed"
 # A program in C and one in C++ are compiled by the names a build asks

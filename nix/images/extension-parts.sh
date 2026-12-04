@@ -153,6 +153,14 @@ for unit in "$units"/*.service; do
     exit 1
 done
 
+# Nothing under /opt: sysext would lay a read-only /opt over the root's,
+# and hide what is there (Homebrew's /opt/homebrew, `bunix tools`).
+# Only usr/ is copied into the tree above; this keeps it so.
+if [ -e $tree/opt ] || [ -L $tree/opt ]; then
+    echo "extension-parts.sh: $extension has opt/, which would hide the root's /opt" >&2
+    exit 1
+fi
+
 # sysext merges this only into the version it was built for (SYSEXT_LEVEL
 # in the system's os-release, images/image.sh), on the architecture it is
 # of.

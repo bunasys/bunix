@@ -41,12 +41,18 @@ struct Extension {
 
 impl Extension {
     fn is_on(&self) -> bool {
-        Path::new(&format!("{MARK_OF_ONE_THAT_IS_ON}{}", self.name)).exists()
+        is_on(&self.name)
     }
 
     fn is_downloaded_for(&self, version: &str) -> bool {
         Path::new(DOWNLOADED_TO).join(format!("{}_{version}.raw", self.name)).exists()
     }
+}
+
+/// Whether systemd has laid the extension by this name over /usr: what
+/// `bunix tools` asks of an extension a tool needs.
+pub fn is_on(name: &str) -> bool {
+    Path::new(&format!("{MARK_OF_ONE_THAT_IS_ON}{name}")).exists()
 }
 
 pub fn list() -> Result<(), String> {

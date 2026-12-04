@@ -1,14 +1,16 @@
 //! bunix: what a person runs to look after their bunix system.
 //!
 //! It does nothing of its own to the system: updates are systemd-sysupdate's
-//! and extensions systemd-sysext's, as docs/updates.md has them.  What is
-//! here is the asking, in the order a person would have to know, and the
-//! telling of what happens (sysupdate.rs, screen.rs).
+//! and extensions systemd-sysext's, as docs/updates.md has them; tools are
+//! their makers' (tools.rs).  What is here is the asking, in the order a
+//! person would have to know, and the telling of what happens
+//! (sysupdate.rs, screen.rs).
 
 mod ext;
 mod install;
 mod screen;
 mod sysupdate;
+mod tools;
 mod update;
 
 use std::os::unix::process::CommandExt;
@@ -24,6 +26,10 @@ bunix: look after this bunix system
   bunix install             list the packages that can be built here
   bunix install <name>      build one on this machine, and install it in /usr/local
                             (with the llvm extension)
+  bunix tools               list the tools bunix can install (Homebrew, Nix), and which are on
+  bunix tools add <name>... install them, with what they need
+  bunix tools remove <name>...
+                            remove them (--purge: their data too; --yes: ask nothing)
 ";
 
 fn main() -> ExitCode {
@@ -56,6 +62,12 @@ fn run(arguments: &[String]) -> Result<(), String> {
             become_root(arguments)?;
             install::install(name)
         }
+        // As the person who typed it, not as root: each step that needs
+        // root asks through run0 on its own (tools.rs).
+        ["tools"] | ["tools", "list"] => tools::list(),
+        ["tools", "add", names @ ..] => tools::add(names),
+        ["tools", "remove", words @ ..] => tools::remove(words),
+        ["tools", "as-root", words @ ..] => tools::as_root(words),
         [] | ["help"] | ["--help"] | ["-h"] => {
             screen::say(USAGE.trim_end());
             Ok(())

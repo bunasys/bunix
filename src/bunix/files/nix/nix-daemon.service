@@ -1,0 +1,21 @@
+# After upstream's misc/systemd/nix-daemon.service.in, without its
+# [Install]: it is started by its socket, when something first asks.
+# The daemon is the one that writes the store; whoever asks it for a
+# build need not be root.
+#
+# The daemon of the default profile, where `bunix tools add nix` installs
+# Nix, and which `nix upgrade-nix` updates: not a copy in /usr.  Changes
+# go in a drop-in (systemctl edit nix-daemon.service), which bunix never
+# touches.
+[Unit]
+Description=Nix daemon
+Documentation=man:nix-daemon https://nix.dev/manual/nix
+Requires=nix-daemon.socket
+ConditionPathIsReadWrite=/nix/var/nix/daemon-socket
+
+[Service]
+ExecStart=/nix/var/nix/profiles/default/bin/nix-daemon --daemon
+KillMode=process
+LimitNOFILE=1048576
+TasksMax=infinity
+Delegate=yes
