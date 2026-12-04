@@ -36,6 +36,10 @@ alsa-utils:
   anitya: 37
   debian: alsa-utils
   alpine: alsa-utils
+appstream:
+  anitya: 10385
+  debian: appstream
+  alpine: appstream
 asahi-audio:
   untracked: Aurora Silicon's fork, at the commit alarm-aurora's packages/aurora-audio pins; bankstown, triforce and alsa-ucm-conf-asahi move with it
 attr:
@@ -83,6 +87,11 @@ botan:
   cpe: 'a:botan_project:botan'
   debian: botan3
   alpine: botan3
+bubblewrap:
+  anitya: 10937
+  cpe: 'a:projectatomic:bubblewrap'
+  debian: bubblewrap
+  alpine: bubblewrap
 bzip2:
   anitya: 237
   cpe: 'a:bzip:bzip2'
@@ -217,6 +226,11 @@ fish-fluent-rs:
   pinned-by: fish
 fish-rust-pcre2:
   pinned-by: fish
+flatpak:
+  anitya: 6377
+  cpe: 'a:flatpak:flatpak'
+  debian: flatpak
+  alpine: flatpak
 flex:
   anitya: 819
   cpe: ['a:flex_project:flex', 'a:westes:flex']
@@ -290,6 +304,11 @@ gperf:
   anitya: 1237
   debian: gperf
   alpine: gperf
+gpgme:
+  anitya: 1239
+  cpe: 'a:gnupg:gpgme'
+  debian: gpgme1.0
+  alpine: gpgme
 greetd:
   anitya: 236458
   debian: greetd
@@ -299,6 +318,15 @@ grep:
   cpe: 'a:gnu:grep'
   debian: grep
   alpine: grep
+gst-plugins-base:
+  anitya: 21850
+  debian: gst-plugins-base1.0
+  alpine: gst-plugins-base
+gstreamer:
+  anitya: 1263
+  cpe: 'a:gstreamer_project:gstreamer'
+  debian: gstreamer1.0
+  alpine: gstreamer
 gzip:
   anitya: 1290
   cpe: 'a:gnu:gzip'
@@ -345,6 +373,10 @@ json-c:
   cpe: ['a:json-c:json-c', 'a:json-c_project:json-c']
   debian: json-c
   alpine: json-c
+json-glib:
+  anitya: 13144
+  debian: json-glib
+  alpine: json-glib
 kawkab-mono:
   untracked: 'its last release, 0.500, is from 2015; the repository (aiaf/kawkab-mono) has only its Glyphs source since'
 kmod:
@@ -362,6 +394,10 @@ libarchive:
   cpe: 'a:libarchive:libarchive'
   debian: libarchive
   alpine: libarchive
+libassuan:
+  anitya: 1559
+  debian: libassuan
+  alpine: libassuan
 libcap:
   anitya: 1569
   cpe: 'a:libcap_project:libcap'
@@ -392,6 +428,14 @@ libfuse3:
   cpe: 'a:fuse_project:fuse'
   debian: fuse3
   alpine: fuse3
+libfyaml:
+  anitya: 383614
+  debian: libfyaml
+  alpine: libfyaml
+libgpg-error:
+  anitya: 1628
+  debian: libgpg-error
+  alpine: libgpg-error
 libgudev:
   anitya: 7735
   debian: libgudev
@@ -421,6 +465,11 @@ librsvg:
   cpe: 'a:gnome:librsvg'
   debian: librsvg
   alpine: librsvg
+libseccomp:
+  anitya: 13823
+  cpe: 'a:libseccomp_project:libseccomp'
+  debian: libseccomp
+  alpine: libseccomp
 libslirp:
   anitya: 96796
   cpe: 'a:libslirp_project:libslirp'
@@ -451,6 +500,10 @@ libxml2:
   cpe: 'a:xmlsoft:libxml2'
   debian: libxml2
   alpine: libxml2
+libxmlb:
+  anitya: 179028
+  debian: libxmlb
+  alpine: libxmlb
 lilv:
   anitya: 1818
   debian: lilv
@@ -599,6 +652,10 @@ osslsigncode:
   anitya: 2577
   debian: osslsigncode
   alpine: osslsigncode
+ostree:
+  anitya: 10899
+  debian: ostree
+  alpine: ostree
 pango:
   anitya: 11783
   cpe: 'a:pango:pango'
@@ -667,6 +724,10 @@ python-pefile:
   anitya: 11315
 python-pyelftools:
   anitya: 16219
+python-pyparsing:
+  anitya: 3756
+  debian: pyparsing
+  alpine: py3-parsing
 python-pyyaml:
   anitya: 4123
   cpe: 'a:pyyaml:pyyaml'
@@ -722,6 +783,8 @@ sed:
   cpe: 'a:gnu:sed'
   debian: sed
   alpine: sed
+sequoia-chameleon-gnupg:
+  anitya: 370878
 serd:
   anitya: 230531
   debian: serd
@@ -752,6 +815,11 @@ spirv-llvm-translator:
   alpine: spirv-llvm-translator
 spirv-tools:
   untracked: 'a Vulkan SDK''s tag (vulkan-sdk-<version>), where the project''s releases are numbered by year; moved by hand, with Mesa'
+sqlite:
+  anitya: 4877
+  cpe: 'a:sqlite:sqlite'
+  debian: sqlite3
+  alpine: sqlite
 sqv:
   anitya: 191618
   debian: rust-sequoia-sqv
@@ -812,6 +880,14 @@ wireplumber:
   anitya: 235056
   debian: wireplumber
   alpine: wireplumber
+xdg-dbus-proxy:
+  anitya: 58434
+  debian: xdg-dbus-proxy
+  alpine: xdg-dbus-proxy
+xdg-desktop-portal:
+  anitya: 11089
+  debian: xdg-desktop-portal
+  alpine: xdg-desktop-portal
 xdg-utils:
   anitya: 5176
   cpe: 'a:freedesktop:xdg-utils'

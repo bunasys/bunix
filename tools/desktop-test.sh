@@ -23,10 +23,14 @@
 #      locale (base.nix, c-utf8-locale)
 #   4. sound: the card's volumes are set, WirePlumber gives the person's
 #      PipeWire the card for its output, and a sound plays through it
-#   5. the terminal and FUSE: Alacritty opens a window in the person's
-#      session, pictured too; and the person mounts a FUSE file system
-#      (libfuse's example) through fusermount3, and reads a file in it,
-#      once with libfuse 3 and once with libfuse 2, as AppImages do
+#   5. the terminal, FUSE and Flatpak: Alacritty opens a window in the
+#      person's session, pictured too; the person mounts a FUSE file
+#      system (libfuse's example) through fusermount3, and reads a file
+#      in it, once with libfuse 3 and once with libfuse 2, as AppImages
+#      do; Flathub is Flatpak's remote for the system installation, the
+#      system bus starts Flatpak's system helper, bubblewrap makes a
+#      sandbox for the person, and the desktop portal answers on their
+#      session bus
 #   6. another console: Ctrl+Alt+F2, pressed on the keyboard while the
 #      person's desktop has tty1, shows a login prompt on tty2, and the
 #      person logs in there; Ctrl+Alt+F1 brings their desktop back
@@ -412,8 +416,10 @@ if [ "$architecture" = aarch64 ]; then
 fi
 # As sara, in their session: their PipeWire, which WirePlumber gives the card
 # a moment after both start; and a sound, through ALSA's default device,
-# which is PipeWire
-as_sara="runuser -u sara -- env XDG_RUNTIME_DIR=/run/user/\$(id -u sara)"
+# which is PipeWire.  Their session bus named too: root's ssh session has
+# root's in DBUS_SESSION_BUS_ADDRESS (pam_systemd), which runuser keeps,
+# and which sara may not connect to.
+as_sara="runuser -u sara -- env XDG_RUNTIME_DIR=/run/user/\$(id -u sara) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/\$(id -u sara)/bus"
 in_guest "timeout 30 sh -c 'until $as_sara wpctl inspect @DEFAULT_AUDIO_SINK@; do sleep 1; done'" \
     >> "$work/sound.log" 2>&1 \
     || fail_with_login_log "WirePlumber gave PipeWire no output; see $work/sound.log"
@@ -530,7 +536,7 @@ case " $(echo $policies) " in
     *) fail "PipeWire's sound thread has no real-time priority (policies: ${policies:-none})" ;;
 esac
 
-echo "5. the terminal, and FUSE"
+echo "5. the terminal, FUSE and Flatpak"
 # Alacritty in sara's session, on niri's Wayland socket, left open for a
 # picture: started apart from this ssh (setsid), which would otherwise
 # wait for it.  The file it makes says it ran its command.
@@ -580,6 +586,58 @@ for program in fuse-hello fuse2-hello; do
         || fail "$program's file system said not what it has; see $work/$program.log"
 done
 echo "  sara mounted FUSE file systems with libfuse 3 and 2, and read them"
+
+# Flatpak (docs/flatpak.md).  The machine has no network: nothing is
+# installed from Flathub, and what is tested is what an install needs.
+# Flathub is the system installation's remote from its first use.
+in_guest "flatpak remotes --system --columns=name,url" > "$work/flatpak-remotes.log" 2>&1 \
+    || fail "flatpak could not list its remotes; see $work/flatpak-remotes.log"
+grep -q "^flathub[[:space:]]*https://dl.flathub.org/repo/" "$work/flatpak-remotes.log" \
+    || fail "Flathub is not the system installation's remote; see $work/flatpak-remotes.log"
+# The system helper, which installs for the whole machine, is started by
+# the system bus when a program asks for its name, and has its user.
+in_guest "busctl call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus StartServiceByName su org.freedesktop.Flatpak.SystemHelper 0 &&
+    systemctl is-active flatpak-system-helper.service && id flatpak" > "$work/flatpak-helper.log" 2>&1 \
+    || { in_guest "journalctl -b --no-pager -u flatpak-system-helper.service" >> "$work/flatpak-helper.log" 2>&1 || true
+        fail "the system bus did not start Flatpak's system helper; see $work/flatpak-helper.log"; }
+# The sandbox: bubblewrap, not set-user-id, makes one for sara from the
+# kernel's user namespaces
+in_guest "$as_sara bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent sh -c 'echo in a sandbox'" \
+    > "$work/bwrap.log" 2>&1 || fail "bubblewrap could not make a sandbox for sara; see $work/bwrap.log"
+grep -q '^in a sandbox$' "$work/bwrap.log" || fail "bubblewrap's sandbox ran nothing; see $work/bwrap.log"
+# The desktop portal answers on sara's session bus, which starts it.
+# NetworkMonitor: one it has without a backend, which bunix has none of
+# yet (docs/flatpak.md, #53); OpenURI waits for one.
+in_guest "$as_sara busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.NetworkMonitor version" \
+    > "$work/portal.log" 2>&1 || fail "the desktop portal does not answer on sara's session bus; see $work/portal.log"
+grep -q '^u [0-9]' "$work/portal.log" || fail "the desktop portal has no NetworkMonitor; see $work/portal.log"
+# Signatures: OSTree checks Flathub's through GPGME, which runs Sequoia's
+# gpg in /usr/lib/sequoia-gpg; /usr/bin/gpg stays the system's, which
+# checks updates with sqv, and there is no GnuPG (docs/flatpak.md).
+# Sequoia's gpg takes Flathub's key, from the remote's file, in a home of
+# its own, as OSTree has it do.  Sent to bash on standard input: root's
+# shell is fish.
+in_guest bash -s <<'OPENPGP' \
+    > "$work/openpgp.log" 2>&1 || fail "Sequoia's gpg could not take Flathub's key; see $work/openpgp.log"
+set -e
+head -2 /usr/bin/gpg
+if command -v gpgconf || [ -e /usr/lib/gnupg ]; then echo "GnuPG is here"; fi
+/usr/lib/sequoia-gpg/gpg --version | head -1
+home=$(mktemp -d)
+sed -n 's/^GPGKey=//p' /usr/share/flatpak/remotes.d/flathub.flatpakrepo | base64 -d > "$home/flathub.gpg"
+/usr/lib/sequoia-gpg/gpg --homedir "$home" --batch --import "$home/flathub.gpg"
+/usr/lib/sequoia-gpg/gpg --homedir "$home" --batch --list-keys --with-colons
+rm -rf "$home"
+OPENPGP
+grep -q '^# bunix has no GnuPG' "$work/openpgp.log" \
+    || fail "/usr/bin/gpg is not the system's own with the extension merged; see $work/openpgp.log"
+! grep -q '^GnuPG is here$' "$work/openpgp.log" \
+    || fail "the desktop extension brings GnuPG; see $work/openpgp.log"
+grep -q '^gpg (GnuPG-compatible' "$work/openpgp.log" \
+    || fail "/usr/lib/sequoia-gpg/gpg is not Sequoia's gpg; see $work/openpgp.log"
+grep -q '^uid:.*Flathub Repo Signing Key' "$work/openpgp.log" \
+    || fail "Sequoia's gpg did not list Flathub's key; see $work/openpgp.log"
+echo "  Flathub is Flatpak's remote, its system helper starts, bubblewrap makes a sandbox, the portal answers, and Sequoia's gpg reads Flathub's key"
 
 echo "6. another console"
 # Pressed on the machine's keyboard, as type_on_keyboard types

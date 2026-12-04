@@ -120,8 +120,12 @@ fi
 
 # Every system service the extension brings is started by something: a
 # target that upholds it (one Upholds= line a service), a socket of its
-# own, or a udev rule of the extension's that asks for it when a device
-# shows (SYSTEMD_WANTS, not in a comment: speakersafetyd's).  The .wants
+# own, a udev rule of the extension's that asks for it when a device
+# shows (SYSTEMD_WANTS, not in a comment: speakersafetyd's), or the
+# system bus, when a program asks for a name the extension's D-Bus
+# service file gives the service (SystemdService=: Flatpak's system
+# helper; the bus reads them again after a merge,
+# systemd-sysext.service.d/bunix.conf).  The .wants
 # links an extension could carry are read before it is merged, so a
 # service started by none of these would never start (docs/desktop.md,
 # "Units in an extension").  A template (name@.service) is started by
@@ -143,7 +147,9 @@ for unit in "$units"/*.service; do
     [ -e "$units/${service%.service}.socket" ] && continue
     # asked for by a udev rule
     grep -q -F "SYSTEMD_WANTS}=\"$service\"" /build/udev-rules && continue
-    echo "extension-parts.sh: nothing starts the system service $service: no target upholds it, it has no socket, and no udev rule asks for it" >&2
+    # started by the system bus
+    grep -q -x -h "SystemdService=$service" "$tree"/usr/share/dbus-1/system-services/*.service 2> /dev/null && continue
+    echo "extension-parts.sh: nothing starts the system service $service: no target upholds it, it has no socket, no udev rule asks for it, and no D-Bus service file names it" >&2
     exit 1
 done
 
