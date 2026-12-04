@@ -28,11 +28,13 @@ let
   # system checks its own updates with sqv, which GPGME cannot use.
   # GnuPG's tarballs are bzip2's.
 
+  # tools.bash: gpgrt-config, which the libraries' builds below find it
+  # with, is a shell script
   libgpg-error = mkSystemPackage {
     name = "libgpg-error";
     source = sources.libgpg-error;
     script = ./autotools.sh;
-    depends = [ glibc ];
+    depends = [ glibc tools.bash ];
     buildDepends = [ base.bzip2 ];
     env = { configure_arguments = "--disable-static --disable-doc --disable-nls"; };
   };
