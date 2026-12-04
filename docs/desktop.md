@@ -209,11 +209,11 @@ password; gnome-keyring's, from another system, are taken over.
   greetd's PAM file has `pam_oo7`; `passwd` is the base system's, which
   knows nothing of the extension.  Until the keyring's password is
   changed too, each login hands it the new one, which does not open it,
-  and oo7-daemon stops.  `oo7-cli change-secret` alone asks through a
-  prompt niri does not have; change the keyring's file instead, with
-  oo7-daemon started again with no password, so that the keyring it
-  holds is locked and it writes nothing (oo7-cli asks the running
-  daemon for a session, even for a file, and there is no D-Bus
+  and the keyring stays locked.  `oo7-cli change-secret` alone asks
+  through a prompt niri does not have; change the keyring's file
+  instead, with oo7-daemon started again with no password, so that the
+  keyring it holds is locked and it writes nothing (oo7-cli asks the
+  running daemon for a session, even for a file, and there is no D-Bus
   activation to start it):
 
   ```
