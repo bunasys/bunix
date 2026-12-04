@@ -1049,17 +1049,18 @@ let
   sqv = mkSystemPackage {
     name = "sqv";
     source = sources.sqv;
-    script = ./cargo.sh;
+    # its own script, for a Cargo.lock of bunix's (files/sqv/README.md)
+    script = ./base/sqv.sh;
     depends = [ glibc toolchain.gccLibraries ];
     buildDepends = [ rust pkgconf botan ];
     env = {
+      cargo_lock = ../files/sqv/Cargo.lock;
       cargo_arguments = "--no-default-features --features crypto-botan";
       # Botan's Rust bindings do not say that the C++ library is to be
       # linked.  The element links libstdc++.a into the program, x86's
       # system having no libstdc++.so; this one has (images/system.nix).
       RUSTFLAGS = "-C link-arg=-lstdc++";
-      # sqv's Cargo.lock, as the `cargo2` source of elements/base/sqv.bst
-      # has it
+      # the crates of files/sqv/Cargo.lock
       crates = map (crate: fetch {
         url = "https://static.crates.io/crates/${crate.name}/${crate.name}-${crate.version}.crate";
         inherit (crate) sha256;

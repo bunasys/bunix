@@ -160,9 +160,9 @@
     "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
   },
   "openssl": {
-    "version": "3.5.9",
-    "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz",
-    "sha256": "603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a"
+    "version": "3.5.10",
+    "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+    "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
   },
   "openssh": {
     "version": "10.6p2",
@@ -195,9 +195,9 @@
     "sha256": "fd5cc6b77ad6773cac93cb3f415f9318ac3b3455eecf801f6b4a742c4f6c7209"
   },
   "zstd": {
-    "version": "1.5.7",
-    "url": "https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz",
-    "sha256": "eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
+    "version": "1.6.0",
+    "url": "https://github.com/facebook/zstd/releases/download/v1.6.0/zstd-1.6.0.tar.gz",
+    "sha256": "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
   },
   "llvm": {
     "version": "23.1.5",
@@ -255,14 +255,14 @@
     "sha256": "2ce4765fd49df6693771ef2941f81e33d8ee14b94a81a5c7b369aa3b137b85a5"
   },
   "shadow": {
-    "version": "4.20.3",
-    "url": "https://github.com/shadow-maint/shadow/releases/download/4.20.3/shadow-4.20.3.tar.xz",
-    "sha256": "623be9429f64fa2165bfc5957c6a642ec309c5cf23c0d53855c99f7591922297"
+    "version": "4.20.4",
+    "url": "https://github.com/shadow-maint/shadow/releases/download/4.20.4/shadow-4.20.4.tar.xz",
+    "sha256": "639d03cd7821b4086deba50485a1b8041acbb0d1d3c33c20ebd4708e0eeb9bc7"
   },
   "botan": {
-    "version": "3.13.0",
-    "url": "https://botan.randombit.net/releases/Botan-3.13.0.tar.xz",
-    "sha256": "12f5a8358890bbee82edfe9d2e7769b0a610b6dd0e0698aea13d20a675d84620"
+    "version": "3.14.1",
+    "url": "https://botan.randombit.net/releases/Botan-3.14.1.tar.xz",
+    "sha256": "5b85cba0f014d344eb8e9919aee0a3bdc31e16acb05816410025be9bee1e0930"
   },
   "sqv": {
     "version": "1.5.0",
@@ -435,9 +435,9 @@
     "sha256": "7da3e2d9a171eb0a038f592ecad3ff2bb2550f3496d87b3b29ad0cf4430c0db4"
   },
   "expat": {
-    "version": "2.9.0",
-    "url": "https://github.com/libexpat/libexpat/releases/download/R_2_9_0/expat-2.9.0.tar.xz",
-    "sha256": "1e6371862cc31999b368c3b89b49994f0677e1bab5f1b2b85ae3741f5d803051"
+    "version": "2.11.0",
+    "url": "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz",
+    "sha256": "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
   },
   "meson": {
     "version": "1.12.1",
@@ -470,9 +470,9 @@
     "sha256": "94edc256424af38762eb31306eed28beb9f0efc50a8837492c9d6fd6004aed79"
   },
   "glib": {
-    "version": "2.90.1",
-    "url": "https://download.gnome.org/sources/glib/2.90/glib-2.90.1.tar.xz",
-    "sha256": "93c941aa17d5eb1d53fe838365f29a8b4e539c222a256d974ec8f30fc413e396"
+    "version": "2.90.2",
+    "url": "https://download.gnome.org/sources/glib/2.90/glib-2.90.2.tar.xz",
+    "sha256": "edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd"
   },
   "duktape": {
     "version": "2.7.0",
@@ -570,9 +570,9 @@
     "sha256": "a8b164386494cb85bb255a415a3f5f80afe7a0c4491da5d113b3a0f951087e65"
   },
   "qemu": {
-    "version": "11.1.3",
-    "url": "https://download.qemu.org/qemu-11.1.3.tar.xz",
-    "sha256": "5a8289c7940dc77d3873c81a6c29ba3afe1446fc9d36e77fa1658cdbecb84b22"
+    "version": "11.1.4",
+    "url": "https://download.qemu.org/qemu-11.1.4.tar.xz",
+    "sha256": "2ec793f6eb71425797906837e05f7539df2ba580810d5bcfcbb06f2dc9b07458"
   },
   "nodejs": {
     "version": "24.22.3",
@@ -825,9 +825,9 @@
     "sha256": "f740db7f488255944ffd4428416ee3390a96742856916433df468c281436480e"
   },
   "pipewire": {
-    "version": "1.6.11",
-    "url": "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.11/pipewire-1.6.11.tar.bz2",
-    "sha256": "0b32fbbece4591376b45dde5a818bfa5b3517e70913a2f7414e33c47c20b07ee"
+    "version": "1.6.12",
+    "url": "https://gitlab.freedesktop.org/pipewire/pipewire/-/archive/1.6.12/pipewire-1.6.12.tar.bz2",
+    "sha256": "21f8e48f8cd0eaf9ade514c5088c267317d2e99c947277841a8480e721147e23"
   },
   "lua": {
     "version": "5.5.1",
