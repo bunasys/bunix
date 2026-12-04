@@ -632,9 +632,9 @@ let
   # Node.js 24 with npm and corepack, for the devtools extension.  The
   # element, up to 0.4.0, was only what Hudhud is built with, and had
   # neither (--without-npm --without-corepack, not passed here).  24 is
-  # the major version Chromium checks for (docs/browser.md; Hudhud is
-  # not ported yet), so the version follows Chromium's; anyone who needs
-  # another Node fetches it themselves.  Node's own copies of V8, ICU,
+  # the major version Chromium checks for, and Hudhud (bunasys/hudhud)
+  # is built with this one, so the version follows Chromium's; anyone
+  # who needs another Node fetches it themselves.  Node's own copies of V8, ICU,
   # OpenSSL and the rest.
   # coreutils: npm and corepack are scripts that `env` finds node for.
   nodejs = mkSystemPackage {

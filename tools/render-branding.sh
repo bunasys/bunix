@@ -46,5 +46,5 @@ magick "$work/large.png" -background white -alpha remove -colorspace Gray \
   -threshold 88% -negate -resize x112 -threshold 50% \
   -compress none files/branding/logo-mono.pbm
 
-# Hudhud's icons are not the Buna logo any more: they come from
-# files/hudhud/logo (its README says how to make them).
+# Hudhud's icons are not the Buna logo any more: they are in its own
+# repository (bunasys/hudhud, files/hudhud/logo).

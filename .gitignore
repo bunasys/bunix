@@ -3,6 +3,5 @@
 keys/*
 !keys/*.crt
 out/
-files/hudhud/shields/target/
 src/bunix/target/
 __pycache__/
