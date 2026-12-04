@@ -607,30 +607,33 @@ grep -q '^in a sandbox$' "$work/bwrap.log" || fail "bubblewrap's sandbox ran not
 in_guest "$as_sara busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.OpenURI version" \
     > "$work/portal.log" 2>&1 || fail "the desktop portal does not answer on sara's session bus; see $work/portal.log"
 grep -q '^u [0-9]' "$work/portal.log" || fail "the desktop portal has no OpenURI; see $work/portal.log"
-# Signatures: OSTree checks Flathub's through GPGME, which runs the gpg
-# gpgconf names in /usr/lib/gnupg; /usr/bin/gpg stays the system's,
-# which checks updates with sqv (docs/flatpak.md).  That gpg takes
-# Flathub's key, from the remote's file, in a home of its own.
-# Sent to bash on standard input: root's shell is fish.
-in_guest bash -s <<'GNUPG' \
-    > "$work/gnupg.log" 2>&1 || fail "GnuPG for Flatpak could not take Flathub's key; see $work/gnupg.log"
+# Signatures: OSTree checks Flathub's through GPGME, which runs Sequoia's
+# gpg in /usr/lib/sequoia-gpg; /usr/bin/gpg stays the system's, which
+# checks updates with sqv, and there is no GnuPG (docs/flatpak.md).
+# Sequoia's gpg takes Flathub's key, from the remote's file, in a home of
+# its own, as OSTree has it do.  Sent to bash on standard input: root's
+# shell is fish.
+in_guest bash -s <<'OPENPGP' \
+    > "$work/openpgp.log" 2>&1 || fail "Sequoia's gpg could not take Flathub's key; see $work/openpgp.log"
 set -e
 head -2 /usr/bin/gpg
-/usr/lib/gnupg/gpgconf --list-components
+if command -v gpgconf || [ -e /usr/lib/gnupg ]; then echo "GnuPG is here"; fi
+/usr/lib/sequoia-gpg/gpg --version | head -1
 home=$(mktemp -d)
 sed -n 's/^GPGKey=//p' /usr/share/flatpak/remotes.d/flathub.flatpakrepo | base64 -d > "$home/flathub.gpg"
-/usr/lib/gnupg/gpg --homedir "$home" --batch --import "$home/flathub.gpg"
-/usr/lib/gnupg/gpg --homedir "$home" --batch --list-keys --with-colons
-/usr/lib/gnupg/gpgconf --homedir "$home" --kill all
+/usr/lib/sequoia-gpg/gpg --homedir "$home" --batch --import "$home/flathub.gpg"
+/usr/lib/sequoia-gpg/gpg --homedir "$home" --batch --list-keys --with-colons
 rm -rf "$home"
-GNUPG
-grep -q '^# bunix has no GnuPG' "$work/gnupg.log" \
-    || fail "/usr/bin/gpg is not the system's own with the extension merged; see $work/gnupg.log"
-grep -q '^gpg:OpenPGP:/usr/lib/gnupg/gpg$' "$work/gnupg.log" \
-    || fail "gpgconf does not name /usr/lib/gnupg/gpg; see $work/gnupg.log"
-grep -q '^uid:.*Flathub Repo Signing Key' "$work/gnupg.log" \
-    || fail "GnuPG did not list Flathub's key; see $work/gnupg.log"
-echo "  Flathub is Flatpak's remote, its system helper starts, bubblewrap makes a sandbox, the portal answers, and its GnuPG reads Flathub's key"
+OPENPGP
+grep -q '^# bunix has no GnuPG' "$work/openpgp.log" \
+    || fail "/usr/bin/gpg is not the system's own with the extension merged; see $work/openpgp.log"
+! grep -q '^GnuPG is here$' "$work/openpgp.log" \
+    || fail "the desktop extension brings GnuPG; see $work/openpgp.log"
+grep -q '^gpg (GnuPG-compatible' "$work/openpgp.log" \
+    || fail "/usr/lib/sequoia-gpg/gpg is not Sequoia's gpg; see $work/openpgp.log"
+grep -q '^uid:.*Flathub Repo Signing Key' "$work/openpgp.log" \
+    || fail "Sequoia's gpg did not list Flathub's key; see $work/openpgp.log"
+echo "  Flathub is Flatpak's remote, its system helper starts, bubblewrap makes a sandbox, the portal answers, and Sequoia's gpg reads Flathub's key"
 
 echo "6. another console"
 # Pressed on the machine's keyboard, as type_on_keyboard types

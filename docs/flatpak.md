@@ -29,11 +29,12 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
 - **bubblewrap**, the sandbox, and **xdg-dbus-proxy**, which filters the
   buses for it.  bubblewrap is not set-user-id: it makes the sandbox
   from the user namespaces the kernel gives anyone (`CONFIG_USER_NS`).
-- **GnuPG and GPGME**: OSTree checks the OpenPGP signature of every
-  commit it pulls from Flathub, through GPGME, which runs gpg.  gpg and
-  gpg-agent only: no smart cards, S/MIME, key servers or keyboxd.  In
-  `/usr/lib/gnupg`, where GPGME alone looks for them: `/usr/bin/gpg` is
-  the system's, which only checks an update's signature with sqv.
+- **Sequoia's gpg and GPGME**: OSTree checks the OpenPGP signature of
+  every commit it pulls from Flathub, through GPGME, which runs a gpg.
+  That gpg is Sequoia's (sequoia-chameleon-gnupg, with Botan, as sqv
+  is), with SQLite for the certificates it keeps; there is no GnuPG.  In
+  `/usr/lib/sequoia-gpg`, where GPGME alone looks for it: `/usr/bin/gpg`
+  is the system's, which only checks an update's signature with sqv.
 - **AppStream**, with libxmlb and libfyaml: applications' descriptions,
   for `flatpak search`.  **json-glib**, **libseccomp**, and
   **pyparsing** for Flatpak's build.
@@ -50,7 +51,7 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
 | A person's own installation | not given Flathub | Flatpak applies remotes.d to the system installation only.  `flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo` adds it there. |
 | Portal backend | none | niri has none of its own; GTK's would bring GTK 3, GNOME's GTK 4, libadwaita and Nautilus.  Without one, the portal still hands files over (the document portal) and keeps permissions, and opens links and files in the person's default application (OpenURI): to be checked, since it asks a backend's app chooser when there is no default.  An application that asks for a file chooser falls back to its own dialog. |
 | Notification sounds | not checked | Checking one takes GStreamer's WAV plugin, which is in gst-plugins-good; the portal is built with `-Dsandboxed-sound-validation=disabled`.  Pictures are checked, in a bubblewrap sandbox. |
-| Signatures | GnuPG, minimal, in `/usr/lib/gnupg` | The system checks its own updates with sqv; GPGME cannot use it.  Out of `/usr/bin`, so the system's `gpg` stays the one updates are checked with, whether the extension is merged or not. |
+| Signatures | Sequoia's gpg, in `/usr/lib/sequoia-gpg`; no GnuPG | OSTree speaks only GPGME, and GPGME runs a gpg; sqv, which the system checks its updates with, is not one.  Sequoia's gpg is gpg's command line on the same OpenPGP library as sqv.  GPGME and its libgpg-error and libassuan stay: they are GnuPG's project's, but none of GnuPG's programs.  Out of `/usr/bin`, so the system's `gpg` stays the one updates are checked with, whether the extension is merged or not. |
 
 ## How it starts
 
@@ -75,7 +76,9 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
   seed was out of reach.  The first build on each architecture will need
   fixes.
 - `tools/desktop-test.sh` runs with no network, so nothing is installed
-  from Flathub there.  On a machine: install an application, run it,
+  from Flathub there.  On a machine: install an application (the first
+  pull is the first time OSTree checks a signature with Sequoia's gpg
+  through GPGME), run it,
   open a link from it (the portal's OpenURI, with and without a default
   browser set), and
   check that its menu entry shows in DMS's launcher after a new login.

@@ -1091,26 +1091,6 @@
     "url": "https://gnupg.org/ftp/gcrypt/libassuan/libassuan-3.0.2.tar.bz2",
     "sha256": "d2931cdad266e633510f9970e1a2f346055e351bb19f9b78912475b8074c36f6"
   },
-  "libgcrypt": {
-    "version": "1.12.4",
-    "url": "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-1.12.4.tar.bz2",
-    "sha256": "d77f68f48879510e79a2f65977ccc68981781ea0923e5bdffac2a193ea3d660e"
-  },
-  "libksba": {
-    "version": "1.9.1",
-    "url": "https://gnupg.org/ftp/gcrypt/libksba/libksba-1.9.1.tar.bz2",
-    "sha256": "9afdd398b4a076735e1e7fd29c7f6e7670b6c382aee2d3a55aa937b283f43e5b"
-  },
-  "npth": {
-    "version": "1.8",
-    "url": "https://gnupg.org/ftp/gcrypt/npth/npth-1.8.tar.bz2",
-    "sha256": "8bd24b4f23a3065d6e5b26e98aba9ce783ea4fd781069c1b35d149694e90ca3e"
-  },
-  "gnupg": {
-    "version": "2.5.24",
-    "url": "https://gnupg.org/ftp/gcrypt/gnupg/gnupg-2.5.24.tar.bz2",
-    "sha256": "bf149d01a2b9fcc0e4589b8ae8697d3d5c557ea48ed95a3fa55dd3b1187e6039"
-  },
   "gpgme": {
     "version": "2.3.1",
     "url": "https://gnupg.org/ftp/gcrypt/gpgme/gpgme-2.3.1.tar.bz2",
@@ -1185,5 +1165,15 @@
     "version": "1.2.1",
     "url": "https://gitlab.freedesktop.org/xdg/xdg-utils/-/archive/v1.2.1/xdg-utils-v1.2.1.tar.gz",
     "sha256": "f6b648c064464c2636884c05746e80428110a576f8daacf46ef2e554dcfdae75"
+  },
+  "sqlite": {
+    "version": "3.54.1",
+    "url": "https://www.sqlite.org/2026/sqlite-autoconf-3540100.tar.gz",
+    "sha256": "926ef8d3eab93fbf6e06011901273eec076b25594a4e1cdadd50c987f4f6d64e"
+  },
+  "sequoia-chameleon-gnupg": {
+    "version": "0.13.2",
+    "url": "https://static.crates.io/crates/sequoia-chameleon-gnupg/sequoia-chameleon-gnupg-0.13.2.crate",
+    "sha256": "338d25225b814b569a0cd40b097cf2e1c96f7d864259e7a83040737cc08ce443"
   }
 }

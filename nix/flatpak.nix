@@ -12,6 +12,7 @@ let
   base = import ./base.nix { inherit system; };
   desktop = import ./desktop.nix { inherit system; };
   sources = builtins.fromJSON (builtins.readFile ./sources.json);
+  fetch = import ./fetch.nix;
   inherit (toolchain) glibc;
   inherit (base) meson ninja pkgconf;
 
@@ -21,12 +22,16 @@ let
     defaultEnv = tools.compilerFlags;
   };
 
-  # ---- GnuPG: what checks Flathub's signatures ---------------------------------------
+  # ---- OpenPGP: what checks Flathub's signatures ------------------------------------
 
   # OSTree checks the signature of every commit it pulls from a remote,
-  # and Flathub signs with OpenPGP: through GPGME, which runs gpg.  The
-  # system checks its own updates with sqv, which GPGME cannot use.
-  # GnuPG's tarballs are bzip2's.
+  # and Flathub signs with OpenPGP: through GPGME, which runs a gpg.  Not
+  # GnuPG's: Sequoia's (sequoia-chameleon-gnupg), gpg's command line on
+  # the OpenPGP library sqv checks the system's updates with.  The
+  # system's own /usr/bin/gpg is bunix's, which checks an update's
+  # signature with sqv and does nothing else (files/rootfs/usr/bin/gpg).
+  # GPGME and its two libraries are GnuPG's project's; their tarballs
+  # are bzip2's.
 
   # tools.bash: gpgrt-config, which the libraries' builds below find it
   # with, is a shell script
@@ -48,62 +53,51 @@ let
     env = { configure_arguments = "--disable-static --disable-doc"; };
   };
 
-  libgcrypt = mkSystemPackage {
-    name = "libgcrypt";
-    source = sources.libgcrypt;
+  # SQLite: the store of certificates Sequoia's gpg keeps in its home
+  # (rusqlite, which links it).  The library, and its shell.
+  sqlite = mkSystemPackage {
+    name = "sqlite";
+    source = sources.sqlite;
     script = ./autotools.sh;
-    depends = [ glibc libgpg-error ];
-    buildDepends = [ base.bzip2 ];
-    env = { configure_arguments = "--disable-static --disable-doc"; };
+    depends = [ glibc base.zlib ];
+    env = { configure_arguments = "--disable-static --disable-readline"; };
   };
 
-  libksba = mkSystemPackage {
-    name = "libksba";
-    source = sources.libksba;
-    script = ./autotools.sh;
-    depends = [ glibc libgpg-error ];
-    buildDepends = [ base.bzip2 ];
-    env = { configure_arguments = "--disable-static"; };
-  };
-
-  npth = mkSystemPackage {
-    name = "npth";
-    source = sources.npth;
-    script = ./autotools.sh;
-    depends = [ glibc ];
-    buildDepends = [ base.bzip2 ];
-    env = { configure_arguments = "--disable-static"; };
-  };
-
-  # gpg and gpg-agent, and gpgconf, which GPGME finds them with.  Not
-  # what is for a person's own keys and mail: smart cards, S/MIME
-  # (gpgsm), the key servers' dirmngr, keyboxd and its SQLite, TPMs,
-  # LDAP, Web Key Directory.  A person who wants those has another GnuPG.
-  #
-  # In /usr/lib/gnupg, not /usr/bin: the system's /usr/bin/gpg is bunix's
-  # own, which checks an update's signature with sqv and does nothing
-  # else (files/rootfs/usr/bin/gpg), and an extension's file at a path
-  # the system has is dropped (images/extension-parts.sh).  gpgconf says
-  # where gpg is from where it was built to be, so GPGME finds this gpg.
-  gnupg = mkSystemPackage {
-    name = "gnupg";
-    source = sources.gnupg;
-    script = ./autotools.sh;
-    depends = [ glibc libgpg-error libgcrypt libassuan libksba npth base.zlib base.bzip2 ];
-    env = { configure_arguments = "--bindir=/usr/lib/gnupg --libexecdir=/usr/lib/gnupg --disable-gpgsm --disable-scdaemon --disable-dirmngr --disable-keyboxd --disable-tpm2d --disable-doc --disable-gpgtar --disable-wks-tools --disable-card-support --disable-ccid-driver --disable-sqlite --disable-tofu --disable-ldap --disable-gnutls --disable-ntbtls --disable-libdns --disable-photo-viewers --disable-nls"; };
+  # Sequoia's gpg, in /usr/lib/sequoia-gpg as `gpg`, the one name GPGME
+  # looks for there (flatpak/sequoia-chameleon-gnupg.sh); not on PATH.
+  # With Botan, as sqv is.  CMake: aws-lc, the cryptography of its HTTP
+  # client's TLS (for key servers), is built by cargo with it.
+  # gccLibraries: Botan is C++.
+  sequoia-chameleon-gnupg = mkSystemPackage {
+    name = "sequoia-chameleon-gnupg";
+    source = sources.sequoia-chameleon-gnupg;
+    script = ./flatpak/sequoia-chameleon-gnupg.sh;
+    depends = [ glibc toolchain.gccLibraries sqlite ];
+    buildDepends = [ base.rust pkgconf base.botan base.cmake ];
+    env = {
+      cargo_arguments = "--no-default-features --features crypto-botan";
+      # as sqv's: Botan's Rust bindings do not link its C++ library
+      RUSTFLAGS = "-C link-arg=-lstdc++";
+      # the crate's own Cargo.lock
+      crates = map (crate: fetch {
+        url = "https://static.crates.io/crates/${crate.name}/${crate.name}-${crate.version}.crate";
+        inherit (crate) sha256;
+      }) (builtins.fromJSON (builtins.readFile ./flatpak/sequoia-chameleon-gnupg-crates.json));
+    };
   };
 
   # GPGME: the library OSTree asks to check a signature, which runs gpg
-  # for it.  The C library only: 2.x has no other.  It looks for gpgconf
-  # in GnuPG's directory alone (--enable-fixed-path), and not on PATH,
-  # where it would find no gpgconf and then the system's gpg.
+  # for it.  The C library only: 2.x has no other.  It looks in
+  # /usr/lib/sequoia-gpg alone (--enable-fixed-path), not on PATH, where
+  # it would find the system's gpg; with no gpgconf there, it runs that
+  # gpg directly, as it would GnuPG 1's.
   gpgme = mkSystemPackage {
     name = "gpgme";
     source = sources.gpgme;
     script = ./autotools.sh;
-    depends = [ glibc libgpg-error libassuan gnupg ];
+    depends = [ glibc libgpg-error libassuan sequoia-chameleon-gnupg ];
     buildDepends = [ base.bzip2 ];
-    env = { configure_arguments = "--enable-fixed-path=/usr/lib/gnupg --disable-static --disable-gpg-test --disable-gpgsm-test --disable-gpgconf-test --disable-g13-test"; };
+    env = { configure_arguments = "--enable-fixed-path=/usr/lib/sequoia-gpg --disable-static --disable-gpg-test --disable-gpgsm-test --disable-gpgconf-test --disable-g13-test"; };
   };
 
   # ---- What Flatpak is written with ------------------------------------------------
@@ -261,7 +255,7 @@ let
 
 in
 {
-  inherit libgpg-error libassuan libgcrypt libksba npth gnupg gpgme;
+  inherit libgpg-error libassuan sqlite sequoia-chameleon-gnupg gpgme;
   inherit json-glib libseccomp libfyaml libxmlb appstream ostree bubblewrap xdg-dbus-proxy python-pyparsing;
   inherit flatpak gstreamer gst-plugins-base xdg-desktop-portal;
 }

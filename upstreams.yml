@@ -294,11 +294,6 @@ gmp:
   cpe: 'a:gmplib:gmp'
   debian: gmp
   alpine: gmp
-gnupg:
-  anitya: 1215
-  cpe: 'a:gnupg:gnupg'
-  debian: gnupg2
-  alpine: gnupg
 go-aarch64-linux:
   part-of: go-x86_64-linux
 go-x86_64-linux:
@@ -437,11 +432,6 @@ libfyaml:
   anitya: 383614
   debian: libfyaml
   alpine: libfyaml
-libgcrypt:
-  anitya: 1623
-  cpe: 'a:gnupg:libgcrypt'
-  debian: libgcrypt20
-  alpine: libgcrypt
 libgpg-error:
   anitya: 1628
   debian: libgpg-error
@@ -460,11 +450,6 @@ libjpeg-turbo:
   cpe: ['a:libjpeg-turbo:libjpeg-turbo', 'a:d.r.commander:libjpeg-turbo']
   debian: libjpeg-turbo
   alpine: libjpeg-turbo
-libksba:
-  anitya: 1649
-  cpe: 'a:gnupg:libksba'
-  debian: libksba
-  alpine: libksba
 libmnl:
   anitya: 1663
   cpe: 'a:netfilter:libmnl'
@@ -653,10 +638,6 @@ nodejs:
   cpe: ['a:nodejs:node.js', 'a:nodejs:nodejs']
   debian: nodejs
   alpine: nodejs
-npth:
-  anitya: 2505
-  debian: npth
-  alpine: npth
 openssh:
   anitya: 2565
   cpe: 'a:openbsd:openssh'
@@ -802,6 +783,8 @@ sed:
   cpe: 'a:gnu:sed'
   debian: sed
   alpine: sed
+sequoia-chameleon-gnupg:
+  anitya: 370878
 serd:
   anitya: 230531
   debian: serd
@@ -832,6 +815,11 @@ spirv-llvm-translator:
   alpine: spirv-llvm-translator
 spirv-tools:
   untracked: 'a Vulkan SDK''s tag (vulkan-sdk-<version>), where the project''s releases are numbered by year; moved by hand, with Mesa'
+sqlite:
+  anitya: 4877
+  cpe: 'a:sqlite:sqlite'
+  debian: sqlite3
+  alpine: sqlite
 sqv:
   anitya: 191618
   debian: rust-sequoia-sqv
