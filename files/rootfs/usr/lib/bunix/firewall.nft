@@ -1,9 +1,9 @@
 #!/usr/bin/nft -f
 # bunix's firewall (nftables.service): nothing reaches this machine unless it
 # answers a connection the machine made, or is one of the few things a
-# client needs (ICMP, DHCP, IPv6 autoconfiguration).  Outgoing traffic is
-# not filtered.  Nothing is routed through it, unless a service adds rules
-# for the forward chain (virtual machines' networks).
+# client needs (ICMP, DHCP, IPv6 autoconfiguration, mDNS).  Outgoing
+# traffic is not filtered.  Nothing is routed through it, unless a service
+# adds rules for the forward chain (virtual machines' networks).
 #
 # Opening a port: a file in /etc/nftables.d/ ending in .nft, with rules for
 # the input chain, e.g.
@@ -33,6 +33,12 @@ table inet bunix {
 		# so connection tracking cannot match them)
 		udp dport 68 accept
 		ip6 saddr fe80::/10 udp dport 546 accept
+		# mDNS (resolved.conf.d/bunix.conf): questions and answers both go
+		# to the mDNS group, which connection tracking cannot match to the
+		# question that was sent.  Only the group's addresses, which are
+		# never routed: nothing from beyond the local link.
+		ip daddr 224.0.0.251 udp dport 5353 accept
+		ip6 daddr ff02::fb udp dport 5353 accept
 
 		include "/etc/nftables.d/*.nft"
 		include "/run/nftables.d/*.nft"
