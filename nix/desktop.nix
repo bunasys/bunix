@@ -843,6 +843,26 @@ let
     };
   };
 
+  # oo7: the keyring, a user service that answers on the session bus as
+  # org.freedesktop.secrets (the Secret Service): a browser's saved
+  # passwords' key and a program's tokens are kept there, encrypted.  Its
+  # PAM module (in greetd's PAM file) hands it the password a person logs
+  # in with, which unlocks it.  Only in this extension: a console has no
+  # session bus (docs/desktop.md, "The keyring").
+  oo7 = mkSystemPackage {
+    name = "oo7";
+    source = sources.oo7;
+    script = ./desktop/oo7.sh;
+    depends = [ glibc toolchain.gccLibraries base.linux-pam ];
+    buildDepends = [ base.rust ];
+    env = {
+      crates = map (crate: fetch {
+        url = "https://static.crates.io/crates/${crate.name}/${crate.name}-${crate.version}.crate";
+        inherit (crate) sha256;
+      }) (builtins.fromJSON (builtins.readFile ./desktop/oo7-crates.json));
+    };
+  };
+
   # AccountsService: a D-Bus service that lists who can log in, with each
   # one's display name, picture and language (org.freedesktop.Accounts).
   # The login screen takes its list of users from it, DMS the name and
@@ -1051,7 +1071,7 @@ in
   inherit libpng freetype fontconfig fonts harfbuzz fribidi cairo pango;
   inherit hwdata niri;
   inherit vulkan-headers libjpeg-turbo qt6-base qt6-shadertools qt6-svg qt6-declarative;
-  inherit cli11 jemalloc quickshell go dms dms-greeter greetd accountsservice libgudev upower dbus-user-session;
+  inherit cli11 jemalloc quickshell go dms dms-greeter greetd oo7 accountsservice libgudev upower dbus-user-session;
   inherit alsa-lib alsa-ucm-conf alsa-ucm-conf-asahi pipewire lua wireplumber alsa-utils;
   inherit lv2 zix serd sord sratom lilv libsndfile lsp-plugins bankstown triforce speakersafetyd asahi-audio;
   inherit alacritty libfuse3 libfuse2 fuse-hello xdg-utils;

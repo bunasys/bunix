@@ -789,6 +789,11 @@
     "url": "https://git.sr.ht/~kennylevinsen/greetd/archive/0.10.3.tar.gz",
     "sha256": "ee5cb70e0add4ca9c9fe57e47581ab0002d44c07743fb5492469f3b570db640b"
   },
+  "oo7": {
+    "version": "0.7.3",
+    "url": "https://github.com/linux-credentials/oo7/archive/refs/tags/0.7.3.tar.gz",
+    "sha256": "d9b17f6e6d9b546d63c8df8d2179be9e69bcc87f0aba055556c9269944883403"
+  },
   "dms": {
     "version": "2.1.2",
     "url": "https://github.com/duxlabs-dev/dux-shell/archive/refs/tags/v2.1.2.tar.gz",
