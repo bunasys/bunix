@@ -77,23 +77,31 @@ let
   # what is for a person's own keys and mail: smart cards, S/MIME
   # (gpgsm), the key servers' dirmngr, keyboxd and its SQLite, TPMs,
   # LDAP, Web Key Directory.  A person who wants those has another GnuPG.
+  #
+  # In /usr/lib/gnupg, not /usr/bin: the system's /usr/bin/gpg is bunix's
+  # own, which checks an update's signature with sqv and does nothing
+  # else (files/rootfs/usr/bin/gpg), and an extension's file at a path
+  # the system has is dropped (images/extension-parts.sh).  gpgconf says
+  # where gpg is from where it was built to be, so GPGME finds this gpg.
   gnupg = mkSystemPackage {
     name = "gnupg";
     source = sources.gnupg;
     script = ./autotools.sh;
     depends = [ glibc libgpg-error libgcrypt libassuan libksba npth base.zlib base.bzip2 ];
-    env = { configure_arguments = "--disable-gpgsm --disable-scdaemon --disable-dirmngr --disable-keyboxd --disable-tpm2d --disable-doc --disable-gpgtar --disable-wks-tools --disable-card-support --disable-ccid-driver --disable-sqlite --disable-tofu --disable-ldap --disable-gnutls --disable-ntbtls --disable-libdns --disable-photo-viewers --disable-nls"; };
+    env = { configure_arguments = "--bindir=/usr/lib/gnupg --libexecdir=/usr/lib/gnupg --disable-gpgsm --disable-scdaemon --disable-dirmngr --disable-keyboxd --disable-tpm2d --disable-doc --disable-gpgtar --disable-wks-tools --disable-card-support --disable-ccid-driver --disable-sqlite --disable-tofu --disable-ldap --disable-gnutls --disable-ntbtls --disable-libdns --disable-photo-viewers --disable-nls"; };
   };
 
   # GPGME: the library OSTree asks to check a signature, which runs gpg
-  # for it.  The C library only: 2.x has no other.
+  # for it.  The C library only: 2.x has no other.  It looks for gpgconf
+  # in GnuPG's directory alone (--enable-fixed-path), and not on PATH,
+  # where it would find no gpgconf and then the system's gpg.
   gpgme = mkSystemPackage {
     name = "gpgme";
     source = sources.gpgme;
     script = ./autotools.sh;
     depends = [ glibc libgpg-error libassuan gnupg ];
     buildDepends = [ base.bzip2 ];
-    env = { configure_arguments = "--disable-static --disable-gpg-test --disable-gpgsm-test --disable-gpgconf-test --disable-g13-test"; };
+    env = { configure_arguments = "--enable-fixed-path=/usr/lib/gnupg --disable-static --disable-gpg-test --disable-gpgsm-test --disable-gpgconf-test --disable-g13-test"; };
   };
 
   # ---- What Flatpak is written with ------------------------------------------------

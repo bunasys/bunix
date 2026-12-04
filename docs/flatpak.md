@@ -31,7 +31,9 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
   from the user namespaces the kernel gives anyone (`CONFIG_USER_NS`).
 - **GnuPG and GPGME**: OSTree checks the OpenPGP signature of every
   commit it pulls from Flathub, through GPGME, which runs gpg.  gpg and
-  gpg-agent only: no smart cards, S/MIME, key servers or keyboxd.
+  gpg-agent only: no smart cards, S/MIME, key servers or keyboxd.  In
+  `/usr/lib/gnupg`, where GPGME alone looks for them: `/usr/bin/gpg` is
+  the system's, which only checks an update's signature with sqv.
 - **AppStream**, with libxmlb and libfyaml: applications' descriptions,
   for `flatpak search`.  **json-glib**, **libseccomp**, and
   **pyparsing** for Flatpak's build.
@@ -48,7 +50,7 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
 | A person's own installation | not given Flathub | Flatpak applies remotes.d to the system installation only.  `flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo` adds it there. |
 | Portal backend | none | niri has none of its own; GTK's would bring GTK 3, GNOME's GTK 4, libadwaita and Nautilus.  Without one, the portal still hands files over (the document portal) and keeps permissions, and opens links and files in the person's default application (OpenURI): to be checked, since it asks a backend's app chooser when there is no default.  An application that asks for a file chooser falls back to its own dialog. |
 | Notification sounds | not checked | Checking one takes GStreamer's WAV plugin, which is in gst-plugins-good; the portal is built with `-Dsandboxed-sound-validation=disabled`.  Pictures are checked, in a bubblewrap sandbox. |
-| Signatures | GnuPG, minimal | The system checks its own updates with sqv; GPGME cannot use it. |
+| Signatures | GnuPG, minimal, in `/usr/lib/gnupg` | The system checks its own updates with sqv; GPGME cannot use it.  Out of `/usr/bin`, so the system's `gpg` stays the one updates are checked with, whether the extension is merged or not. |
 
 ## How it starts
 
