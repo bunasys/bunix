@@ -860,6 +860,8 @@ let
         url = "https://static.crates.io/crates/${crate.name}/${crate.name}-${crate.version}.crate";
         inherit (crate) sha256;
       }) (builtins.fromJSON (builtins.readFile ./desktop/oo7-crates.json));
+      # x86_64's TPM key for the keyring (desktop/oo7.sh)
+      files = ../files/oo7;
     };
   };
 

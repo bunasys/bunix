@@ -1,0 +1,98 @@
+#!/bin/sh
+# The TPM key that opens a person's keyring in place of their login
+# password, on x86_64 only: a Mac has no TPM (docs/desktop.md, "The
+# keyring").  Run as root.
+#
+#   keyring-tpm-key make     greetd's PAM session, before system-login
+#                            starts the person's services: makes a key
+#                            for a person who has no keyring yet, so
+#                            that their oo7-daemon makes the keyring
+#                            with it (ImportCredential=)
+#   keyring-tpm-key exists   greetd's PAM, in front of pam_oo7: exits 0,
+#                            which skips pam_oo7, for a person with a
+#                            key; the login password is not that
+#                            keyring's
+#   keyring-tpm-key seal USER
+#                            seals the key on the standard input for
+#                            USER, to the standard output: for make, and
+#                            for bunix-keyring recover, through run0
+set -u
+# pam_exec gives no PATH before system-login's pam_env
+PATH=/usr/bin
+
+# Where the person's services read the key: their credstore, under
+# its credential's name in oo7-daemon's unit
+home_of() {
+    getent passwd "$1" | cut -d: -f6
+}
+credential_of() {
+    echo "$(home_of "$1")/.config/credstore.encrypted/oo7.keyring-encryption-password"
+}
+
+# PCR 7 is Secure Boot's state (docs/desktop.md says what changes it).
+# host+tpm2: a credential for one user cannot be the TPM's alone
+# (systemd-creds --uid).  As root: a user's systemd-creds asks
+# systemd's service, which seals with PCRs of its own choosing.  A TPM
+# that does not answer is not to hold up a login.
+seal() {
+    timeout 20 systemd-creds encrypt --uid="$1" --with-key=host+tpm2 --tpm2-pcrs=7 \
+        --name=oo7.keyring-encryption-password - -
+}
+
+# Any keyring oo7-daemon would open or take over with the login
+# password: its own, gnome-keyring's and KWallet's
+has_a_keyring() {
+    data=$1/.local/share
+    for keyring in "$data"/keyrings/*.keyring "$data"/keyrings/v1/*.keyring "$data"/kwalletd/*.kwl; do
+        if [ -e "$keyring" ]; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+make_key() {
+    user=$PAM_USER
+    home=$(home_of "$user")
+    credential=$(credential_of "$user")
+    if [ -e "$credential" ] || has_a_keyring "$home"; then
+        return
+    fi
+    if ! timeout 20 systemd-creds has-tpm2 --quiet; then
+        return
+    fi
+
+    # 128 bits, in hex: what bunix-keyring recovery-key shows, and what
+    # a person types back if the TPM no longer opens it
+    key=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    sealed=$(printf %s "$key" | seal "$user") || return
+    # Root only seals; the person writes the file, in their own home, so
+    # that root follows no link they made there
+    runuser -u "$user" -- install -d -m 700 "$(dirname "$credential")" || return
+    printf '%s\n' "$sealed" | runuser -u "$user" -- install -m 600 /dev/stdin "$credential"
+
+    # A person whose services run already (a console login came first)
+    # has an oo7-daemon that started without the key
+    uid=$(id -u "$user")
+    if systemctl is-active --quiet "user@$uid.service"; then
+        timeout 20 systemctl --user --machine="$user@.host" try-restart oo7-daemon.service
+    fi
+}
+
+case ${1:-} in
+make)
+    make_key
+    exit 0
+    ;;
+exists)
+    [ -e "$(credential_of "$PAM_USER")" ]
+    ;;
+seal)
+    [ $# = 2 ] || { echo "usage: keyring-tpm-key seal USER" >&2; exit 2; }
+    seal "$2"
+    ;;
+*)
+    echo "usage: keyring-tpm-key make|exists|seal USER" >&2
+    exit 2
+    ;;
+esac

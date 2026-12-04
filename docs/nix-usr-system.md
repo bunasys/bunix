@@ -941,10 +941,10 @@ machine's id is new at every boot, unless the command line gives it one;
 on a disk it is made at the first boot and kept.  A machine told of a partition that is not there comes up
 in memory all the same.
 
-Of systemd, not on yet, each for want of a library: the
-TPM, and seccomp,
-without which systemd's own services are not confined to the system
-calls they need (`base/systemd.sh`).
+Of systemd, not on yet, for want of its library: seccomp, without which
+systemd's own services are not confined to the system calls they need
+(`base/systemd.sh`).  The TPM is on x86_64 only, with tpm2-tss: a Mac
+has no TPM, and its system has nothing of one.
 
 Suspend is systemd's and the kernel's.  On the 13-inch MacBook Pro M1 it
 was asked for once (`systemctl suspend`), and opening the lid woke it,

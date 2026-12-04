@@ -46,14 +46,39 @@ pam=$out/usr/lib/pam.d
 # (desktop.nix, oo7).  Optional: a keyring that does not open is no reason
 # to refuse a login.  Its password stack follows a password changed here;
 # one changed with passwd is not (docs/desktop.md, "The keyring").
-install -D -m 644 /dev/stdin $pam/greetd <<'PAM'
+#
+# On x86_64, a keyring the TPM opens is not given the login password
+# (files/oo7/keyring-tpm-key).  Not on a Mac, which has no TPM.
+case $system in
+    x86_64-linux)
+        # A first login's key is made before system-login starts the
+        # person's services, oo7-daemon among them, which reads it once,
+        # when it starts
+        make_tpm_key="session   optional  pam_exec.so quiet type=open_session /usr/lib/bunix/keyring-tpm-key make"
+        # success=1: a person with a TPM key skips the pam_oo7 line that
+        # follows, in both stacks; a password changed here is not their
+        # keyring's either
+        if_tpm_key_skip_pam_oo7_password="password  [success=1 default=ignore]  pam_exec.so quiet /usr/lib/bunix/keyring-tpm-key exists"
+        if_tpm_key_skip_pam_oo7_session="session   [success=1 default=ignore]  pam_exec.so quiet type=open_session /usr/lib/bunix/keyring-tpm-key exists"
+        ;;
+    aarch64-linux)
+        make_tpm_key=""
+        if_tpm_key_skip_pam_oo7_password=""
+        if_tpm_key_skip_pam_oo7_session=""
+        ;;
+    *) echo "greetd.sh: no keyring choice made for $system" >&2; exit 1 ;;
+esac
+install -D -m 644 /dev/stdin $pam/greetd <<PAM
 # bunix: a login through greetd (the login screen)
 auth      include   system-login
 auth      optional  pam_oo7.so
 account   include   system-login
 password  include   system-login
+$if_tpm_key_skip_pam_oo7_password
 password  optional  pam_oo7.so
+$make_tpm_key
 session   include   system-login
+$if_tpm_key_skip_pam_oo7_session
 session   optional  pam_oo7.so auto_start
 PAM
 install -D -m 644 /dev/stdin $pam/greetd-greeter <<'PAM'

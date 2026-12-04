@@ -16,11 +16,10 @@ version=$(cat meson.version)
 # and gives systemd's manager for each user (user@.service) and run0
 # their logins.  polkit on, as the element: nothing is linked, and
 # systemd asks polkit once that is a package; until then a privileged
-# request of a user other than root is refused all the same.  Not
-# yet on, for want of what they are built against, each a step of its
-# own: the TPM, and seccomp: until that one is, the units of systemd's
-# own services that confine them to the system calls they need confine
-# nothing.
+# request of a user other than root is refused all the same.  The TPM
+# on x86_64 only (case below).  Not yet on, for want of what it is built
+# against: seccomp; until it is, the units of systemd's own services
+# that confine them to the system calls they need confine nothing.
 #
 # sbat-...: what a UKI and systemd-boot say of themselves to what may one
 #   day revoke them (as the element).
@@ -43,6 +42,16 @@ version=$(cat meson.version)
 # Every file is given the directory, so that each finds what it needs by
 # itself, which is what is checked of a package.
 export LDFLAGS="${LDFLAGS:-} -Wl,-rpath,/usr/lib/$triplet/systemd"
+# The TPM 2.0, through tpm2-tss, which systemd loads when it is there:
+# systemd-creds seals credentials with it (a person's keyring password,
+# docs/desktop.md), and sysext measures the extensions' images into it.
+# A PC has one; a Mac has none, and its systemd has nothing of the TPM
+# (base.nix gives systemd tpm2-tss on x86_64 only).
+case $system in
+    x86_64-linux) tpm2=enabled ;;
+    aarch64-linux) tpm2=disabled ;;
+    *) echo "systemd.sh: no TPM choice made for $system" >&2; exit 1 ;;
+esac
 meson setup build --prefix=/usr --bindir=bin --sbindir=bin --libdir=lib/$triplet \
     --libexecdir=lib --sysconfdir=/etc --localstatedir=/var --buildtype=release \
     --wrap-mode=nodownload \
@@ -57,7 +66,7 @@ meson setup build --prefix=/usr --bindir=bin --sbindir=bin --libdir=lib/$triplet
     -Dlibcryptsetup=enabled -Dlibcurl=enabled \
     -Dsysupdate=enabled -Dsysupdated=enabled -Dimportd=enabled \
     -Dpam=enabled -Dpamconfdir=/usr/lib/pam.d -Dpolkit=enabled \
-    -Defi=true -Dbootloader=enabled -Dukify=enabled -Dtpm=false -Dtpm2=disabled \
+    -Defi=true -Dbootloader=enabled -Dukify=enabled -Dtpm=false -Dtpm2=$tpm2 \
     -Dsbat-distro=bunix -Dsbat-distro-summary=bunix -Dsbat-distro-pkgname=systemd \
     -Dsbat-distro-version=$version -Dsbat-distro-url=https://github.com/bunasys/bunix \
     -Dmachined=false -Dportabled=false -Duserdb=false \
