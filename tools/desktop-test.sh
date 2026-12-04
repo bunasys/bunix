@@ -416,8 +416,10 @@ if [ "$architecture" = aarch64 ]; then
 fi
 # As sara, in their session: their PipeWire, which WirePlumber gives the card
 # a moment after both start; and a sound, through ALSA's default device,
-# which is PipeWire
-as_sara="runuser -u sara -- env XDG_RUNTIME_DIR=/run/user/\$(id -u sara)"
+# which is PipeWire.  Their session bus named too: root's ssh session has
+# root's in DBUS_SESSION_BUS_ADDRESS (pam_systemd), which runuser keeps,
+# and which sara may not connect to.
+as_sara="runuser -u sara -- env XDG_RUNTIME_DIR=/run/user/\$(id -u sara) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/\$(id -u sara)/bus"
 in_guest "timeout 30 sh -c 'until $as_sara wpctl inspect @DEFAULT_AUDIO_SINK@; do sleep 1; done'" \
     >> "$work/sound.log" 2>&1 \
     || fail_with_login_log "WirePlumber gave PipeWire no output; see $work/sound.log"
