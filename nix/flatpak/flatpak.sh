@@ -19,6 +19,9 @@ meson setup build --prefix=/usr --bindir=bin --sbindir=bin --libdir=lib/$triplet
     -Dtests=false -Dinstalled_tests=false
 ninja -C build -j$jobs
 DESTDIR=$out ninja -C build install
+# Python scripts for debugging Flatpak itself (bisecting an application's
+# history, reading its core dumps): the extension has no Python
+rm $out/usr/bin/flatpak-bisect $out/usr/bin/flatpak-coredumpctl
 
 # Flathub, for the system installation (/var/lib/flatpak): Flatpak adds
 # a remote it finds in /usr/share/flatpak/remotes.d the first time it
