@@ -18,9 +18,10 @@
 #      llvmpipe; libinput finds the keyboard; niri takes a picture of the
 #      screen, copied here to be looked at
 #   3. a person logs in, typing their name and password on the machine's
-#      keyboard: their session is niri with DMS, and a session bus; a
-#      picture of the desktop is copied here too; and Qt has a UTF-8
-#      locale (base.nix, c-utf8-locale)
+#      keyboard: their session is niri with DMS, and a session bus; their
+#      keyring, which the password unlocked, keeps a secret, and its
+#      file takes a new password; a picture of the desktop is copied
+#      here too; and Qt has a UTF-8 locale (base.nix, c-utf8-locale)
 #   4. sound: the card's volumes are set, WirePlumber gives the person's
 #      PipeWire the card for its output, and a sound plays through it
 #   5. the terminal, FUSE and Flatpak: Alacritty opens a window in the
@@ -347,6 +348,39 @@ grep -q " sara " "$work/sessions.log" || fail "sara has no logind session; see $
 in_guest "test -S /run/user/\$(id -u sara)/bus" \
     || fail "sara's session has no session bus (dbus-user-session)"
 echo "  sara is logged in, with DMS and a session bus"
+# The keyring (docs/desktop.md, "The keyring"): sara's oo7-daemon, which
+# pam_oo7 handed the password typed above, made their Login keyring with
+# it, unlocked.  A secret stored is read back without a prompt, which
+# only an unlocked keyring does: nothing on niri could answer one.
+keyring_as_sara="runuser -u sara -- env XDG_RUNTIME_DIR=/run/user/\$(id -u sara) DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/\$(id -u sara)/bus"
+if ! in_guest "timeout 30 sh -c 'until $keyring_as_sara systemctl --user is-active -q oo7-daemon.service; do sleep 1; done'"; then
+    in_guest "$keyring_as_sara systemctl --user status --no-pager oo7-daemon.service; journalctl -b --no-pager -t pam_oo7 -t oo7-daemon -t oo7-daemon-login" \
+        > "$work/keyring.log" 2>&1 || true
+    fail "sara's keyring (oo7-daemon) did not start; see $work/keyring.log"
+fi
+in_guest "echo desktop-test-secret | $keyring_as_sara oo7-cli store 'desktop-test' test=desktop-test" \
+    > "$work/keyring.log" 2>&1 || fail "could not store a secret in sara's keyring; see $work/keyring.log"
+stored=$(in_guest "$keyring_as_sara timeout 10 oo7-cli lookup --secret-only test=desktop-test" 2>> "$work/keyring.log") \
+    || fail "could not read back the secret from sara's keyring; see $work/keyring.log"
+[ "$stored" = desktop-test-secret ] || fail "sara's keyring gave back '$stored', not the secret stored"
+in_guest "test -f /home/sara/.local/share/keyrings/v1/login.keyring" \
+    || fail "sara's keyring is not the Login keyring, made at login, in their home"
+echo "  sara's keyring was unlocked by their login, and keeps a secret"
+# After a passwd, the keyring's own password is changed in its file, with
+# its daemon started again with no password, which leaves it locked: the
+# way docs/desktop.md gives, as niri has no prompt for oo7-cli's usual
+# way.  Changed, read with the new one, and changed back.
+login_keyring=/home/sara/.local/share/keyrings/v1/login.keyring
+in_guest "$keyring_as_sara systemctl --user restart oo7-daemon.service" \
+    >> "$work/keyring.log" 2>&1 || fail "could not start sara's oo7-daemon again; see $work/keyring.log"
+in_guest "echo secret | $keyring_as_sara oo7-cli change-secret --keyring $login_keyring --secret - changed-secret" \
+    >> "$work/keyring.log" 2>&1 || fail "could not change the password of sara's keyring file; see $work/keyring.log"
+stored=$(in_guest "$keyring_as_sara oo7-cli lookup --keyring $login_keyring --secret changed-secret --secret-only test=desktop-test" 2>> "$work/keyring.log") \
+    || fail "could not read sara's keyring file with its new password; see $work/keyring.log"
+[ "$stored" = desktop-test-secret ] || fail "sara's keyring file, with its new password, gave back '$stored'"
+in_guest "echo changed-secret | $keyring_as_sara oo7-cli change-secret --keyring $login_keyring --secret - secret" \
+    >> "$work/keyring.log" 2>&1 || fail "could not change the password of sara's keyring file back; see $work/keyring.log"
+echo "  sara's keyring file takes a new password, with no prompt"
 sleep $qs_draws_its_first_frame
 take_picture sara "$sara_socket" "$work/desktop.png"
 echo "  the desktop: $work/desktop.png"

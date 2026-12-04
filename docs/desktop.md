@@ -196,6 +196,54 @@ backlight devices once more, for libinput's rules, speakersafetyd's and
 tiny-dfr's (docs/mac-touch-bar.md); and has the bus read its policies again, without which
 accountsservice cannot take its name on the bus.
 
+### The keyring
+
+A program keeps its secrets -- a browser's key for its saved passwords, a
+command-line tool's login token -- in the person's keyring, through the
+Secret Service (`org.freedesktop.secrets` on their session bus).  The
+desktop's keyring is oo7-daemon (`nix/desktop.nix`, oo7), a user service
+that starts with each person's services.  Its files are in
+`~/.local/share/keyrings/v1/`, encrypted with a key made from its
+password; gnome-keyring's, from another system, are taken over.
+
+- **Unlocked by the login.**  greetd's PAM file has `pam_oo7`
+  (`nix/desktop/greetd.sh`): it keeps the password a person logs in
+  with, and hands it to their oo7-daemon once their session is open.
+  The first login makes the keyring with that password.  It is optional
+  in the PAM file: a keyring that does not open does not stop a login.
+- **A password changed with `passwd` is not the keyring's.**  Only
+  greetd's PAM file has `pam_oo7`; `passwd` is the base system's, which
+  knows nothing of the extension.  Until the keyring's password is
+  changed too, each login hands it the new one, which does not open it,
+  and the keyring stays locked.  `oo7-cli change-secret` alone asks
+  through a prompt niri does not have; change the keyring's file
+  instead, with oo7-daemon started again with no password, so that the
+  keyring it holds is locked and it writes nothing (oo7-cli asks the
+  running daemon for a session, even for a file, and there is no D-Bus
+  activation to start it):
+
+  ```
+  systemctl --user restart oo7-daemon
+  oo7-cli change-secret --keyring ~/.local/share/keyrings/v1/login.keyring
+  ```
+
+  It asks for the old password, then the new one; a wrong old password
+  changes nothing.  The next login unlocks the keyring.
+- **Nothing asks for the password later.**  oo7 asks through GNOME
+  Shell's or Plasma's prompt, and niri with DMS has neither: a keyring
+  that is locked stays locked until the next login.
+- **Not on a console.**  A console has no session bus (the base builds
+  dbus without the user session, `nix/base/dbus.sh`), and so no
+  keyring: its programs keep their secrets in files, which the encrypted
+  root protects.  oo7 is in the desktop extension only.
+
+A key sealed by the machine's TPM, in place of the login password, is
+to come on x86_64 ([#51](https://github.com/bunasys/bunix/issues/51)).
+Apple Silicon keeps the login password alone: sealing with the Secure
+Enclave needs a key bag that Aurora's SEP driver can make on an M1 only
+by rewriting records macOS owns in the enclave's store, which bunix
+does not do.
+
 ## Phases
 
 Each phase ends with a QEMU test, and with a release when it changes the

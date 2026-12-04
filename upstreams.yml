@@ -638,6 +638,10 @@ nodejs:
   cpe: ['a:nodejs:node.js', 'a:nodejs:nodejs']
   debian: nodejs
   alpine: nodejs
+oo7:
+  anitya: 391861
+  debian: rust-oo7
+  alpine: oo7
 openssh:
   anitya: 2565
   cpe: 'a:openbsd:openssh'

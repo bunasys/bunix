@@ -3,7 +3,8 @@
 # 0.4.0's elements/sysext/desktop*.bst).  The drivers -- Mesa, libinput,
 # seatd -- the text stack and its fonts, niri, the compositor, and the
 # shell: DMS on Quickshell and Qt 6, with its login screen under greetd,
-# the list of people (accountsservice) and each one's session bus; the
+# the list of people (accountsservice) and each one's session bus and
+# keyring (oo7); the
 # battery (upower); sound: PipeWire, WirePlumber and alsa-utils, ALSA's
 # profiles of sound cards, and the LV2 plugins a Mac's speakers are tuned
 # with, and on arm64 Apple's cards' profiles, speakersafetyd and
@@ -32,7 +33,7 @@ extension {
   name = "desktop";
   contents = [
     desktop.mesa desktop.libinput desktop.seatd desktop.fontconfig desktop.fonts desktop.niri
-    desktop.dms desktop.dms-greeter desktop.greetd desktop.accountsservice desktop.upower desktop.dbus-user-session
+    desktop.dms desktop.dms-greeter desktop.greetd desktop.oo7 desktop.accountsservice desktop.upower desktop.dbus-user-session
     desktop.wireplumber desktop.alsa-utils
     desktop.lsp-plugins desktop.bankstown desktop.triforce desktop.alsa-ucm-conf
     desktop.alacritty desktop.libfuse3 desktop.libfuse2 desktop.xdg-utils

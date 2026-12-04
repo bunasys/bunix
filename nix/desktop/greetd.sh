@@ -40,12 +40,21 @@ CONF
 # that looks commands up itself finds nothing (dms-greeter finds
 # niri-session with Go's exec.LookPath).
 pam=$out/usr/lib/pam.d
+# pam_oo7 keeps the password a person logs in with, and once their session
+# is open (/run/user/<uid>, which pam_systemd makes: so after
+# system-login) hands it to their keyring, oo7, which it unlocks
+# (desktop.nix, oo7).  Optional: a keyring that does not open is no reason
+# to refuse a login.  Its password stack follows a password changed here;
+# one changed with passwd is not (docs/desktop.md, "The keyring").
 install -D -m 644 /dev/stdin $pam/greetd <<'PAM'
 # bunix: a login through greetd (the login screen)
 auth      include   system-login
+auth      optional  pam_oo7.so
 account   include   system-login
 password  include   system-login
+password  optional  pam_oo7.so
 session   include   system-login
+session   optional  pam_oo7.so auto_start
 PAM
 install -D -m 644 /dev/stdin $pam/greetd-greeter <<'PAM'
 # bunix: the greeter's own session (greetd's "greeter" user, no password)
