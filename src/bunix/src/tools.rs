@@ -208,7 +208,8 @@ fn turn_on_what_it_needs(tool: &Tool) -> Result<(), String> {
 }
 
 /// For `bunix update`: a machine whose Nix is the devtools extension's is
-/// told, before that Nix goes in the next release.
+/// told, before that Nix goes in the next release.  Goes with #46, which
+/// takes Nix out of devtools, with its call in update.rs.
 pub fn say_if_nix_from_devtools() {
     if nix_from_devtools_only() {
         screen::aside("Nix from devtools is going away in the next release: bunix tools add nix");
@@ -261,7 +262,7 @@ fn add_homebrew(tool: &Tool) -> Result<(), String> {
     if owner_of(HOMEBREW).is_none() {
         screen::step(&format!("making {HOMEBREW} yours"));
         let group = own_group()?;
-        run_as_root(&["install", "-d", "-o", &me, "-g", &group, "-m", "0755", HOMEBREW])
+        run_as_root(&["/usr/bin/install", "-d", "-o", &me, "-g", &group, "-m", "0755", HOMEBREW])
             .map_err(|why| format!("{HOMEBREW} could not be made: {why}"))?;
     }
 
@@ -289,8 +290,10 @@ fn add_homebrew(tool: &Tool) -> Result<(), String> {
     }
 
     screen::done(&format!("Homebrew is installed in {HOMEBREW}."));
-    screen::aside("brew is on PATH from the next login.  In this shell, fish:  fish_add_path /opt/homebrew/bin");
-    screen::aside("bash:  export PATH=/opt/homebrew/bin:$PATH");
+    // Only fish puts it on PATH, and only for its owner: login-environment
+    // is every user's, root's too (homebrew.fish says why).
+    screen::aside("brew is on PATH in fish from its next start, for you alone.  In this one:  exec fish");
+    screen::aside("bash, in ~/.bashrc:  eval \"$(/opt/homebrew/bin/brew shellenv)\"");
     Ok(())
 }
 
@@ -307,16 +310,23 @@ fn remove_homebrew(asked: &Asked) -> Result<(), String> {
         return Err(format!("Homebrew in {HOMEBREW} is {owner}'s: only they can remove it.  Nothing was changed."));
     }
 
-    // What goes with it is asked about first; Homebrew alone is not.
+    // What goes with it is asked about first; Homebrew alone is not.  A
+    // brew that cannot say what it has may have anything: that is asked.
     let formulae = count_listed_by_brew("--formula");
     let casks = count_listed_by_brew("--cask");
-    let takes_more_than_homebrew = formulae + casks > 0;
+    let takes_more_than_homebrew = match (formulae, casks) {
+        (Some(formulae), Some(casks)) => formulae + casks > 0,
+        _ => true,
+    };
     if takes_more_than_homebrew {
-        let what_goes = format!(
-            "Homebrew and the {} and {} installed with it",
-            counted(formulae, "formula", "formulae"),
-            counted(casks, "cask", "casks")
-        );
+        let what_goes = match (formulae, casks) {
+            (Some(formulae), Some(casks)) => format!(
+                "Homebrew and the {} and {} installed with it",
+                counted(formulae, "formula", "formulae"),
+                counted(casks, "cask", "casks")
+            ),
+            _ => "Homebrew and whatever is installed with it (brew list could not say)".to_string(),
+        };
         if !person_agrees(&what_goes, asked)? {
             screen::done("Nothing was removed.");
             return Ok(());
@@ -356,7 +366,7 @@ fn remove_homebrew(asked: &Asked) -> Result<(), String> {
         return Ok(());
     }
     if Path::new(HOMEBREW).exists() {
-        run_as_root(&["rmdir", HOMEBREW]).map_err(|why| format!("{HOMEBREW} could not be removed: {why}"))?;
+        run_as_root(&["/usr/bin/rmdir", HOMEBREW]).map_err(|why| format!("{HOMEBREW} could not be removed: {why}"))?;
     }
     screen::done("Homebrew is removed.");
     Ok(())
@@ -369,9 +379,10 @@ fn refuse_root_for_homebrew() -> Result<(), String> {
     Ok(())
 }
 
-/// Runs it with its output shown as it comes, but for the lines of what
-/// fails only because this is bunix (UninstallerOutput).  Says whether
-/// anything else failed.
+/// Runs it with its output shown as it comes, but for the lines it says
+/// only because this is bunix (is_said_only_on_bunix).  Says whether a
+/// step failed other than the removal of /opt/homebrew, which bunix does
+/// after it.
 fn run_homebrew_uninstaller(uninstaller: &Path) -> Result<bool, String> {
     // its output and its errors through one pipe, in the order they came
     let (reader, writer) = std::io::pipe().map_err(|error| format!("Cannot make a pipe: {error}."))?;
@@ -386,53 +397,62 @@ fn run_homebrew_uninstaller(uninstaller: &Path) -> Result<bool, String> {
         .spawn()
         .map_err(|error| format!("Cannot run bash: {error}."))?;
 
-    let mut output = UninstallerOutput { failed_elsewhere: false };
-    for line in BufReader::new(reader).lines() {
-        let Ok(line) = line else {
-            break;
-        };
-        if output.is_shown(&line) {
-            screen::say(&line);
-        }
-    }
+    let lines = BufReader::new(reader).lines().map_while(Result::ok);
+    let another_step_failed = show_uninstaller_output(lines, &mut |line| screen::say(line));
     let _ = running.wait();
     // Its exit status is not looked at: it fails whenever /opt/homebrew
     // cannot be removed, which on bunix it never can.
-    Ok(output.failed_elsewhere)
+    Ok(another_step_failed)
 }
 
-/// What Homebrew's uninstaller says, less what is not so on bunix.  It
-/// tries to remove /opt/homebrew, which only root can in /opt, and fails
-/// (bunix does it after, through run0).  It then says it uninstalled
-/// Homebrew only in part, and to run it again with sudo, which bunix does
-/// not have; and at its end it runs /usr/bin/sudo -k, which is not there.
-struct UninstallerOutput {
-    /// a step failed that is not the removal of /opt/homebrew
-    failed_elsewhere: bool,
+/// What Homebrew's uninstaller says that is not so on bunix.  It tries to
+/// remove /opt/homebrew, which only root can in /opt, and fails (bunix
+/// does it after, through run0).  It then says to run it again with sudo,
+/// which bunix does not have; and at its end it runs /usr/bin/sudo -k,
+/// which is not there.  Only those lines: one that only has "sudo" in a
+/// path, as a formula named sudo-rs has, is not one of them.
+fn is_said_only_on_bunix(line: &str) -> bool {
+    let is_the_prefix_removed =
+        line.ends_with(&format!("rmdir {HOMEBREW}")) || line.contains(&format!("failed to remove '{HOMEBREW}'"));
+    let is_the_missing_sudo = line.contains("/usr/bin/sudo");
+    let is_rerun_with_sudo = line.contains("rerun this script with `sudo`");
+    is_the_prefix_removed || is_the_missing_sudo || is_rerun_with_sudo
 }
 
-impl UninstallerOutput {
-    fn is_shown(&mut self, line: &str) -> bool {
-        let is_about_sudo = line.contains("sudo");
-        let is_the_prefix_removed =
-            line.ends_with(&format!("rmdir {HOMEBREW}")) || line.contains(&format!("failed to remove '{HOMEBREW}'"));
-        if is_about_sudo || is_the_prefix_removed {
-            return false;
+/// Shows (`show`) each line but those is_said_only_on_bunix leaves out,
+/// as they come.  Says whether a step failed other than the removal of
+/// /opt/homebrew.
+fn show_uninstaller_output(lines: impl Iterator<Item = String>, show: &mut impl FnMut(&str)) -> bool {
+    let mut another_step_failed = false;
+    for line in lines {
+        if is_said_only_on_bunix(&line) {
+            continue;
         }
-        let is_a_failure = line.contains("Failed during:") || line.contains("Failed to delete");
-        if is_a_failure {
-            self.failed_elsewhere = true;
+        if is_a_failed_step(&line) {
+            another_step_failed = true;
         }
+        // It says so whenever a step failed, the removal of /opt/homebrew
+        // too: true only when another one did.
         let says_it_failed_in_part = line.contains("Homebrew partially uninstalled");
-        !says_it_failed_in_part || self.failed_elsewhere
+        if says_it_failed_in_part && !another_step_failed {
+            continue;
+        }
+        show(&line);
     }
+    another_step_failed
 }
 
-fn count_listed_by_brew(kind: &str) -> usize {
-    let Ok(listed) = Command::new(BREW).args(["list", kind]).stderr(Stdio::null()).output() else {
-        return 0;
-    };
-    String::from_utf8_lossy(&listed.stdout).split_whitespace().count()
+fn is_a_failed_step(line: &str) -> bool {
+    line.contains("Failed during:") || line.contains("Failed to delete")
+}
+
+/// None when brew cannot say: it does not run, or fails.
+fn count_listed_by_brew(kind: &str) -> Option<usize> {
+    let listed = Command::new(BREW).args(["list", kind]).stderr(Stdio::null()).output().ok()?;
+    if !listed.status.success() {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&listed.stdout).split_whitespace().count())
 }
 
 fn counted(count: usize, one: &str, many: &str) -> String {
@@ -464,7 +484,7 @@ fn installed_nix_version() -> Option<String> {
 }
 
 fn add_nix(_tool: &Tool) -> Result<(), String> {
-    let missing: Vec<&EtcFile> = NIX_ETC_FILES.into_iter().filter(|file| !Path::new(file.path).exists()).collect();
+    let missing = etc_files_to_write();
     say_how_etc_files_differ();
 
     if Path::new(NIX_IN_PROFILE).exists() {
@@ -581,7 +601,11 @@ fn read_nix_installer(installer: &str, architecture: &str) -> Result<NixRelease,
 }
 
 fn remove_nix(asked: &Asked) -> Result<(), String> {
-    let is_installed = Path::new(NIX_IN_PROFILE).exists();
+    // Its units count too: an install cut short, or a profile removed by
+    // hand, leaves them listening for a daemon that is not there.
+    let has_nix = Path::new(NIX_IN_PROFILE).exists();
+    let has_its_units = NIX_UNITS.iter().any(|unit| Path::new(unit.path).exists());
+    let is_installed = has_nix || has_its_units;
     let has_something_to_purge = Path::new(NIX).exists() || Path::new("/etc/nix").exists();
     let is_purged = asked.purge && has_something_to_purge;
     if !is_installed && !is_purged {
@@ -614,7 +638,7 @@ pub fn as_root(words: &[&str]) -> Result<(), String> {
     match words {
         ["install-nix", tarball, sha256] => install_nix(Path::new(tarball), sha256),
         ["repair-nix"] => {
-            let written = write_missing_etc_files()?;
+            let written = write_etc_files()?;
             if written { start_nix_daemon() } else { Ok(()) }
         }
         ["remove-nix"] => uninstall_nix(false),
@@ -626,16 +650,29 @@ pub fn as_root(words: &[&str]) -> Result<(), String> {
 /// What upstream's multi-user installer does with the tarball, the bunix
 /// way: no nixbld users, no sudo, nothing in /etc/profile.d.
 fn install_nix(tarball: &Path, sha256: &str) -> Result<(), String> {
-    // Checked again, as root: the tarball is in a directory of the person's.
-    if install::sha256_of(tarball)? != sha256 {
-        return Err(format!("{} is not what was downloaded and checked.  Nothing was installed.", tarball.display()));
-    }
-    let work = Path::new(install::WORK).join("nix");
+    // One directory for each run, so that two at once do not empty each
+    // other's.
+    let work = Path::new(install::WORK).join(format!("nix-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&work);
     install::make_work_directory(&work)?;
-    let installed = unpack_and_install_nix(tarball, &work);
+    let installed = check_and_install_nix(tarball, sha256, &work);
     let _ = std::fs::remove_dir_all(&work);
     installed
+}
+
+/// The tarball is in a directory of the person's, where anything of
+/// theirs could change it between a check and its use: root copies it
+/// into its own directory first, and checks and unpacks only that copy.
+fn check_and_install_nix(tarball: &Path, sha256: &str, work: &Path) -> Result<(), String> {
+    let copy = work.join("nix.tar.xz");
+    std::fs::copy(tarball, &copy).map_err(|error| format!("Cannot copy {}: {error}.", tarball.display()))?;
+    if install::sha256_of(&copy)? != sha256 {
+        return Err(format!("{} is not what was downloaded and checked.  Nothing was installed.", tarball.display()));
+    }
+    let unpacked_into = work.join("unpacked");
+    std::fs::create_dir(&unpacked_into)
+        .map_err(|error| format!("Cannot make {}: {error}.", unpacked_into.display()))?;
+    unpack_and_install_nix(&copy, &unpacked_into)
 }
 
 fn unpack_and_install_nix(tarball: &Path, work: &Path) -> Result<(), String> {
@@ -656,7 +693,7 @@ fn unpack_and_install_nix(tarball: &Path, work: &Path) -> Result<(), String> {
     // what another put there.
     make_directory_if_missing(&nix_store(), 0o1775)?;
     copy_store_paths(&unpacked.join("store"))?;
-    write_missing_etc_files()?;
+    write_etc_files()?;
 
     screen::step("registering it in Nix's database, and making it the default profile's");
     let reginfo = std::fs::File::open(unpacked.join(".reginfo"))
@@ -740,7 +777,7 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
     for unit in NIX_UNITS {
         match etc_file_state(unit) {
             EtcFileState::Missing => {}
-            EtcFileState::BunixCopy => {
+            EtcFileState::BunixCopy | EtcFileState::DevtoolsCopy => {
                 std::fs::remove_file(unit.path).map_err(|error| format!("Cannot remove {}: {error}.", unit.path))?;
             }
             EtcFileState::Changed => kept.push(unit.path),
@@ -759,6 +796,12 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
             }
         }
         screen::done("Nix is removed, with /nix and /etc/nix.");
+        // Until #46 takes Nix out of devtools.
+        if Path::new(NIX_FROM_DEVTOOLS).exists() {
+            screen::aside(
+                "devtools still carries a Nix of its own: it makes /nix and /etc/nix again at the next start.",
+            );
+        }
     } else {
         let store = nix_store().display().to_string();
         screen::done(&format!("Nix is removed.  Its store stays, {} in {store}:", size_of(&store)));
@@ -798,15 +841,35 @@ fn remove_default_profile() -> Result<(), String> {
 enum EtcFileState {
     Missing,
     BunixCopy,
+    /// devtools' Nix's, copied from /usr/share/factory at a start
+    /// (devtools' tmpfiles.d/nix.conf): nobody chose it, and it goes when
+    /// bunix's is written.  Until #46 takes Nix out of devtools.
+    DevtoolsCopy,
     Changed,
 }
 
 fn etc_file_state(file: &EtcFile) -> EtcFileState {
-    match std::fs::read(file.path) {
-        Err(_) => EtcFileState::Missing,
-        Ok(bytes) if bytes == file.text.as_bytes() => EtcFileState::BunixCopy,
-        Ok(_) => EtcFileState::Changed,
+    let Ok(bytes) = std::fs::read(file.path) else {
+        return EtcFileState::Missing;
+    };
+    if bytes == file.text.as_bytes() {
+        return EtcFileState::BunixCopy;
     }
+    let devtools_copy = std::fs::read(format!("/usr/share/factory{}", file.path));
+    let is_devtools_copy = devtools_copy.is_ok_and(|devtools_bytes| devtools_bytes == bytes);
+    if is_devtools_copy {
+        return EtcFileState::DevtoolsCopy;
+    }
+    EtcFileState::Changed
+}
+
+/// What write_etc_files writes: bunix's copy where there is none, or
+/// where devtools' is.
+fn etc_files_to_write() -> Vec<&'static EtcFile> {
+    NIX_ETC_FILES
+        .into_iter()
+        .filter(|file| matches!(etc_file_state(file), EtcFileState::Missing | EtcFileState::DevtoolsCopy))
+        .collect()
 }
 
 /// For each file that is not bunix's copy: that it is kept, how it
@@ -836,30 +899,30 @@ fn show_difference(file: &EtcFile) {
     let _ = diff.wait();
 }
 
-/// Says whether it wrote any.  A file that is there is never written:
-/// create_new, so not even one that appeared since it was looked at.
-fn write_missing_etc_files() -> Result<bool, String> {
-    let mut wrote_any = false;
-    for file in NIX_ETC_FILES {
-        if Path::new(file.path).exists() {
-            continue;
-        }
+/// Says whether it wrote any.  A file someone changed is never written:
+/// bunix's copy goes to a new file beside it (create_new), which then
+/// takes the place of what was missing or devtools' copy, at once.
+fn write_etc_files() -> Result<bool, String> {
+    let to_write = etc_files_to_write();
+    for file in &to_write {
         let path = Path::new(file.path);
         if let Some(directory) = path.parent() {
             std::fs::create_dir_all(directory)
                 .map_err(|error| format!("Cannot make {}: {error}.", directory.display()))?;
         }
         screen::step(&format!("writing {}", file.path));
+        let new_copy = PathBuf::from(format!("{}.bunix-new", file.path));
+        let _ = std::fs::remove_file(&new_copy);
         OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o644)
-            .open(path)
+            .open(&new_copy)
             .and_then(|mut written| written.write_all(file.text.as_bytes()))
+            .and_then(|()| std::fs::rename(&new_copy, path))
             .map_err(|error| format!("Cannot write {}: {error}.", file.path))?;
-        wrote_any = true;
     }
-    Ok(wrote_any)
+    Ok(!to_write.is_empty())
 }
 
 // ---- Of the person, and of running things ---------------------------------------------
@@ -965,7 +1028,7 @@ mod tests {
     use super::*;
 
     /// As https://nixos.org/nix/install has it, for 2.36.0, cut short.
-    const NIX_INSTALLER: &str = r#"#!/bin/sh
+    const SAMPLE_NIX_INSTALLER: &str = r#"#!/bin/sh
 case "$(uname -s).$(uname -m)" in
     Linux.x86_64)
         hash=c4d1aed088f62aa729823cffa3269e880de6ce6102fecb8909f2821eedb2f2eb
@@ -988,7 +1051,7 @@ fi
 
     #[test]
     fn nix_installer_gives_the_release_for_this_architecture() {
-        let release = read_nix_installer(NIX_INSTALLER, "aarch64").unwrap();
+        let release = read_nix_installer(SAMPLE_NIX_INSTALLER, "aarch64").unwrap();
         assert_eq!(release.version, "2.36.0");
         assert_eq!(release.sha256, "ee696971de946d311699f6dd639cccc8c6734aec9a061b8e205de0ce6515e5ae");
         assert_eq!(release.url, "https://releases.nixos.org/nix/nix-2.36.0/nix-2.36.0-aarch64-linux.tar.xz");
@@ -996,17 +1059,17 @@ fi
 
     #[test]
     fn nix_installer_without_this_architecture_is_refused() {
-        assert!(read_nix_installer(NIX_INSTALLER, "riscv64").is_err());
+        assert!(read_nix_installer(SAMPLE_NIX_INSTALLER, "riscv64").is_err());
     }
 
     #[test]
     fn nix_installer_laid_out_otherwise_is_refused() {
-        let without_hash = NIX_INSTALLER.replace("hash=ee69", "sum=ee69");
+        let without_hash = SAMPLE_NIX_INSTALLER.replace("hash=ee69", "sum=ee69");
         assert!(read_nix_installer(&without_hash, "aarch64").is_err());
         let path_of_another_version =
-            NIX_INSTALLER.replace("r76nb4cwm5hsycf9dq8kcv63svbcxbfn/nix-2.36.0", "x/nix-2.37.0");
+            SAMPLE_NIX_INSTALLER.replace("r76nb4cwm5hsycf9dq8kcv63svbcxbfn/nix-2.36.0", "x/nix-2.37.0");
         assert!(read_nix_installer(&path_of_another_version, "aarch64").is_err());
-        let version_that_is_not_one = NIX_INSTALLER.replace("nix/nix-2.36.0/", "nix/nix-2.36.0;x/");
+        let version_that_is_not_one = SAMPLE_NIX_INSTALLER.replace("nix/nix-2.36.0/", "nix/nix-2.36.0;x/");
         assert!(read_nix_installer(&version_that_is_not_one, "aarch64").is_err());
     }
 
@@ -1022,23 +1085,37 @@ fi
         "/tmp/uninstall.sh: line 57: /usr/bin/sudo: No such file or directory",
     ];
 
-    fn shown(lines: &[&str]) -> Vec<String> {
-        let mut output = UninstallerOutput { failed_elsewhere: false };
-        lines.iter().filter(|line| output.is_shown(line)).map(|line| line.to_string()).collect()
+    fn shown(lines: &[&str]) -> (Vec<String>, bool) {
+        let mut shown = Vec::new();
+        let lines = lines.iter().map(|line| line.to_string());
+        let another_step_failed = show_uninstaller_output(lines, &mut |line| shown.push(line.to_string()));
+        (shown, another_step_failed)
     }
 
     #[test]
     fn uninstaller_failing_only_at_the_prefix_says_nothing_of_it() {
-        assert_eq!(shown(UNINSTALLER_END), vec!["==> Removing empty directories..."]);
+        let (shown, another_step_failed) = shown(UNINSTALLER_END);
+        assert_eq!(shown, vec!["==> Removing empty directories..."]);
+        assert!(!another_step_failed);
     }
 
     #[test]
     fn uninstaller_failing_elsewhere_says_so() {
         let mut lines = vec!["Warning: Failed to delete /opt/homebrew/Cellar"];
         lines.extend_from_slice(UNINSTALLER_END);
-        let shown = shown(&lines);
+        let (shown, another_step_failed) = shown(&lines);
+        assert!(another_step_failed);
         assert!(shown.contains(&"Warning: Failed to delete /opt/homebrew/Cellar".to_string()));
         assert!(shown.iter().any(|line| line.contains("partially uninstalled")));
-        assert!(!shown.iter().any(|line| line.contains("sudo")));
+        assert!(!shown.iter().any(|line| line.contains("/usr/bin/sudo") || line.contains("with `sudo`")));
+    }
+
+    #[test]
+    fn uninstaller_failing_at_a_formula_named_for_sudo_says_so() {
+        let mut lines = vec!["Warning: Failed to delete /opt/homebrew/Cellar/sudo-rs"];
+        lines.extend_from_slice(UNINSTALLER_END);
+        let (shown, another_step_failed) = shown(&lines);
+        assert!(another_step_failed);
+        assert!(shown.contains(&"Warning: Failed to delete /opt/homebrew/Cellar/sudo-rs".to_string()));
     }
 }

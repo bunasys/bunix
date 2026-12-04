@@ -18,10 +18,20 @@ be theirs, and what of an installer bunix does not want.  It runs as
 the person who typed it, not as root; each step that needs root asks
 for their password through `run0` (src/bunix/src/tools.rs).
 
-Both are on a login's `PATH`, after `/usr/local/bin` and before
-`/usr/bin` (`usr/lib/bunix/login-environment`): what a person installed
-is what they mean by its name.  A shell that was open before the
-install has them after a new login, or by hand; `tools add` says how.
+Both come on `PATH` after `/usr/local/bin` and before `/usr/bin`: what
+a person installed is what they mean by its name.  A shell that was
+open before the install has them after a new start, or by hand; `tools
+add` says how.
+
+- Nix's profiles are on every login's `PATH`
+  (`usr/lib/bunix/login-environment`): the default profile is root's,
+  and `~/.nix-profile` each person's own.
+- Homebrew's directories are on its owner's `PATH` alone, in fish
+  (`/usr/share/fish/vendor_conf.d/homebrew.fish`).  `/opt/homebrew` is
+  that person's, and what is in it runs as whoever finds it on `PATH`:
+  on root's, or anyone else's, it would let them run what that person
+  put there.  In bash, the owner adds `eval "$(/opt/homebrew/bin/brew
+  shellenv)"` to `~/.bashrc`.
 
 ## Homebrew
 
@@ -43,9 +53,11 @@ root as well.
 
 Fish finds the completions of `brew` and of what it installs
 (`gh.fish`) through `/usr/share/fish/vendor_conf.d/homebrew.fish`, in
-the system: it puts `/opt/homebrew/share/fish/vendor_completions.d`
-right after the person's own completions, and does nothing while there
-is no Homebrew.
+the system: for Homebrew's owner, it puts
+`/opt/homebrew/share/fish/vendor_completions.d` right after their own
+completions, and does nothing while there is no Homebrew.  Not for
+anyone else: a completion file is fish code, run by whoever completes
+the command it is named for.
 
 `bunix tools remove homebrew`, by the person whose it is, runs
 Homebrew's own uninstaller, then removes `/opt/homebrew` with `run0
@@ -120,8 +132,11 @@ devtools over two releases, so that nobody's `nix` goes in one update:
   the default profile is before `/usr/bin` on `PATH`, and the units in
   `/etc/systemd/system` take the place of devtools' of the same name, so
   it is that Nix that runs, with the store that is in `/nix` already.
-  A `nix.conf` from devtools is kept, and the diff shows the cache and
-  flakes it does not have;
+  A `nix.conf` that is devtools' copy, which devtools puts in `/etc` at
+  a start when there is none, is replaced by bunix's; one that was
+  changed is kept, and the diff shows the cache and flakes it does not
+  have.  `--purge` removes `/nix` and `/etc/nix`, which devtools makes
+  again at the next start while it carries Nix;
 - in the next release, devtools has no Nix (#46).
 
 ### Building bunix with it
