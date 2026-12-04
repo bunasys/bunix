@@ -25,7 +25,7 @@ base: template:_images/debian-13
 vmType: vz
 arch: aarch64
 
-# Chromium (Hudhud, docs/browser.md) is built here for arm64: as many of
+# Chromium (Hudhud, bunasys/hudhud) is built here for arm64: as many of
 # the Mac's cores and as much of its memory as it can spare (an M2 Pro,
 # 10 cores and 16 GB, leaving macOS 2 GB, enough while the Mac does
 # little else), and a 16 GB swap file in the guest (provision, below) for

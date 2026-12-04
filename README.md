@@ -58,6 +58,7 @@ downloaded and laid over `/usr` when it is turned on:
 bunix ext                    # the extensions, and which are on
 bunix ext enable devtools    # git, gdb, strace, file, bsdtar and unzip, Node.js, Nix
 bunix ext enable llvm        # clang and lld, make, cmake, meson, ninja
+bunix ext enable gcc         # gcc, binutils, make, bison, Python: what bunix is built with
 ```
 
 Other programs are built on the machine, by the llvm extension, from
@@ -123,6 +124,11 @@ tools/desktop-test.sh               merge the desktop extension, bring up the lo
 - `docs/dependencies.md`: the daily check of every source for new
   releases and known vulnerabilities.
 
+Hudhud, the browser that was built here, has its own repository,
+[bunasys/hudhud](https://github.com/bunasys/hudhud): it is built with
+bunix's toolchain and packages, at a bunix commit it pins, and is not
+part of a bunix system or its extensions.
+
 ## Keys
 
 Three keys, one per job, so that a leak of one does not give away the
@@ -146,8 +152,6 @@ kept to port from, and no longer builds:
 - the gcc, rust and swift extensions; Rust built from source, Go and Zig;
 - of 0.4.0's desktop, what the Nix one does without: GTK 4 and Ghostty
   (Alacritty is its terminal), grim, and Plymouth's boot splash;
-- Hudhud, the browser (`docs/browser.md`; its Mac build,
-  `tools/build-macos.sh`, reads the pinned versions from these elements);
 - programs of the x86-64 system that the Nix one does not have: BusyBox
   and uutils' commands, bind, nftables, WireGuard's tools, neovim, less,
   htop, ripgrep, rsync, the time zones, and tools for a PC's hardware;

@@ -5,9 +5,13 @@
 # the compositor on seat0 leaves alone; the other starts tiny-dfr when
 # the bar's touch screen shows up, and names the bar's display and
 # backlight, which its unit waits for (docs/mac-touch-bar.md).  Upstream has the unit and rules under etc/, for /etc: here they
-# are the package's, under /usr/lib.  Not its units that keep the
-# backlights' brightness across boots: bunix's systemd is built without
-# that service (base/systemd.sh).
+# are the package's, under /usr/lib.  Not its two empty units, which
+# mask systemd-backlight (base/systemd.sh) for the bar's backlight, which
+# tiny-dfr dims and blanks itself: those are in /usr's own image
+# (images/system/usr/lib/systemd/system), with a third for a 13-inch
+# M1's bar (228600000.dsi.0).  From this extension they would come too
+# late: systemd-backlight runs at udev's first pass over the devices,
+# which can be before the extensions are merged.
 unpack $src
 
 # ../cargo.sh's lines that give cargo its crates (the same lines are in

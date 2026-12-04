@@ -58,8 +58,8 @@ the above.
 
 Not the speakers' problem, though the report names it: Hudhud is a
 "PipeWire ALSA" client and not a PulseAudio one because it is built
-without PulseAudio (`use_pulseaudio = false`, nix/browser/chromium.sh):
-ALSA's default device is PipeWire.
+without PulseAudio (`use_pulseaudio = false`, in bunasys/hudhud's
+nix/browser/chromium.sh): ALSA's default device is PipeWire.
 
 ## Steps
 
@@ -72,11 +72,11 @@ arm64's alone.
    PipeWire with `-Dlv2=enabled` and Aurora's five speaker patches.
    lsp-plugins' LV2 plugins without their windows (no X11), bankstown
    and triforce (Rust).  Test: the desktop test loads a filter chain
-   with one plugin of each.  Chromium depends on PipeWire (screen
-   sharing), so a change to PipeWire builds it again: on arm64 in the
-   builder, from the compiler cache; on x86-64 on the Fly machine
-   (tools/nix-fly.sh) before any x86-64 test, which would otherwise
-   build it on the x86 builder, which has no room for it.
+   with one plugin of each.  Hudhud's Chromium (bunasys/hudhud)
+   depends on PipeWire (screen sharing), so a change to PipeWire builds
+   it again when Hudhud moves to that bunix: on arm64 in the builder,
+   from the compiler cache; on x86-64 on the Fly machine (Hudhud's
+   tools/nix-fly.sh).
 2. **The profiles.**  alsa-ucm-conf, and Aurora's alsa-ucm-conf-asahi
    over it.  Test: alsactl and WirePlumber read them on the test machine
    (no Apple card there: they load, and nothing changes for a virtio

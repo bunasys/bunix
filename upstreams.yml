@@ -42,11 +42,6 @@ appstream:
   alpine: appstream
 asahi-audio:
   untracked: Aurora Silicon's fork, at the commit alarm-aurora's packages/aurora-audio pins; bankstown, triforce and alsa-ucm-conf-asahi move with it
-at-spi2-core:
-  anitya: 7841
-  cpe: 'a:gnome:at-spi2-core'
-  debian: at-spi2-core
-  alpine: at-spi2-core
 attr:
   anitya: 137
   cpe: 'a:attr_project:attr'
@@ -119,38 +114,6 @@ cargo-c:
   alpine: cargo-c
 cargo-x86_64-linux:
   part-of: rustc-x86_64-linux
-ccache:
-  anitya: 257
-  cpe: 'a:ccache:ccache'
-  debian: ccache
-  alpine: ccache
-chromium:
-  anitya: 13344
-  cpe: 'a:google:chrome'
-  debian: chromium
-chromium-esbuild-aarch64-linux:
-  pinned-by: chromium
-chromium-esbuild-x86_64-linux:
-  pinned-by: chromium
-chromium-rust:
-  pinned-by: chromium
-  version-regex: 'nightly-(\d{4}-\d\d-\d\d)'
-chromium-rust-stage0-cargo-aarch64-linux:
-  pinned-by: chromium-rust
-chromium-rust-stage0-cargo-x86_64-linux:
-  pinned-by: chromium-rust
-chromium-rust-stage0-rust-std-aarch64-linux:
-  pinned-by: chromium-rust
-chromium-rust-stage0-rust-std-x86_64-linux:
-  pinned-by: chromium-rust
-chromium-rust-stage0-rustc-aarch64-linux:
-  pinned-by: chromium-rust
-chromium-rust-stage0-rustc-x86_64-linux:
-  pinned-by: chromium-rust
-chromium-typescript-aarch64-linux:
-  pinned-by: chromium
-chromium-typescript-x86_64-linux:
-  pinned-by: chromium
 cli11:
   anitya: 20578
   debian: cli11
@@ -164,8 +127,6 @@ coreutils:
   cpe: 'a:gnu:coreutils'
   debian: coreutils
   alpine: coreutils
-crubit:
-  pinned-by: chromium
 cryptsetup:
   anitya: 13709
   cpe: 'a:cryptsetup_project:cryptsetup'
@@ -353,10 +314,6 @@ gpgme:
   cpe: 'a:gnupg:gpgme'
   debian: gpgme1.0
   alpine: gpgme
-graphene:
-  anitya: 12758
-  debian: graphene
-  alpine: graphene
 greetd:
   anitya: 236458
   debian: greetd
@@ -375,11 +332,6 @@ gstreamer:
   cpe: 'a:gstreamer_project:gstreamer'
   debian: gstreamer1.0
   alpine: gstreamer
-gtk4:
-  anitya: 13942
-  cpe: 'a:gnome:gtk'
-  debian: gtk4
-  alpine: gtk4.0
 gzip:
   anitya: 1290
   cpe: 'a:gnu:gzip'
@@ -394,8 +346,6 @@ htop:
   anitya: 1332
   debian: htop
   alpine: htop
-hudhud-shields:
-  untracked: Hudhud's own code, in files/hudhud/shields; its crates are checked (tools/deps.py, OWN_CODE)
 hwdata:
   anitya: 5387
   debian: hwdata
@@ -464,10 +414,6 @@ libdrm:
   anitya: 1596
   debian: libdrm
   alpine: libdrm
-libepoxy:
-  anitya: 6090
-  debian: libepoxy
-  alpine: libepoxy
 libevdev:
   anitya: 20540
   debian: libevdev
@@ -549,11 +495,6 @@ libsndfile:
   cpe: 'a:libsndfile_project:libsndfile'
   debian: libsndfile
   alpine: libsndfile
-libtiff:
-  anitya: 1738
-  cpe: 'a:libtiff:libtiff'
-  debian: tiff
-  alpine: tiff
 libtool:
   anitya: 1741
   cpe: 'a:gnu:libtool'
@@ -594,8 +535,6 @@ linux-pam:
   cpe: 'a:kernel:linux-pam'
   debian: pam
   alpine: linux-pam
-liste-ar:
-  untracked: a filter list, moved with each Hudhud release, as uBlock Origin's are (nix/browser.nix)
 llvm:
   anitya: 1830
   cpe: 'a:llvm:llvm'
@@ -718,16 +657,6 @@ npth:
   anitya: 2505
   debian: npth
   alpine: npth
-nspr:
-  anitya: 7953
-  cpe: 'a:mozilla:netscape_portable_runtime'
-  debian: nspr
-  alpine: nspr
-nss:
-  anitya: 2503
-  cpe: 'a:mozilla:network_security_services'
-  debian: nss
-  alpine: nss
 openssh:
   anitya: 2565
   cpe: 'a:openbsd:openssh'
@@ -756,10 +685,6 @@ patch:
   cpe: 'a:gnu:patch'
   debian: patch
   alpine: patch
-pciutils:
-  anitya: 2605
-  debian: pciutils
-  alpine: pciutils
 pcre2:
   anitya: 5832
   cpe: 'a:pcre:pcre2'
@@ -937,10 +862,6 @@ u-boot:
   follows: aurora-silicon/u-boot@aurora-wip
   version-regex: '([\d.]+)-aurora'
   cpe: 'a:denx:u-boot'
-ublock-assets:
-  untracked: uBlock Origin's lists change every day; moved with each Hudhud release (nix/browser.nix)
-ungoogled-chromium:
-  github: ungoogled-software/ungoogled-chromium
 upower:
   anitya: 5056
   cpe: 'a:freedesktop:upower'
@@ -988,10 +909,6 @@ xkeyboard-config:
   anitya: 5191
   debian: xkeyboard-config
   alpine: xkeyboard-config
-xxhash:
-  anitya: 17583
-  debian: xxhash
-  alpine: xxhash
 xz:
   anitya: 5277
   cpe: 'a:tukaani:xz'

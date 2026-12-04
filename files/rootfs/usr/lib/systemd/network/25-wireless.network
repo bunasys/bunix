@@ -6,3 +6,5 @@ Type=wlan
 [Network]
 DHCP=yes
 IgnoreCarrierLoss=3s
+# resolved's mDNS, on this link too (resolved.conf.d/bunix.conf)
+MulticastDNS=yes

@@ -19,6 +19,8 @@
 #                                         (nix/images/devtools.nix)
 #   llvm_<release>.<arch>.raw             the llvm extension
 #                                         (nix/images/llvm.nix)
+#   gcc_<release>.<arch>.raw              the gcc extension
+#                                         (nix/images/gcc.nix)
 #   desktop_<release>.<arch>.raw          the desktop extension
 #                                         (nix/images/desktop.nix)
 #
@@ -206,7 +208,7 @@ sign_for_secure_boot() {
 images=bunix-release/source/nix/images
 system_signature=bunix-release/system.signature
 # each has nix/images/<name>.nix, and a feature of its name in the system
-extensions="devtools llvm desktop"
+extensions="devtools llvm gcc desktop"
 for architecture in $architectures; do
     echo "$architecture: sending the source, as of commit $commit"
     git archive "$commit" | in_builder "$architecture" \

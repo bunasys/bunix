@@ -12,7 +12,7 @@
 # FUSE's libraries and fusermount, with which an AppImage runs; xdg-open,
 # which opens a file or a link in the person's chosen application; and
 # Flatpak, with Flathub, and the desktop portal (flatpak.nix,
-# docs/flatpak.md).  No browser: Hudhud is not in it (docs/browser.md).
+# docs/flatpak.md).  No browser: Hudhud is not in it (bunasys/hudhud).
 # It needs no other extension.
 #
 #   nix-build /bunix/nix/images/desktop.nix -A image
