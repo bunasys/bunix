@@ -61,9 +61,18 @@ let
   staticCc = "gcc --static";
   staticCxx = "g++ --static";
 
+  # The kernel's interface to programs (its uapi headers), which glibc is
+  # built with and installs beside its own.  From kernel.org's release,
+  # not from the kernel bunix boots (sources.linux, Aurora Silicon's):
+  # glibc and so everything after it is built with these, so they move
+  # only when a program needs a newer interface, and a new kernel rebuilds
+  # the kernel alone.  The interface only grows, so a glibc built with
+  # older headers runs on a newer kernel.  Aurora's own additions (Apple's
+  # AMX, the x86 modes for emulators: "experimental ABI, private numbers")
+  # are left out with it; nothing in bunix uses them.
   linuxHeaders = mkPackage {
     name = "stage1-linux-headers";
-    source = sources.linux;
+    source = sources.linux-headers;
     script = ./stage1/linux-headers.sh;
     tools = [ seed ];
     env = { CC = staticCc; };

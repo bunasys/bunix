@@ -79,6 +79,11 @@
     "url": "https://codeload.github.com/aurora-silicon/linux/tar.gz/ca5ea532b8c9c796e001bb68c7ddf44713127fa8",
     "sha256": "27fcadfcda1048b5433765b2ffd0dfd4b83e1033110d01ac96636d7ded5f2da2"
   },
+  "linux-headers": {
+    "version": "7.3",
+    "url": "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.tar.xz",
+    "sha256": "87363c24f10e06321eb362765521094e94471f6bff8bce2d6b3e40f39f004953"
+  },
   "m4": {
     "version": "1.4.21",
     "url": "https://mirrors.kernel.org/gnu/m4/m4-1.4.21.tar.xz",

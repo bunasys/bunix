@@ -125,6 +125,11 @@ reasons:
   commit: `follows` names the branch, and `version-regex` takes the
   project's own version out of the source's (7.3.0 of
   7.3.0-aurora-ca5ea53), which is what NVD knows.
+- **The kernel's headers are not the kernel's.**  glibc, and so
+  everything, is built with kernel.org's release (`linux-headers`), not
+  with the headers of the kernel bunix boots: moving the kernel rebuilds
+  the kernel alone.  `linux-headers` moves by hand, when a program needs
+  an interface a newer kernel has (`nix/bootstrap/stage1.nix`).
 
 Advisories come from the databases an entry names: NVD for a `cpe`,
 Debian and Alpine for a `debian` or `alpine` package.  The report lists

@@ -526,6 +526,8 @@ linux:
   follows: aurora-silicon/linux@integration/aurora
   version-regex: '([\d.]+)-aurora'
   cpe: 'o:linux:linux_kernel'
+linux-headers:
+  untracked: kernel.org's release, the interface glibc is built with (nix/bootstrap/stage1.nix); moved by hand when a program needs a newer one, since everything is rebuilt with it
 linux-firmware:
   anitya: 141464
   alpine: linux-firmware
