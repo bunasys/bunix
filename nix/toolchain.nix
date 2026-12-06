@@ -35,8 +35,9 @@ let
   # their headers the same files.
   forUsrGlibc = "-B/usr/lib/${architecture.triplet} -Wl,--dynamic-linker=${architecture.loader}";
 
-  # The kernel's headers are stage 1's: files copied from the kernel's
-  # source, which glibc installs beside its own.
+  # The kernel's headers are stage 1's: files copied from kernel.org's
+  # release (bootstrap/stage1.nix says why not the booted kernel's), which
+  # glibc installs beside its own.
   glibc = mkSystemPackage {
     name = "glibc";
     source = sources.glibc;
