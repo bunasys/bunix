@@ -98,6 +98,8 @@ stagedBuild {
     base.boot-picture
     # the locale systemd gives every service and session
     base.c-utf8-locale
+    # the time zones, one of which the installer sets
+    base.tzdata
     # what a person asks which libraries a program needs, and finds
     # missing
     base.ldd

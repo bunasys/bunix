@@ -897,8 +897,9 @@ tools/mac-stage1.sh <id of the ESP> [try | put root@<address>]
 - **libgcc_s.**  glibc loads it by name when a thread is cancelled or
   exits early, which no check can see, and glibc cannot depend on a
   package built from it.  Every image lists `gccLibraries` in its contents.
-- **Locales and time zones.**  glibc has none compiled: only the C locale
-  works, and no zone can be named.
+- **Locales.**  glibc has none compiled but C.UTF-8 (base.nix,
+  c-utf8-locale).  Time zones are IANA's tzdata, compiled with glibc's
+  zic (base.nix, tzdata), and the installer asks for one.
 - **How many recipes port unchanged.**  Of the first seven from
   `elements/base/`, six did; util-linux needed one argument.  systemd is
   ported with what needs a library not yet here turned off
@@ -936,7 +937,7 @@ user's shell, and root's, is bash.  The two programs are set-user-id, and
 the only ones.  A Nix build may not make a file so; the image says they
 are, where it describes each file: /usr's file system is made of an
 archive, which names a mode for every file, and not of the tree.
-It has no locales or time zones, no firewall, and on arm64 no kernel
+It has no locales but C.UTF-8, no firewall, and on arm64 no kernel
 modules (a Mac's drivers are in the kernel image).  A Wi-Fi network is joined once by hand, with `iwctl`, and
 again by itself where there is a disk to remember it on.  In memory the
 machine's id is new at every boot, unless the command line gives it one;

@@ -213,8 +213,8 @@ secure_boot_is_on in_guest || fail "the live stick started, but Secure Boot is n
 # the disk to install to: the one virtio disk (the stick is USB's)
 installed=$(in_guest "lsblk -ndpo NAME,TYPE | awk '\$2 == \"disk\" && \$1 ~ /vd/ { print \$1 }'")
 # The one disk it offers (the stick is not one), whole; the console;
-# bash; the disk's name to go on
-printf '%s\n' 1 1 2 tessas-pc "Tessa of the PC" tessa 1 "a password of Tessa's" "a password of Tessa's" "$installed" |
+# UTC; bash; the disk's name to go on
+printf '%s\n' 1 1 2 tessas-pc UTC "Tessa of the PC" tessa 1 "a password of Tessa's" "a password of Tessa's" "$installed" |
     in_guest "bunix-install /run/bunix/medium/install" > "$work/install.log" 2>&1 \
     || fail "the installer failed with Secure Boot on; see $work/install.log"
 grep -q "Secure Boot is on" "$work/install.log" \

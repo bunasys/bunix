@@ -1168,6 +1168,15 @@ let
     buildDepends = [ glibc ];
   };
 
+  # The time zones, IANA's tzdata, compiled with glibc's zic.  Without
+  # them no zone can be named, and every machine keeps UTC.
+  tzdata = mkSystemPackage {
+    name = "tzdata";
+    source = sources.tzdata;
+    script = ./base/tzdata.sh;
+    buildDepends = [ glibc ];
+  };
+
   # ldd: lists the shared libraries a program needs, by running the loader
   # with --list.  glibc's own, which glibc's build makes and keeps out of
   # its /usr: it is a bash script, and glibc cannot need bash
@@ -1237,5 +1246,5 @@ in
   inherit readline zlib bzip2 elfutils zstd openssl libmnl expat libcap libxcrypt linux-pam shadow util-linux-login libffi pcre2 glib duktape attr acl popt json-c device-mapper dm-udev-rules lz4 ca-certificates;
   inherit util-linux cryptsetup erofs-utils curl kmod tpm2-tss systemd e2fsprogs dosfstools efivar efibootmgr procps-ng iproute2 iputils openssh dbus polkit iwd wireless-regdb rust rust-std-aarch64-none;
   inherit strace file libarchive git nodejs gmp mpfr gdb nix firecracker pixman libslirp dtc qemu neovim;
-  inherit pkgconf flex bc perl ninja autoconf automake libtool gperf mtools python-markupsafe python-jinja2 python-pyelftools python-pefile python-packaging python-zlib python-bz2 python-ctypes meson gettext cmake llvm bindgen botan sqv fish bunix-command boot-picture c-utf8-locale ldd osslsigncode;
+  inherit pkgconf flex bc perl ninja autoconf automake libtool gperf mtools python-markupsafe python-jinja2 python-pyelftools python-pefile python-packaging python-zlib python-bz2 python-ctypes meson gettext cmake llvm bindgen botan sqv fish bunix-command boot-picture c-utf8-locale tzdata ldd osslsigncode;
 }
