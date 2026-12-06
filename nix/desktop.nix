@@ -125,10 +125,10 @@ let
   #
   # On arm64, Aurora's Mesa: its asahi driver draws with the GPUs of the
   # M3 and later Macs too, where upstream's has only the M1's and M2's.
-  # It speaks the GPU interface of Aurora's kernel (boot.nix), so it is
-  # the commit Aurora's own distributions ship with that kernel's
-  # (nixos-aurora's sources.json, alarm-aurora's mesa-aurora), and moves
-  # with it.  x86-64 has upstream's.
+  # It speaks the GPU interface of Aurora's kernel (boot.nix), so the two
+  # are the pair nixos-aurora's sources.json calls stable (kernel-aurora,
+  # mesa-aurora), and move together.  Not alarm-aurora's, which builds
+  # nightly from the branches' tips.  x86-64 has upstream's.
   mesa = mkSystemPackage {
     name = "mesa";
     source = if system == "aarch64-linux" then sources.mesa-aurora else sources.mesa;

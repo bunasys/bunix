@@ -124,7 +124,7 @@ reasons:
   version.**  The kernel and U-Boot are Aurora Silicon's, pinned to a
   commit: `follows` names the branch, and `version-regex` takes the
   project's own version out of the source's (7.3.0 of
-  7.3.0-aurora-9125b31), which is what NVD knows.
+  7.3.0-aurora-ca5ea53), which is what NVD knows.
 
 Advisories come from the databases an entry names: NVD for a `cpe`,
 Debian and Alpine for a `debian` or `alpine` package.  The report lists
