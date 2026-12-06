@@ -39,8 +39,10 @@ stage() {
         cp "$file" "$staged/$chain/$name"
         if ! problem=$(nft -c -f "$rules" 2>&1); then
             rm "$staged/$chain/$name"
-            # <4>: a warning, for the journal
-            echo "<4>firewall: left out $file, which nft does not take: $problem" >&2
+            # <4>: a warning, for the journal, which reads it line by
+            # line: nft's error is several (the message, the line, a caret)
+            echo "<4>firewall: left out $file, which nft does not take:" >&2
+            sed 's/^/<4>firewall:   /' <<< "$problem" >&2
         fi
     done
 }
