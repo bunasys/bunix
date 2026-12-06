@@ -19,7 +19,8 @@
 #      screen, copied here to be looked at
 #   3. a person logs in, typing their name and password on the machine's
 #      keyboard: their session is niri with DMS, and a session bus; their
-#      keyring, which the password unlocked, keeps a secret, and its
+#      keyring, which the password unlocked, keeps a secret, hands an
+#      application one through the desktop portal, and its
 #      file takes a new password; a picture of the desktop is copied
 #      here too; and Qt has a UTF-8 locale (base.nix, c-utf8-locale)
 #   4. sound: the card's volumes are set, WirePlumber gives the person's
@@ -367,6 +368,32 @@ stored=$(in_guest "$keyring_as_sara timeout 10 oo7-cli lookup --secret-only test
 in_guest "test -f /home/sara/.local/share/keyrings/v1/login.keyring" \
     || fail "sara's keyring is not the Login keyring, made at login, in their home"
 echo "  sara's keyring was unlocked by their login, and keeps a secret"
+# A sandboxed application's way to the keyring (docs/flatpak.md,
+# "Secret"): the desktop portal's Secret, which oo7's backend answers.
+# Asked from outside a sandbox, as an application with no name and, as
+# Chromium asks, with no options.  The secret is written to the file
+# handed over (busctl's descriptor 3), after the call returns.  busctl
+# has left the bus by then, and the portal drops a request whose caller
+# has left: so it is asked again until one is answered first.  Asked for
+# twice, it is the same secret, which only one kept in the keyring is.
+# Here, while the keyring is unlocked.
+in_guest "$keyring_as_sara sh -s" > "$work/secret-portal.log" 2>&1 <<'EOF' || secret_portal_failed=yes
+retrieve_secret="busctl --user call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.Secret RetrieveSecret ha{sv}"
+for copy in first second; do
+    deadline=$(($(date +%s) + 30))
+    until [ -s ~/portal-secret-$copy ]; do
+        [ "$(date +%s)" -lt "$deadline" ] || exit 1
+        $retrieve_secret 3 0 3> ~/portal-secret-$copy || exit 1
+        sleep 1
+    done
+done
+cmp ~/portal-secret-first ~/portal-secret-second
+EOF
+if [ -n "${secret_portal_failed:-}" ]; then
+    in_guest "journalctl -b --no-pager _UID=\$(id -u sara) | grep -i -E 'portal|oo7'" >> "$work/secret-portal.log" 2>&1 || true
+    fail "the portal gave sara no secret from their keyring, or not the same one twice; see $work/secret-portal.log"
+fi
+echo "  the portal hands an application its secret, kept in sara's keyring"
 # After a passwd, the keyring's own password is changed in its file, with
 # its daemon started again with no password, which leaves it locked: the
 # way docs/desktop.md gives, as niri has no prompt for oo7-cli's usual

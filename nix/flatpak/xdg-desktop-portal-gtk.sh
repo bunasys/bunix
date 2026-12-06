@@ -18,16 +18,20 @@ meson setup build --prefix=/usr --bindir=bin --sbindir=bin --libdir=lib/$triplet
 ninja -C build -j$jobs
 DESTDIR=$out ninja -C build install
 
-# GTK's backend for every interface, whatever the desktop: it is the
-# only backend there is, and an interface it does not have stays
-# unanswered either way.  For no desktop in particular (portals.conf, not
-# niri-portals.conf), so that it holds when the portal starts before niri
-# has given the session XDG_CURRENT_DESKTOP.  Without a configuration the
-# portal takes GTK's anyway, as a last resort, with a warning for each
-# interface.  In /usr/share, below what a machine's /etc and a person's
-# ~/.config/xdg-desktop-portal say.
+# GTK's backend for every interface it has, whatever the desktop: an
+# interface it does not have stays unanswered either way.  But Secret,
+# which is the keyring's: oo7's backend (../desktop/oo7.sh), which the
+# portal would not take unnamed, since it offers itself to GNOME alone.
+# For no desktop in particular (portals.conf, not niri-portals.conf), so
+# that it holds when the portal starts before niri has given the session
+# XDG_CURRENT_DESKTOP.  Without a configuration the portal takes GTK's
+# anyway, as a last resort, with a warning for each interface.  In
+# /usr/share, below what a machine's /etc and a person's
+# ~/.config/xdg-desktop-portal say: an interface theirs gives no backend
+# for is still looked up here.
 cat > $out/usr/share/xdg-desktop-portal/portals.conf <<'END'
 # bunix's: docs/flatpak.md, "Portal backend"
 [preferred]
 default=gtk
+org.freedesktop.impl.portal.Secret=oo7-portal
 END

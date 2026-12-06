@@ -233,6 +233,12 @@ password; gnome-keyring's, from another system, are taken over.
 - **Nothing asks for the password later.**  oo7 asks through GNOME
   Shell's or Plasma's prompt, and niri with DMS has neither: a keyring
   that is locked stays locked until the next login.
+- **A sandboxed application's way to it is the portal.**  Flatpak
+  keeps the Secret Service from an application, which asks the desktop
+  portal for one secret of its own instead.  oo7's backend for it
+  (oo7-portal, started by the session bus when the portal asks) keeps
+  that secret in the keyring, as "Secret Portal token for" the
+  application (docs/flatpak.md).
 - **Not on a console.**  A console has no session bus (the base builds
   dbus without the user session, `nix/base/dbus.sh`), and so no
   keyring: its programs keep their secrets in files, which the encrypted
