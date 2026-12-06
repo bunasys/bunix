@@ -59,6 +59,11 @@
     "url": "https://mirrors.kernel.org/gnu/glibc/glibc-2.44.tar.xz",
     "sha256": "37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667"
   },
+  "tzdata": {
+    "version": "2026f",
+    "url": "https://data.iana.org/time-zones/releases/tzdata2026f.tar.gz",
+    "sha256": "01b4a91cec5167ed48c11e8ab78f2048cead78ce94b0cafcad0ae8c5a3044d3d"
+  },
   "gmp": {
     "version": "6.3.0",
     "url": "https://mirrors.kernel.org/gnu/gmp/gmp-6.3.0.tar.xz",

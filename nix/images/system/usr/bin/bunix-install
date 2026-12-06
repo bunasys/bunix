@@ -78,9 +78,9 @@
 #
 # Questions are read from standard input, so a test can answer them (disk,
 # place, the ESP if the disk has several, desktop or console if the files
-# have the desktop, host name, name, user name, shell, password twice,
-# confirmation; tools/install-test.sh):
-#   printf '1\n2\n1\nsara-laptop\nSara\nsara\n2\nsecret\nsecret\nyes\n' | bunix-install files/
+# have the desktop, host name, time zone, name, user name, shell, password
+# twice, confirmation; tools/install-test.sh):
+#   printf '1\n2\n1\nsara-laptop\nAsia/Amman\nSara\nsara\n2\nsecret\nsecret\nyes\n' | bunix-install files/
 set -euo pipefail
 # so that a failed $(ask ...) inside a function stops the script too
 shopt -s inherit_errexit
@@ -823,6 +823,19 @@ valid_host_name='^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$'
 [ "$host_name" != localhost ] || die "\"localhost\" is every computer's name for itself"
 
 echo
+echo "The time zone: a region and a city, as in \"Asia/Amman\" or"
+echo "\"America/New_York\" (timedatectl list-timezones lists them all)."
+time_zone=$(ask "Time zone (Enter for UTC):")
+time_zone=${time_zone:-UTC}
+# A zone is a file of this system's zoneinfo, the same release's as the
+# new system's /usr.  No zone has a "." in its name; "../" would climb
+# out of the directory, and zone.tab is a table, not a zone.
+case $time_zone in
+  *.*) die "no such time zone: $time_zone" ;;
+esac
+[ -f /usr/share/zoneinfo/"$time_zone" ] || die "no such time zone: $time_zone"
+
+echo
 echo "Your account.  It can run administrator commands (run0); root itself"
 echo "cannot log in."
 full_name=$(ask "Your name:")
@@ -1111,6 +1124,9 @@ fi
 # Before the first boot, whose tmpfiles copy the factory name ("bunix")
 # only when /etc/hostname is missing
 echo "$host_name" > "$WORK"/root/etc/hostname
+# As timedatectl set-timezone writes it: a relative link, which the zone's
+# name is read back from
+ln -s ../usr/share/zoneinfo/"$time_zone" "$WORK"/root/etc/localtime
 
 echo "Creating your account..."
 # The system's own accounts first, so that wheel exists to join: made as

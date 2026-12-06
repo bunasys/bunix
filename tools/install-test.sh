@@ -331,6 +331,7 @@ run_installer whole "$(number_of "$whole")
 1
 1
 Whole-Disk
+Asia/Amman
 Sara of the Whole Disk
 sara
 2
@@ -406,6 +407,7 @@ run_installer mac "$(number_of "$mac")
 2
 2
 mac-laptop
+
 Adam of the Mac
 adam
 1
@@ -483,14 +485,15 @@ same_but_for_the_last_megabyte() {
         }'
 }
 # expect_installed <user> <their name> <their shell> <the machine's name>
-#     <the file of its partitions before>: what the person finds, logged
-# in to the machine just started.  The one disk it has is /dev/vda.
+#     <its time zone> <the file of its partitions before>: what the person
+# finds, logged in to the machine just started.  The one disk it has is /dev/vda.
 expect_installed() {
     user=$1
     full_name=$2
     shell=$3
     host_name=$4
-    partitions_before=$5
+    time_zone=$5
+    partitions_before=$6
     answers_within 120 "$user" || fail "$user could not log in to the installed system"
     state=$(as "$user" systemctl is-system-running --wait || true)
     [ "$state" = running ] || fail "not all of the installed system started: $state"
@@ -504,6 +507,12 @@ expect_installed() {
     [ "$(as "$user" findmnt -no SOURCE /)" = "$(as "$user" readlink -f /dev/disk/by-partlabel/bunix-root)" ] \
         || fail "/ is not the partition the installer made"
     [ "$(as "$user" hostname)" = "$host_name" ] || fail "the machine's name is not $host_name"
+    # timedatectl reads the zone's name from /etc/localtime's link; date's
+    # abbreviation shows glibc found the zone's file in /usr
+    running_zone=$(as "$user" timedatectl show -p Timezone --value)
+    [ "$running_zone" = "$time_zone" ] || fail "the time zone is $running_zone, not $time_zone"
+    [ "$(as "$user" date +%Z)" = "$(as "$user" "TZ=$time_zone date +%Z")" ] \
+        || fail "the machine's local time is not $time_zone's"
     account=$(as "$user" "getent passwd $user")
     case $account in
         "$user:"*":$full_name:/home/$user:$shell") ;;
@@ -539,7 +548,7 @@ if [ $starts_from_live_image = yes ]; then
 fi
 # shellcheck disable=SC2086
 start_qemu $machine_on_real_processor $efi_firmware $whole_disk $the_stick_too
-expect_installed sara "Sara of the Whole Disk" /usr/bin/fish whole-disk "$work/whole-partitions"
+expect_installed sara "Sara of the Whole Disk" /usr/bin/fish whole-disk Asia/Amman "$work/whole-partitions"
 # The editor the system has: Neovim, with a parser of its own loaded
 editor_said=$(as sara "nvim --headless -c 'lua vim.treesitter.language.add(\"lua\"); io.stdout:write(\"parsed\")' -c qa" 2>&1)
 [ "$editor_said" = parsed ] || fail "Neovim did not start, or loaded no parser: $editor_said"
@@ -571,7 +580,7 @@ pull_the_plug
 echo "4. the Mac's disk starts, and Adam logs in to bash"
 # shellcheck disable=SC2086
 start_qemu $machine_on_real_processor $efi_firmware $mac_disk
-expect_installed adam "Adam of the Mac" /usr/bin/bash mac-laptop "$work/mac-partitions"
+expect_installed adam "Adam of the Mac" /usr/bin/bash mac-laptop UTC "$work/mac-partitions"
 # (said, not an exit status: an SSH that fails would pass for "no")
 has_the_desktop=$(as adam "test -e /usr/lib/extension-release.d/extension-release.desktop && echo yes || echo no")
 [ "$has_the_desktop" = no ] || fail "the console install has the desktop: $has_the_desktop"
@@ -591,7 +600,7 @@ if [ $like_an_apple_silicon_mac = yes ]; then
     echo "5. the Mac's disk starts through U-Boot too"
     # shellcheck disable=SC2086
     start_qemu $machine_on_played_processor -bios "$machine_directory/u-boot.bin" $mac_disk
-    expect_installed adam "Adam of the Mac" /usr/bin/bash mac-laptop "$work/mac-partitions"
+    expect_installed adam "Adam of the Mac" /usr/bin/bash mac-laptop UTC "$work/mac-partitions"
     pull_the_plug
     # U-Boot keeps EFI's variables in a file on an ESP, and here that is the
     # first ESP of the disk, the other system's: this U-Boot is not told
@@ -671,6 +680,7 @@ END
 9
 2
 windows-pc
+America/New_York
 Wendy of the PC
 wendy
 1
@@ -703,7 +713,7 @@ $windows"
     echo "7. the Windows PC's disk starts bunix, by the firmware's entry for it"
     # shellcheck disable=SC2086
     start_qemu $machine_on_real_processor $efi_firmware $windows_disk
-    expect_installed wendy "Wendy of the PC" /usr/bin/bash windows-pc "$work/windows-partitions"
+    expect_installed wendy "Wendy of the PC" /usr/bin/bash windows-pc America/New_York "$work/windows-partitions"
     # /boot is mounted when it is first looked at (an automount): looked at
     # first, and then its partition asked for
     boot_device=$(as wendy "ls /boot > /dev/null 2>&1; findmnt -n -o SOURCE /boot | tail -1")

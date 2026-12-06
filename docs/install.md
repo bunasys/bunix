@@ -80,6 +80,10 @@ asks:
 - **The computer's name**, written to `/etc/hostname`: one DNS label,
   starting with a letter.  networkd sends it to the DHCP server, so the
   router lists the machine by it.
+- **The time zone**, as IANA names it (`Asia/Amman`; Enter for UTC):
+  `/etc/localtime` links to its file in `/usr/share/zoneinfo`, as
+  `timedatectl set-timezone` would.  A name with no file there stops the
+  installer before the disk changes.
 - **Your name, user name and password.**  The account is created on the
   new root file system: first the system's own accounts, as the first boot
   would make them (`systemd-sysusers --root`, from the live system's

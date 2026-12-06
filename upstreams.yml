@@ -870,6 +870,10 @@ tpm2-tss:
   alpine: tpm2-tss
 triforce:
   untracked: at Aurora Silicon's pin (alarm-aurora, packages/triforce-lv2), which its asahi-audio is tuned with
+tzdata:
+  anitya: 5021
+  debian: tzdata
+  alpine: tzdata
 u-boot:
   follows: aurora-silicon/u-boot@aurora-wip
   version-regex: '([\d.]+)-aurora'
