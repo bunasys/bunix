@@ -1,0 +1,48 @@
+#!/bin/bash
+# Loads bunix's firewall (nftables.service, at start and reload): the rules
+# of firewall.nft, with each rule file of /etc/nftables.d/ and
+# /run/nftables.d/ that nft takes.  A file nft does not take is left out,
+# with a warning in the journal, and the rest is loaded: one admin's typo
+# (a port by name, with no /etc/services to look it up) would otherwise
+# leave the machine with no firewall at all after its next boot, and that
+# boot counted as failed.
+#
+# Each file is checked on its own (nft -c), inside firewall.nft as it is
+# loaded: firewall.nft includes its rule files by relative path, from the
+# directory -I names, so the check and the load differ only in that
+# directory.
+set -euo pipefail
+
+rules=/usr/lib/bunix/firewall.nft
+staged=/run/bunix-firewall
+checked=$staged.check
+
+rm -rf "$staged" "$checked"
+mkdir -p "$staged/input" "$staged/forward"
+trap 'rm -rf "$checked"' EXIT
+
+# stage <chain> <directory>: what of <directory>'s *.nft nft takes, into
+# the staged directory of <chain>, named after where it came from
+stage() {
+    local chain=$1 directory=$2
+    local file name
+    for file in "$directory"/*.nft; do
+        [ -f "$file" ] || continue
+        name=$(echo "${file#/}" | tr / -)
+        rm -rf "$checked"
+        mkdir -p "$checked/input" "$checked/forward"
+        cp "$file" "$checked/$chain/$name"
+        local problem
+        if ! problem=$(nft -c -I "$checked" -f "$rules" 2>&1); then
+            echo "<4>firewall: left out $file, which nft does not take: $problem" >&2
+            continue
+        fi
+        cp "$file" "$staged/$chain/$name"
+    done
+}
+stage input /etc/nftables.d
+stage input /run/nftables.d
+stage forward /etc/nftables.d/forward
+stage forward /run/nftables.d/forward
+
+nft -I "$staged" -f "$rules"

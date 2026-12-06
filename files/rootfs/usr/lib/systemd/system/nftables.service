@@ -10,8 +10,8 @@ Conflicts=shutdown.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/nft -f /usr/lib/bunix/firewall.nft
-ExecReload=/usr/bin/nft -f /usr/lib/bunix/firewall.nft
+ExecStart=/usr/lib/bunix/firewall-load
+ExecReload=/usr/lib/bunix/firewall-load
 ExecStop=/usr/bin/nft destroy table inet bunix
 
 [Install]
