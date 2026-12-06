@@ -9,9 +9,22 @@ rules=/run/nftables.d/sshd.nft
 
 if [ "${1:-}" = open ]; then
   mkdir -p /run/nftables.d
-  # sshd -T prints the effective settings, "Port 22" ("port 22" before OpenSSH 10)
-  /usr/bin/sshd -T | sed -n 's/^[Pp]ort \([0-9]*\)$/tcp dport \1 accept/p' > "$rules"
+  # sshd -G prints the effective settings: every address sshd listens on,
+  # each with its port ("ListenAddress 0.0.0.0:22", "[::]:22"), whether
+  # the port came from Port or from the address itself.  Ports only from
+  # sshd_config, not from -o options on sshd's command line.  Not -T,
+  # which also loads the host keys and stops when there are none in
+  # /etc/ssh: the Nix image keeps them in /var/lib/sshd.
+  /usr/bin/sshd -G |
+    sed -n 's/^[Ll]isten[Aa]ddress .*:\([0-9][0-9]*\)$/\1/p' |
+    sort -un |
+    sed 's/.*/tcp dport & accept/' > "$rules"
 else
   rm -f "$rules"
 fi
-systemctl --no-block try-reload-or-restart nftables.service
+
+# Masked (`systemctl mask nftables`, the way to turn the firewall off:
+# the image enables it in /usr), or not running: nothing to reload, and
+# systemd would refuse the request, which would stop sshd from starting.
+systemctl is-active --quiet nftables.service || exit 0
+systemctl --no-block reload nftables.service

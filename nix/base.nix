@@ -105,6 +105,28 @@ let
     env = { configure_arguments = "--disable-static"; };
   };
 
+  # libnftnl: the kernel's nftables over netlink, for nft
+  libnftnl = mkSystemPackage {
+    name = "libnftnl";
+    source = sources.libnftnl;
+    script = ./autotools.sh;
+    depends = [ glibc libmnl ];
+    buildDepends = [ pkgconf ];
+    env = { configure_arguments = "--disable-static"; };
+  };
+
+  # nft, which loads bunix's firewall (nftables.service).  Without its
+  # interactive shell, JSON and the iptables layer; with its own mini-GMP
+  # instead of GMP.
+  nftables = mkSystemPackage {
+    name = "nftables";
+    source = sources.nftables;
+    script = ./autotools.sh;
+    depends = [ glibc libmnl libnftnl ];
+    buildDepends = [ pkgconf ];
+    env = { configure_arguments = "--disable-static --disable-man-doc --disable-debug --with-mini-gmp --without-cli --without-json --without-xtables"; };
+  };
+
   # libelf and libdw.  What checks and annotates the kernel's object code
   # on x86 (objtool) reads ELF files with libelf.  libdw is for pahole,
   # which makes the kernel's BTF and is not a package yet
@@ -1243,7 +1265,7 @@ let
   };
 in
 {
-  inherit readline zlib bzip2 elfutils zstd openssl libmnl expat libcap libxcrypt linux-pam shadow util-linux-login libffi pcre2 glib duktape attr acl popt json-c device-mapper dm-udev-rules lz4 ca-certificates;
+  inherit readline zlib bzip2 elfutils zstd openssl libmnl libnftnl nftables expat libcap libxcrypt linux-pam shadow util-linux-login libffi pcre2 glib duktape attr acl popt json-c device-mapper dm-udev-rules lz4 ca-certificates;
   inherit util-linux cryptsetup erofs-utils curl kmod tpm2-tss systemd e2fsprogs dosfstools efivar efibootmgr procps-ng iproute2 iputils openssh dbus polkit iwd wireless-regdb rust rust-std-aarch64-none;
   inherit strace file libarchive git nodejs gmp mpfr gdb nix firecracker pixman libslirp dtc qemu neovim;
   inherit pkgconf flex bc perl ninja autoconf automake libtool gperf mtools python-markupsafe python-jinja2 python-pyelftools python-pefile python-packaging python-zlib python-bz2 python-ctypes meson gettext cmake llvm bindgen botan sqv fish bunix-command boot-picture c-utf8-locale tzdata ldd osslsigncode;
