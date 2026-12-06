@@ -7,8 +7,9 @@
 # opened by sshd-firewall while sshd runs; this check reaches the machine
 # over SSH, so a firewall that kept it closed fails before it starts.  An
 # admin's port in /etc/nftables.d/ opens on a reload, as the rules' own
-# comment says; a port sshd moves to opens on sshd's reload; and with the
-# firewall masked, sshd still starts.
+# comment says, and one nft does not take is left out without taking the
+# rest with it; a port sshd moves to opens on sshd's reload; and with
+# the firewall masked, sshd still starts.
 #
 # NOT checked: a packet from outside being dropped.  QEMU's user network
 # lets in only the ports it forwards, so nothing else can be sent.
@@ -50,7 +51,9 @@ wait_for_rule() {
 ssh_rule="tcp dport 22 accept"
 admin_rule_file=/etc/nftables.d/firewall-check.nft
 admin_rule="tcp dport 8080 accept"
-trap 'rm -f "$admin_rule_file"' EXIT
+named_port_file=/etc/nftables.d/firewall-check-named.nft
+broken_file=/etc/nftables.d/firewall-check-broken.nft
+trap 'rm -f "$admin_rule_file" "$named_port_file" "$broken_file"' EXIT
 
 echo "the firewall is up, and drops what no rule takes"
 systemctl is-active --quiet nftables.service || fail "nftables.service is not active: $(systemctl status nftables.service --no-pager 2>&1 | tail -5)"
@@ -69,6 +72,26 @@ systemctl reload nftables.service
 if has_input_rule "$admin_rule"; then
     fail "the admin's port stayed open after its file was removed"
 fi
+
+# A port by name (no /etc/services to look it up in) and a line that is
+# no rule at all, beside a good file: on a reload and on a start, as at
+# boot, the good one loads and the firewall stays up
+echo "rule files nft does not take are left out, and the rest loads"
+echo "$admin_rule" > "$admin_rule_file"
+echo "tcp dport http accept" > "$named_port_file"
+echo "this is not a rule" > "$broken_file"
+since=$(date '+%Y-%m-%d %H:%M:%S')
+for action in reload restart; do
+    systemctl "$action" nftables.service || fail "the firewall's $action failed with a bad rule file: $(journalctl -u nftables.service --since "$since" --no-pager | tail -5)"
+    has_input_rule "$admin_rule" || fail "the good file was not loaded beside the bad ones ($action): $(input_rules)"
+    has_input_rule "policy drop;" || fail "the firewall is not up after a $action with bad rule files"
+done
+warnings=$(journalctl -u nftables.service --since "$since" --no-pager)
+for file in "$named_port_file" "$broken_file"; do
+    grep -qF "left out $file" <<< "$warnings" || fail "the journal does not say $file was left out: $warnings"
+done
+rm "$admin_rule_file" "$named_port_file" "$broken_file"
+systemctl reload nftables.service
 
 echo "sshd's port closes when sshd stops, and opens when it starts"
 systemctl stop sshd.service

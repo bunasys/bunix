@@ -159,7 +159,8 @@ stagedBuild {
       "usr/lib/pam.d/sshd" "usr/lib/bunix/ssh-account-locked"
       # the firewall: its rules, the unit that loads them, and what opens
       # sshd's ports in it while sshd runs (its sshd.service, in system/)
-      "usr/lib/bunix/firewall.nft" "usr/lib/systemd/system/nftables.service"
+      "usr/lib/bunix/firewall.nft" "usr/lib/bunix/firewall-load"
+      "usr/lib/systemd/system/nftables.service"
       "usr/lib/bunix/sshd-firewall"
       # shadow's.  (x86 has rules for useradd and its kin as well, which
       # those tools never open.)
