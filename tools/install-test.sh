@@ -401,7 +401,7 @@ bunix_esp_id=$(as root "lsblk -ndo PARTUUID ${mac}5")
 
 # Its places: the root partition (1), the Linux system (2), the free
 # space after it (3).  Not the whole disk.  Then which of the two ESPs:
-# the second.  Then the console (2).
+# the second.  Then the console (2), and Enter for the time zone: UTC.
 run_installer mac "$(number_of "$mac")
 2
 2
@@ -507,8 +507,13 @@ expect_installed() {
     [ "$(as "$user" findmnt -no SOURCE /)" = "$(as "$user" readlink -f /dev/disk/by-partlabel/bunix-root)" ] \
         || fail "/ is not the partition the installer made"
     [ "$(as "$user" hostname)" = "$host_name" ] || fail "the machine's name is not $host_name"
-    # timedatectl reads the zone's name from /etc/localtime's link; date's
-    # abbreviation shows glibc found the zone's file in /usr
+    # The link the installer made: with none, systemd and glibc would both
+    # say UTC, and the UTC install would pass whatever was written
+    zone_link=$(as "$user" readlink /etc/localtime)
+    [ "$zone_link" = "../usr/share/zoneinfo/$time_zone" ] || fail "/etc/localtime links to $zone_link"
+    as "$user" test -f /etc/localtime || fail "/etc/localtime links to no file"
+    # timedatectl reads the zone's name from the link; date's abbreviation
+    # shows glibc found the zone's file in /usr
     running_zone=$(as "$user" timedatectl show -p Timezone --value)
     [ "$running_zone" = "$time_zone" ] || fail "the time zone is $running_zone, not $time_zone"
     [ "$(as "$user" date +%Z)" = "$(as "$user" "TZ=$time_zone date +%Z")" ] \

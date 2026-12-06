@@ -823,17 +823,18 @@ valid_host_name='^[a-z]([a-z0-9-]{0,61}[a-z0-9])?$'
 [ "$host_name" != localhost ] || die "\"localhost\" is every computer's name for itself"
 
 echo
-echo "The time zone: a region and a city, as in \"Asia/Amman\" or"
-echo "\"America/New_York\" (timedatectl list-timezones lists them all)."
+echo "The time zone: a region and a city, capitals as shown, like \"Asia/Amman\""
+echo "or \"America/New_York\" (timedatectl list-timezones lists them all)."
 time_zone=$(ask "Time zone (Enter for UTC):")
 time_zone=${time_zone:-UTC}
-# A zone is a file of this system's zoneinfo, the same release's as the
-# new system's /usr.  No zone has a "." in its name; "../" would climb
-# out of the directory, and zone.tab is a table, not a zone.
-case $time_zone in
-  *.*) die "no such time zone: $time_zone" ;;
-esac
-[ -f /usr/share/zoneinfo/"$time_zone" ] || die "no such time zone: $time_zone"
+# Only a name tzdata.zi lists, zones (Z) and their other names (L): the
+# list timedatectl offers.  A path that only reaches a file (Asia//Amman)
+# would work for glibc, but systemd would take it for no zone at all.
+# This system's tzdata, taken to be the installed one's: the installer
+# and the files it installs come from the same release.
+zone_names=$(awk '$1 == "Z" { print $2 } $1 == "L" { print $3 }' /usr/share/zoneinfo/tzdata.zi)
+grep -qxF -- "$time_zone" <<< "$zone_names" ||
+  die "no such time zone: $time_zone (a region and a city, as timedatectl list-timezones spells them)"
 
 echo
 echo "Your account.  It can run administrator commands (run0); root itself"
