@@ -847,8 +847,10 @@ let
   # org.freedesktop.secrets (the Secret Service): a browser's saved
   # passwords' key and a program's tokens are kept there, encrypted.  Its
   # PAM module (in greetd's PAM file) hands it the password a person logs
-  # in with, which unlocks it.  Only in this extension: a console has no
-  # session bus (docs/desktop.md, "The keyring").
+  # in with, which unlocks it.  With the desktop portal's backend for
+  # Secret, through which a sandboxed application keeps its own key
+  # there.  Only in this extension: a console has no session bus
+  # (docs/desktop.md, "The keyring").
   oo7 = mkSystemPackage {
     name = "oo7";
     source = sources.oo7;
