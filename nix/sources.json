@@ -75,9 +75,9 @@
     "sha256": "9aa0cc780dec156b8282844833b342ab7cb08c25d2cd9a1869cdd0df31deff48"
   },
   "linux": {
-    "version": "7.3.0-aurora-9125b31",
-    "url": "https://codeload.github.com/aurora-silicon/linux/tar.gz/9125b31475836ce0a6634df45b539c6d604f36a5",
-    "sha256": "9a3969b52c6f41017b36e8bc805b63b0215fddf31b91fc5d45dd7854ab3c4f7b"
+    "version": "7.3.0-aurora-ca5ea53",
+    "url": "https://codeload.github.com/aurora-silicon/linux/tar.gz/ca5ea532b8c9c796e001bb68c7ddf44713127fa8",
+    "sha256": "27fcadfcda1048b5433765b2ffd0dfd4b83e1033110d01ac96636d7ded5f2da2"
   },
   "m4": {
     "version": "1.4.21",
@@ -735,9 +735,9 @@
     "sha256": "2c96c5ddfe952b46baf8894112c4e675e7aa34542380d6223021a8d4b378e3a0"
   },
   "mesa-aurora": {
-    "version": "26.3.0-aurora-d4ad4a4",
-    "url": "https://codeload.github.com/aurora-silicon/mesa/tar.gz/d4ad4a4dce6d1d23ecd897d6d73fadf9ab618614",
-    "sha256": "6f8d930b3d846af6416dab55c82a9ccf8ec0d4cbbbe739016262268d7dc9ec4b"
+    "version": "26.3.0-aurora-c122601",
+    "url": "https://codeload.github.com/aurora-silicon/mesa/tar.gz/c12260194eb5bd778df71f0e22ab7ff6caac15f3",
+    "sha256": "fdf30859132aba2d446f7cb3d061cf1513bc044f087ed01f7195d930e3011215"
   },
   "vulkan-headers": {
     "version": "1.4.368",
