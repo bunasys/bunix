@@ -7,8 +7,8 @@
 # opened by sshd-firewall while sshd runs; this check reaches the machine
 # over SSH, so a firewall that kept it closed fails before it starts.  An
 # admin's port in /etc/nftables.d/ opens on a reload, as the rules' own
-# comment says, and one nft does not take is left out without taking the
-# rest with it; a port sshd moves to opens on sshd's reload; and with
+# comment says.  A rule file nft does not take is left out, and the rest
+# still loads.  A port sshd moves to opens on sshd's reload.  And with
 # the firewall masked, sshd still starts.
 #
 # NOT checked: a packet from outside being dropped.  QEMU's user network
@@ -78,8 +78,10 @@ fi
 # boot, the good one loads and the firewall stays up
 echo "rule files nft does not take are left out, and the rest loads"
 echo "$admin_rule" > "$admin_rule_file"
-echo "tcp dport http accept" > "$named_port_file"
-echo "this is not a rule" > "$broken_file"
+named_port_rule="tcp dport http accept"
+not_a_rule="this is not a rule"
+echo "$named_port_rule" > "$named_port_file"
+echo "$not_a_rule" > "$broken_file"
 since=$(date '+%Y-%m-%d %H:%M:%S')
 for action in reload restart; do
     systemctl "$action" nftables.service || fail "the firewall's $action failed with a bad rule file: $(journalctl -u nftables.service --since "$since" --no-pager | tail -5)"
@@ -90,8 +92,16 @@ warnings=$(journalctl -u nftables.service --since "$since" --no-pager)
 for file in "$named_port_file" "$broken_file"; do
     grep -qF "left out $file" <<< "$warnings" || fail "the journal does not say $file was left out: $warnings"
 done
+# gone before the next steps, which look at the rules sshd's files make
 rm "$admin_rule_file" "$named_port_file" "$broken_file"
 systemctl reload nftables.service
+
+# The rules loaded by hand, as an admin who knew them as an nft script
+# would: what was staged last, sshd's port with it, and not a firewall
+# that keeps new SSH connections out
+echo "nft -f on the rules alone keeps sshd's port open"
+nft -f /usr/lib/bunix/firewall.nft
+has_input_rule "$ssh_rule" || fail "sshd's port closed when the rules were loaded by hand: $(input_rules)"
 
 echo "sshd's port closes when sshd stops, and opens when it starts"
 systemctl stop sshd.service

@@ -48,6 +48,13 @@ modprobe tun
 
 install -D -m 0644 host/fc-runner-forward.nft /etc/nftables.d/forward/fc-runner.nft
 systemctl reload nftables
+# A rule file nft does not take is left out, and the reload still
+# succeeds (firewall-load): without this rule the VMs have no network
+forward_rules=$(nft list chain inet bunix forward)
+if ! grep -q 'fc-tap' <<< "$forward_rules"; then
+  echo "install.sh: the firewall left out fc-runner.nft; see journalctl -u nftables" >&2
+  exit 1
+fi
 install -m 0644 host/fc-runner-network.service host/fc-runner@.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now fc-runner-network.service

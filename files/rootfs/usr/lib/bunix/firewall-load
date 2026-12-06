@@ -7,37 +7,41 @@
 # leave the machine with no firewall at all after its next boot, and that
 # boot counted as failed.
 #
-# Each file is checked on its own (nft -c), inside firewall.nft as it is
-# loaded: firewall.nft includes its rule files by relative path, from the
-# directory -I names, so the check and the load differ only in that
-# directory.
+# firewall.nft includes the rule files from /run/bunix-firewall/, where
+# they are staged one at a time: each is kept only if firewall.nft, with
+# it and the ones kept before it, passes nft's check (nft -c).  What is
+# loaded is then what passed the last check.
 set -euo pipefail
 
 rules=/usr/lib/bunix/firewall.nft
 staged=/run/bunix-firewall
-checked=$staged.check
 
-rm -rf "$staged" "$checked"
+# One run at a time: a reload systemd runs and one run by hand would
+# stage into the same directory
+exec 9> /run/bunix-firewall.lock
+flock 9
+
+rm -rf "$staged"
+# the two directories firewall.nft includes from, one for each chain
 mkdir -p "$staged/input" "$staged/forward"
-trap 'rm -rf "$checked"' EXIT
 
-# stage <chain> <directory>: what of <directory>'s *.nft nft takes, into
-# the staged directory of <chain>, named after where it came from
+# stage <chain> <directory>: each of <directory>'s *.nft that nft takes,
+# for <chain>.  Named after where it came from (etc-nftables.d-x.nft): an
+# /etc and a /run file may share a name.  (forward/ is in the input
+# directories, but is no .nft.)
 stage() {
     local chain=$1 directory=$2
-    local file name
+    local file name problem
     for file in "$directory"/*.nft; do
         [ -f "$file" ] || continue
-        name=$(echo "${file#/}" | tr / -)
-        rm -rf "$checked"
-        mkdir -p "$checked/input" "$checked/forward"
-        cp "$file" "$checked/$chain/$name"
-        local problem
-        if ! problem=$(nft -c -I "$checked" -f "$rules" 2>&1); then
-            echo "<4>firewall: left out $file, which nft does not take: $problem" >&2
-            continue
-        fi
+        name=${file#/}
+        name=${name//\//-}
         cp "$file" "$staged/$chain/$name"
+        if ! problem=$(nft -c -f "$rules" 2>&1); then
+            rm "$staged/$chain/$name"
+            # <4>: a warning, for the journal
+            echo "<4>firewall: left out $file, which nft does not take: $problem" >&2
+        fi
     done
 }
 stage input /etc/nftables.d
@@ -45,4 +49,4 @@ stage input /run/nftables.d
 stage forward /etc/nftables.d/forward
 stage forward /run/nftables.d/forward
 
-nft -I "$staged" -f "$rules"
+nft -f "$rules"

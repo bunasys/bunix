@@ -1,7 +1,8 @@
-# bunix's firewall (nftables.service, by firewall-load): nothing reaches this machine unless it
-# answers a connection the machine made, or is one of the few things a
-# client needs (ICMP, DHCP, IPv6 autoconfiguration, mDNS).  Outgoing
-# traffic is not filtered.  Nothing is routed through it, unless a service
+#!/usr/bin/nft -f
+# bunix's firewall (nftables.service, through firewall-load): nothing
+# reaches this machine unless it answers a connection the machine made,
+# or is one of the few things a client needs (ICMP, DHCP, IPv6
+# autoconfiguration, mDNS).  Outgoing traffic is not filtered.  Nothing is routed through it, unless a service
 # adds rules for the forward chain (virtual machines' networks).
 #
 # Opening a port: a file in /etc/nftables.d/ ending in .nft, with rules for
@@ -16,10 +17,11 @@
 #
 # Ports by number: the system has no /etc/services, so "http" is not a
 # port nft knows.  A file nft does not take is left out, and the rest
-# loaded; journalctl -u nftables says which (firewall-load).
+# loaded; journalctl -u nftables says which.
 #
-# Not loaded by `nft -f` alone: the rule files are included by relative
-# path, from the directory firewall-load stages the ones nft takes in.
+# The rule files are not included from those directories but from
+# /run/bunix-firewall/, where firewall-load stages the ones nft takes.
+# `nft -f` on this file alone loads what was staged last.
 
 destroy table inet bunix
 
@@ -46,12 +48,14 @@ table inet bunix {
 		ip daddr 224.0.0.251 udp dport 5353 accept
 		ip6 daddr ff02::fb udp dport 5353 accept
 
-		include "input/*.nft"
+		# staged from /etc/nftables.d/ and /run/nftables.d/
+		include "/run/bunix-firewall/input/*.nft"
 	}
 
 	chain forward {
 		type filter hook forward priority filter; policy drop;
 
-		include "forward/*.nft"
+		# staged from their forward/
+		include "/run/bunix-firewall/forward/*.nft"
 	}
 }

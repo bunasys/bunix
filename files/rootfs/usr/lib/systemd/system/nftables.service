@@ -10,6 +10,8 @@ Conflicts=shutdown.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+# firewall.nft with the admins' and services' rule files that nft takes;
+# one it does not take is left out, named in the journal
 ExecStart=/usr/lib/bunix/firewall-load
 ExecReload=/usr/lib/bunix/firewall-load
 ExecStop=/usr/bin/nft destroy table inet bunix
