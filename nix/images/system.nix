@@ -100,6 +100,8 @@ stagedBuild {
     base.c-utf8-locale
     # the time zones, one of which the installer sets
     base.tzdata
+    # nft, which loads the firewall
+    base.nftables
     # what a person asks which libraries a program needs, and finds
     # missing
     base.ldd
@@ -155,6 +157,10 @@ stagedBuild {
       # openssh's, and what its rules run to check the account: without
       # that script no key logs in
       "usr/lib/pam.d/sshd" "usr/lib/bunix/ssh-account-locked"
+      # the firewall: its rules, the unit that loads them, and what opens
+      # sshd's ports in it while sshd runs (its sshd.service, in system/)
+      "usr/lib/bunix/firewall.nft" "usr/lib/systemd/system/nftables.service"
+      "usr/lib/bunix/sshd-firewall"
       # shadow's.  (x86 has rules for useradd and its kin as well, which
       # those tools never open.)
       "usr/lib/pam.d/passwd" "usr/lib/pam.d/chpasswd"

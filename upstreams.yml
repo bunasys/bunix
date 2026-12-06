@@ -469,6 +469,11 @@ libmnl:
   cpe: 'a:netfilter:libmnl'
   debian: libmnl
   alpine: libmnl
+libnftnl:
+  anitya: 1681
+  cpe: 'a:netfilter:libnftnl'
+  debian: libnftnl
+  alpine: libnftnl
 libpng:
   anitya: 1705
   cpe: 'a:libpng:libpng'
@@ -634,6 +639,10 @@ neovim-unibilium:
   pinned-by: neovim
 neovim-utf8proc:
   pinned-by: neovim
+nftables:
+  anitya: 2082
+  debian: nftables
+  alpine: nftables
 ninja:
   anitya: 132832
   debian: ninja-build

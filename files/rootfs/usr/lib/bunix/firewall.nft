@@ -14,6 +14,10 @@
 # services: sshd puts its ports there while it runs (sshd-firewall).
 # Rules for the forward chain go in /etc/nftables.d/forward/ and
 # /run/nftables.d/forward/ the same way.
+#
+# Ports by number: the system has no /etc/services, so "http" is not a
+# port nft knows, and a file that names one stops the whole firewall
+# from loading at the next boot.
 
 destroy table inet bunix
 

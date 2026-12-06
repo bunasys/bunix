@@ -1,12 +1,12 @@
-# After files/rootfs's, without what is not here yet: the firewall; and
-# without its look at the configuration before the start (sshd -t), which
-# would need the options below a second time, for what sshd says itself
-# when it starts.  And with two things of its own: the host keys in /var,
-# and a key for this boot (both below).
+# After files/rootfs's, without its look at the configuration before the
+# start (sshd -t), which would need the options below a second time, for
+# what sshd says itself when it starts.  And with things of its own: the
+# host keys in /var, a key for this boot, and the firewall's ports opened
+# again after a reload (all below).
 [Unit]
 Description=OpenSSH server
 Documentation=man:sshd(8) file:/etc/ssh/sshd_config
-After=network.target
+After=network.target nftables.service
 
 [Service]
 Type=notify
@@ -29,7 +29,14 @@ ExecStart=/usr/bin/sshd -D -o UsePAM=yes \
     -o HostKey=/var/lib/sshd/etc/ssh/ssh_host_rsa_key \
     -o HostKey=/var/lib/sshd/etc/ssh/ssh_host_ecdsa_key \
     -o "AuthorizedKeysFile=.ssh/authorized_keys %d/bunix.authorized_keys"
+# sshd's ports, open in the firewall while it runs, and again after a
+# reload, which may have moved them.  "-" on closing: at shutdown the
+# firewall is stopping too, and systemd refuses to reload it, which is no
+# failure of sshd's.
+ExecStartPost=/usr/lib/bunix/sshd-firewall open
+ExecStopPost=-/usr/lib/bunix/sshd-firewall close
 ExecReload=/usr/bin/kill -HUP $MAINPID
+ExecReload=/usr/lib/bunix/sshd-firewall open
 KillMode=process
 Restart=on-failure
 

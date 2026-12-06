@@ -937,8 +937,12 @@ user's shell, and root's, is bash.  The two programs are set-user-id, and
 the only ones.  A Nix build may not make a file so; the image says they
 are, where it describes each file: /usr's file system is made of an
 archive, which names a mode for every file, and not of the tree.
-It has no locales but C.UTF-8, no firewall, and on arm64 no kernel
-modules (a Mac's drivers are in the kernel image).  A Wi-Fi network is joined once by hand, with `iwctl`, and
+Its firewall (`files/rootfs/usr/lib/bunix/firewall.nft`, loaded by
+nftables.service) lets in only what answers the machine's own
+connections, a client's few needs (ICMP, DHCP, mDNS), and sshd's port
+while sshd runs (`tools/vm-checks/firewall.sh`).  It has no locales but
+C.UTF-8, and on arm64 no kernel modules (a Mac's drivers are in the
+kernel image).  A Wi-Fi network is joined once by hand, with `iwctl`, and
 again by itself where there is a disk to remember it on.  In memory the
 machine's id is new at every boot, unless the command line gives it one;
 on a disk it is made at the first boot and kept.  A machine told of a partition that is not there comes up
