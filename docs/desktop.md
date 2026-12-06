@@ -53,7 +53,8 @@ What changed from 0.4.0:
 - **No GTK 4**, libadwaita, gtk4-layer-shell or graphene (gdk-pixbuf
   is there for a Touch Bar's tiny-dfr), and
   Alacritty for a terminal where 0.4.0 had Ghostty, which is a GTK
-  program.  Nothing of the rest needs GTK.
+  program.  GTK 3 is there for the desktop portal's backend alone
+  (docs/flatpak.md); nothing of the rest needs GTK.
 - **No browser.**  Hudhud was in the extension, and is not any more
   (2026-12-03): a person brings the browser they want.  It is built in
   its own repository since, bunasys/hudhud.

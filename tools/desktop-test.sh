@@ -31,7 +31,8 @@
 #      do; Flathub is Flatpak's remote for the system installation, the
 #      system bus starts Flatpak's system helper, bubblewrap makes a
 #      sandbox for the person, and the desktop portal answers on their
-#      session bus
+#      session bus, with GTK's backend: a link opened through it reaches
+#      the browser their mimeapps.list names (the test's own)
 #   6. another console: Ctrl+Alt+F2, pressed on the keyboard while the
 #      person's desktop has tty1, shows a login prompt on tty2, and the
 #      person logs in there; Ctrl+Alt+F1 brings their desktop back
@@ -639,12 +640,48 @@ in_guest "busctl call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop
 in_guest "$as_sara bwrap --ro-bind / / --dev /dev --proc /proc --unshare-all --die-with-parent sh -c 'echo in a sandbox'" \
     > "$work/bwrap.log" 2>&1 || fail "bubblewrap could not make a sandbox for sara; see $work/bwrap.log"
 grep -q '^in a sandbox$' "$work/bwrap.log" || fail "bubblewrap's sandbox ran nothing; see $work/bwrap.log"
-# The desktop portal answers on sara's session bus, which starts it.
-# NetworkMonitor: one it has without a backend, which bunix has none of
-# yet (docs/flatpak.md, #53); OpenURI waits for one.
-in_guest "$as_sara busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.NetworkMonitor version" \
-    > "$work/portal.log" 2>&1 || fail "the desktop portal does not answer on sara's session bus; see $work/portal.log"
-grep -q '^u [0-9]' "$work/portal.log" || fail "the desktop portal has no NetworkMonitor; see $work/portal.log"
+# The desktop portal answers on sara's session bus, which starts it:
+# NetworkMonitor, which needs no backend, and OpenURI, which the portal
+# has only with a backend's app chooser (GTK's, docs/flatpak.md).
+portal_has() {
+    in_guest "$as_sara busctl --user get-property org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.$1 version" \
+        > "$work/portal.log" 2>&1 || fail "the desktop portal does not answer on sara's session bus; see $work/portal.log"
+    grep -q '^u [0-9]' "$work/portal.log" || fail "the desktop portal has no $1; see $work/portal.log"
+}
+portal_has NetworkMonitor
+portal_has OpenURI
+# A link opened through OpenURI goes to sara's browser: the application
+# their mimeapps.list names for https, found by GIO in the portal as
+# xdg-open's test above has xdg-mime find it.  The browser is the test's:
+# it writes down the link it was given (the machine has no network, and
+# no browser).  The portal is running already, and sees the new files as
+# a newly installed browser's: so the link is sent again until it gets
+# there.
+in_guest "$as_sara sh -s" > "$work/open-uri.log" 2>&1 <<'EOF' || fail "could not give sara the test's browser; see $work/open-uri.log"
+set -e
+mkdir -p ~/.config ~/.local/share/applications ~/.local/bin
+printf '#!/bin/sh\necho "$1" > %s/.local/share/bunix-test-opened\n' ~ > ~/.local/bin/bunix-test-browser
+chmod 755 ~/.local/bin/bunix-test-browser
+printf '[Desktop Entry]\nType=Application\nName=bunix test browser\nExec=%s/.local/bin/bunix-test-browser %%u\nMimeType=x-scheme-handler/https;\n' ~ \
+    > ~/.local/share/applications/bunix-test-browser.desktop
+printf '[Default Applications]\nx-scheme-handler/https=bunix-test-browser.desktop\n' > ~/.config/mimeapps.list
+EOF
+link=https://example.org/bunix-test
+link_opened() {
+    in_guest "$as_sara busctl --user call org.freedesktop.portal.Desktop /org/freedesktop/portal/desktop org.freedesktop.portal.OpenURI OpenURI 'ssa{sv}' '' $link 0" \
+        >> "$work/open-uri.log" 2>&1 || return 1
+    sleep 2
+    opened=$(in_guest "cat ~sara/.local/share/bunix-test-opened 2> /dev/null" || true)
+    [ "$opened" = "$link" ]
+}
+deadline=$(($(date +%s) + 30))
+until link_opened; do
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+        in_guest "journalctl -b --no-pager _UID=\$(id -u sara) | grep -i portal" >> "$work/open-uri.log" 2>&1 || true
+        fail "a link opened through the portal did not reach sara's browser; see $work/open-uri.log"
+    fi
+done
+echo "  the portal opens a link in sara's browser, through GTK's backend"
 # Signatures: OSTree checks Flathub's through GPGME, which runs Sequoia's
 # gpg in /usr/lib/sequoia-gpg; /usr/bin/gpg stays the system's, which
 # checks updates with sqv, and there is no GnuPG (docs/flatpak.md).
@@ -671,7 +708,7 @@ grep -q '^gpg (GnuPG-compatible' "$work/openpgp.log" \
     || fail "/usr/lib/sequoia-gpg/gpg is not Sequoia's gpg; see $work/openpgp.log"
 grep -q '^uid:.*Flathub Repo Signing Key' "$work/openpgp.log" \
     || fail "Sequoia's gpg did not list Flathub's key; see $work/openpgp.log"
-echo "  Flathub is Flatpak's remote, its system helper starts, bubblewrap makes a sandbox, the portal answers, and Sequoia's gpg reads Flathub's key"
+echo "  Flathub is Flatpak's remote, its system helper starts, bubblewrap makes a sandbox, and Sequoia's gpg reads Flathub's key"
 
 echo "6. another console"
 # Pressed on the machine's keyboard, as type_on_keyboard types

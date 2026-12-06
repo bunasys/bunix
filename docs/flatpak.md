@@ -1,9 +1,9 @@
 # Flatpak
 
 The desktop extension has Flatpak, with Flathub as its remote, and
-xdg-desktop-portal, through which a sandboxed application opens a link
-or a file outside its sandbox.  Applications come from Flathub; bunix
-builds none of them.
+xdg-desktop-portal with GTK's backend, through which a sandboxed
+application opens a link or a file outside its sandbox.  Applications
+come from Flathub; bunix builds none of them.
 
 ```
 flatpak install flathub org.mozilla.firefox
@@ -38,9 +38,17 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
 - **AppStream**, with libxmlb and libfyaml: applications' descriptions,
   for `flatpak search`.  **json-glib**, **libseccomp**, and
   **pyparsing** for Flatpak's build.
-- **xdg-desktop-portal** 1.22, without a backend; and **GStreamer**'s
-  core and base libraries without plugins, since the portal's build asks
-  for pbutils.
+- **xdg-desktop-portal** 1.22; and **GStreamer**'s core and base
+  libraries without plugins, since the portal's build asks for pbutils.
+- **xdg-desktop-portal-gtk** 1.15, the portal's backend, on **GTK 3**
+  (Wayland only, printing to a file only), with **libepoxy** and
+  **ATK** (at-spi2-core's, ATK alone).  The rest of what GTK 3 needs
+  (cairo, pango, HarfBuzz, FriBidi, gdk-pixbuf, xkbcommon, Wayland) the
+  extension had already.  Built without three of the backend's parts,
+  each of which reads GNOME's GSettings schemas
+  (gsettings-desktop-schemas), which bunix does not have:
+  Wallpaper (which needs gnome-desktop as well), Settings and Lockdown
+  (`flatpak/xdg-desktop-portal-gtk.sh`).
 
 ## Decisions
 
@@ -49,7 +57,10 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
 | Where it ships | the desktop extension | A sandboxed application needs a desktop; a console has no use for one. |
 | Flathub | `/usr/share/flatpak/remotes.d/flathub.flatpakrepo` | Flatpak adds a remote it finds there to the system installation the first time it opens it, once: one a person removes stays removed.  An extension cannot bring `/etc/flatpak/remotes.d`, which is the machine's own. |
 | A person's own installation | not given Flathub | Flatpak applies remotes.d to the system installation only.  `flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo` adds it there. |
-| Portal backend | none, for now (#53) | niri has none of its own; GTK's would bring GTK 3, GNOME's GTK 4, libadwaita and Nautilus.  Without one, the portal hands files over (the document portal), keeps permissions, and answers what needs no backend: NetworkMonitor, MemoryMonitor, PowerProfileMonitor, ProxyResolver, Trash, Realtime, GameMode.  It has no OpenURI, which 1.22 offers only with a backend's app chooser: **a link or file an application opens does not reach the person's browser or other applications.**  Nor Settings (dark mode), notifications, screenshots or screen sharing.  An application that asks for a file chooser falls back to its own dialog. |
+| Portal backend | GTK's, xdg-desktop-portal-gtk (#53) | niri has none of its own.  GTK's brings three libraries the extension did not have: GTK 3, libepoxy and ATK.  GNOME's would bring GTK 4, libadwaita and Nautilus (its file chooser); KDE's, KDE Frameworks.  Without a backend the portal has no OpenURI, which 1.22 offers only with a backend's app chooser: a link or file an application opened did not reach the person's browser or other applications.  With GTK's: OpenURI (its app chooser, which a link to a web site skips for the default browser), FileChooser, Notification (handed to DMS's notifications), Print (to a file), Inhibit, Access, Account, Email and DynamicLauncher.  What needs no backend stays as it was: the document portal, NetworkMonitor, MemoryMonitor, PowerProfileMonitor, ProxyResolver, Trash, Realtime, GameMode. |
+| Which backend for which interface | `default=gtk`, in `/usr/share/xdg-desktop-portal/portals.conf` | GTK's is the only backend: an interface it does not have stays unanswered either way, and a list of interfaces would have to follow its own.  `portals.conf` and not `niri-portals.conf`, so that it holds when the portal starts before niri has given the session `XDG_CURRENT_DESKTOP`.  niri's own `niri-portals.conf` is not installed: it names GNOME's backend first and gnome-keyring, which bunix has neither of.  Without a configuration the portal would take GTK's anyway, as a last resort, with a warning for each interface.  A machine's `/etc/xdg-desktop-portal` and a person's `~/.config/xdg-desktop-portal` come before it. |
+| Settings (dark mode, accent colour, fonts) | not answered | GTK's backend reads them from GNOME's GSettings (org.gnome.desktop.interface), and bunix has neither those schemas nor dconf, which keeps what is set in them: it would answer GNOME's defaults, whatever DMS shows.  Built without it (`-Dsettings=disabled`). |
+| Screenshot, ScreenCast, Wallpaper, GlobalShortcuts, Secret | not answered | GTK's backend has none of the first four but Wallpaper, built without; niri's screencasting needs GNOME's backend.  Secret: oo7's portal is not built (`desktop/oo7.sh`). |
 | Notification sounds | not checked | Checking one takes GStreamer's WAV plugin, which is in gst-plugins-good; the portal is built with `-Dsandboxed-sound-validation=disabled`.  Pictures are checked, in a bubblewrap sandbox. |
 | Signatures | Sequoia's gpg, in `/usr/lib/sequoia-gpg`; no GnuPG | OSTree speaks only GPGME, and GPGME runs a gpg; sqv, which the system checks its updates with, is not one.  Sequoia's gpg is gpg's command line on the same OpenPGP library as sqv.  GPGME and its libgpg-error and libassuan stay: they are GnuPG's project's, but none of GnuPG's programs.  Out of `/usr/bin`, so the system's `gpg` stays the one updates are checked with, whether the extension is merged or not. |
 
@@ -63,8 +74,9 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
   (`systemd-sysext.service.d/bunix.conf`).  Its user, `flatpak`, is
   made before it starts, as greetd's is, since the boot's sysusers may
   run before the merge.
-- **The portal** and Flatpak's session helper are user services, started
-  by a person's session bus.
+- **The portal**, its backend and Flatpak's session helper are user
+  services, started by a person's session bus: the backend when the
+  portal first asks for it.
 - **Applications' menu entries**: Flatpak's environment generators add
   its exports to `XDG_DATA_DIRS` in a person's systemd session, where
   DMS's launcher looks.  Its `/etc/profile.d` script, which does the
@@ -76,7 +88,9 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
   from Flathub there.  On a machine: install an application (the first
   pull is the first time OSTree checks a signature with Sequoia's gpg
   through GPGME), run it, and check that its menu entry shows in DMS's
-  launcher after a new login.  (Opening a link from it waits for a
-  portal backend, #53.)
+  launcher after a new login; open a link from it, which should show in
+  the person's browser (the test opens one through the portal from
+  outside a sandbox, to a browser of its own), and a file with its file
+  chooser.
 - Whether DMS's launcher sees the generators' `XDG_DATA_DIRS`: niri's
   session imports systemd's user environment, which should carry it.

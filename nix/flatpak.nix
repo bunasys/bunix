@@ -242,11 +242,10 @@ let
 
   # xdg-desktop-portal: the D-Bus service a sandboxed application asks to
   # open a link or a file outside its sandbox, and the document portal
-  # that hands it files (FUSE).  No backend: niri has none of its own,
-  # and GTK's would bring GTK 3; what needs one (a file chooser) is left
-  # to the application's own.  Pictures an application hands it are
-  # checked in a bubblewrap sandbox; sounds are not checked, which would
-  # take GStreamer's WAV plugin.
+  # that hands it files (FUSE).  What it shows the person, and what it
+  # asks the desktop, is its backend's: GTK's, below.  Pictures an
+  # application hands it are checked in a bubblewrap sandbox; sounds are
+  # not checked, which would take GStreamer's WAV plugin.
   xdg-desktop-portal = mkSystemPackage {
     name = "xdg-desktop-portal";
     source = sources.xdg-desktop-portal;
@@ -256,9 +255,68 @@ let
     env = { meson_arguments = "-Dflatpak-interfaces=enabled -Dgeoclue=disabled -Dgudev=disabled -Dsystemd=enabled -Ddocumentation=disabled -Dtests=disabled -Dinstalled-tests=false -Dman-pages=disabled -Dsandboxed-image-validation=enabled -Dsandboxed-sound-validation=disabled"; };
   };
 
+  # ---- The portal's backend: GTK's ----------------------------------------------
+  # niri has no backend of its own.  GTK's is GTK 3, on the text stack
+  # and gdk-pixbuf the extension has already (docs/flatpak.md).
+
+  # libepoxy: finds OpenGL's functions when a program runs (GTK 3 draws
+  # with it).  EGL only: no X11.
+  libepoxy = mkSystemPackage {
+    name = "libepoxy";
+    source = sources.libepoxy;
+    script = ./meson.sh;
+    depends = [ glibc desktop.mesa ];
+    buildDepends = [ meson ninja pkgconf ];
+    env = { meson_arguments = "-Dglx=no -Degl=yes -Dx11=false -Dtests=false -Ddocs=false"; };
+  };
+
+  # ATK, the accessibility interfaces GTK 3 links.  Of at-spi2-core, ATK
+  # alone (atk_only): GTK 3 hands them to a screen reader through
+  # at-spi2-core's bridge on X11 only, so on Wayland nothing else of it
+  # would be used.  libxml2: its build asks for it whatever it builds.
+  atk = mkSystemPackage {
+    name = "atk";
+    source = sources.at-spi2-core;
+    script = ./meson.sh;
+    depends = [ glibc base.glib ];
+    buildDepends = [ meson ninja pkgconf desktop.libxml2 ];
+    env = { meson_arguments = "-Datk_only=true -Dintrospection=disabled -Ddocs=false"; };
+  };
+
+  # GTK 3, Wayland only.  Nothing printed but to a file (no CUPS), the
+  # input methods built into the library (a module would need a cache that
+  # only an install on a running system makes, as gdk-pixbuf's loaders).
+  # Its file chooser reads its settings through GSettings: the desktop
+  # extension compiles its schemas (gsettings_schemas).
+  gtk3 = mkSystemPackage {
+    name = "gtk3";
+    source = sources.gtk3;
+    script = ./meson.sh;
+    depends = [
+      glibc base.glib desktop.cairo desktop.pango desktop.harfbuzz desktop.fribidi desktop.fontconfig desktop.freetype
+      desktop.gdk-pixbuf desktop.libxkbcommon desktop.wayland libepoxy atk
+    ];
+    buildDepends = [ meson ninja pkgconf tools.python base.gettext desktop.wayland-protocols ];
+    env = { meson_arguments = "-Dx11_backend=false -Dwayland_backend=true -Dbroadway_backend=false -Dprint_backends=file -Dcolord=no -Dcloudproviders=false -Dtracker3=false -Dprofiler=false -Dbuiltin_immodules=all -Dintrospection=false -Dgtk_doc=false -Dman=false -Ddemos=false -Dexamples=false -Dtests=false -Dinstalled_tests=false"; };
+  };
+
+  # xdg-desktop-portal-gtk: the portal's backend, a user service on the
+  # person's session bus.  The app chooser, without which the portal has
+  # no OpenURI; the file chooser, notifications (to DMS's), and the rest
+  # (flatpak/xdg-desktop-portal-gtk.sh); and the portal's configuration,
+  # which names it.
+  xdg-desktop-portal-gtk = mkSystemPackage {
+    name = "xdg-desktop-portal-gtk";
+    source = sources.xdg-desktop-portal-gtk;
+    script = ./flatpak/xdg-desktop-portal-gtk.sh;
+    depends = [ glibc base.glib gtk3 ];
+    buildDepends = [ meson ninja pkgconf tools.python base.gettext xdg-desktop-portal ];
+  };
+
 in
 {
   inherit libgpg-error libassuan sqlite sequoia-chameleon-gnupg gpgme;
   inherit json-glib libseccomp libfyaml libxmlb appstream ostree bubblewrap xdg-dbus-proxy python-pyparsing;
   inherit flatpak gstreamer gst-plugins-base xdg-desktop-portal;
+  inherit libepoxy atk gtk3 xdg-desktop-portal-gtk;
 }
