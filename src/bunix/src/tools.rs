@@ -28,6 +28,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::OnceLock;
 
 const HOMEBREW: &str = "/opt/homebrew";
 const BREW: &str = "/opt/homebrew/bin/brew";
@@ -50,13 +51,58 @@ const NIX: &str = "/nix";
 struct EtcFile {
     path: &'static str,
     text: &'static str,
+    /// bunix's copies in earlier releases: nobody chose them either, and
+    /// they give way to this one.  When a release changes a file, the
+    /// text it had goes here, or machines keep it as a person's own.
+    earlier: &'static [&'static str],
 }
 
-const NIX_CONF: EtcFile = EtcFile { path: "/etc/nix/nix.conf", text: include_str!("../files/nix/nix.conf") };
-const NIX_SOCKET: EtcFile =
-    EtcFile { path: "/etc/systemd/system/nix-daemon.socket", text: include_str!("../files/nix/nix-daemon.socket") };
-const NIX_SERVICE: EtcFile =
-    EtcFile { path: "/etc/systemd/system/nix-daemon.service", text: include_str!("../files/nix/nix-daemon.service") };
+const NIX_CONF: EtcFile = EtcFile {
+    path: "/etc/nix/nix.conf",
+    text: include_str!("../files/nix/nix.conf"),
+    earlier: &[include_str!("../files/nix/nix.conf.0.5.5")],
+};
+const NIX_SOCKET: EtcFile = EtcFile {
+    path: "/etc/systemd/system/nix-daemon.socket",
+    text: include_str!("../files/nix/nix-daemon.socket"),
+    earlier: &[],
+};
+const NIX_SERVICE: EtcFile = EtcFile {
+    path: "/etc/systemd/system/nix-daemon.service",
+    text: include_str!("../files/nix/nix-daemon.service"),
+    earlier: &[],
+};
+/// What a machine that builds bunix itself needs of Nix besides (`bunix
+/// tools add nix --builder`, docs/tools.md): a file of its own, which
+/// nix.conf includes, so that nix.conf stays one file for everyone.
+const NIX_BUILDER_CONF_PATH: &str = "/etc/nix/bunix-builder.conf";
+const NIX_BUILDER_CONF_TEXT: &str = include_str!("../files/nix/bunix-builder.conf");
+/// /bin/sh in a build: the seed's bash, in the store path
+/// nix/bootstrap/sh.nix makes of it on each architecture.  It changes
+/// only with the seed (nix/bootstrap/seed.nix).
+#[cfg(target_arch = "aarch64")]
+const SEED_SH: &str = "bx1q05b2c2kh3qzkldmri51cwgpnayg3-sh";
+#[cfg(target_arch = "x86_64")]
+const SEED_SH: &str = "dh5lv0hb5hvnk8zsdwhpihbjmv2m18ga-sh";
+
+/// The file names a store path, which this program may not have in it as
+/// text (nix_store): its copy says @store@, and the store is put in when
+/// it is first asked for.  Kept, as an EtcFile's text lives as long as
+/// the program.
+fn nix_builder_conf() -> EtcFile {
+    static TEXT: OnceLock<String> = OnceLock::new();
+    let text = TEXT.get_or_init(|| {
+        let store = nix_store().display().to_string();
+        NIX_BUILDER_CONF_TEXT.replace("@store@", &store).replace("@seed-sh@", SEED_SH)
+    });
+    EtcFile { path: NIX_BUILDER_CONF_PATH, text, earlier: &[] }
+}
+
+/// The line bunix's nix.conf reads nix_builder_conf() with, and what a
+/// person is told to add to one of their own
+const NIX_BUILDER_INCLUDE: &str = "!include bunix-builder.conf";
+/// Where builds unpack: nix_builder_conf()'s build-dir
+const NIX_BUILDS: &str = "/nix/var/nix/builds";
 const NIX_ETC_FILES: [&EtcFile; 3] = [&NIX_CONF, &NIX_SOCKET, &NIX_SERVICE];
 const NIX_UNITS: [&EtcFile; 2] = [&NIX_SOCKET, &NIX_SERVICE];
 /// Where the /etc files are looked at and written: this machine's /.  The
@@ -128,12 +174,26 @@ pub fn list() -> Result<(), String> {
     Ok(())
 }
 
-pub fn add(names: &[&str]) -> Result<(), String> {
-    if let Some(option) = names.iter().find(|word| word.starts_with('-')) {
-        return Err(format!("bunix tools add takes names only, not {option}."));
+pub fn add(words: &[&str]) -> Result<(), String> {
+    let mut wants_builder = false;
+    let mut names = Vec::new();
+    for word in words {
+        match *word {
+            "--builder" => wants_builder = true,
+            option if option.starts_with('-') => {
+                return Err(format!("bunix tools add takes names, and --builder with nix; not {option}."));
+            }
+            name => names.push(name),
+        }
     }
-    for tool in tools_named(names)? {
+    if wants_builder && !names.contains(&"nix") {
+        return Err("--builder is Nix's:  bunix tools add nix --builder".to_string());
+    }
+    for tool in tools_named(&names)? {
         (tool.add)(tool)?;
+    }
+    if wants_builder {
+        add_nix_builder()?;
     }
     Ok(())
 }
@@ -463,8 +523,8 @@ fn installed_nix_version() -> Option<String> {
 }
 
 fn add_nix(_tool: &Tool) -> Result<(), String> {
-    let missing = etc_files_to_write(Path::new(THIS_MACHINE));
-    say_how_etc_files_differ();
+    let missing = etc_files_to_write(Path::new(THIS_MACHINE), &NIX_ETC_FILES);
+    say_how_etc_files_differ(&NIX_ETC_FILES, "bunix tools add nix");
 
     if Path::new(NIX_IN_PROFILE).exists() {
         let version = installed_nix_version().unwrap_or_default();
@@ -509,6 +569,50 @@ fn add_nix(_tool: &Tool) -> Result<(), String> {
     screen::aside("  fish_add_path /nix/var/nix/profiles/default/bin ~/.nix-profile/bin");
     screen::aside("bash:  export PATH=$HOME/.nix-profile/bin:/nix/var/nix/profiles/default/bin:$PATH");
     Ok(())
+}
+
+/// `--builder`: what builds of bunix itself need, in nix_builder_conf(),
+/// after Nix is installed.
+fn add_nix_builder() -> Result<(), String> {
+    let root = Path::new(THIS_MACHINE);
+    let builder_conf = nix_builder_conf();
+    // one somebody changed counts: it is never written over
+    let state = etc_file_state(root, &builder_conf);
+    let has_settings = matches!(state, EtcFileState::BunixCopy | EtcFileState::Changed);
+    let has_build_directory = Path::new(NIX_BUILDS).is_dir();
+    let is_set_up = has_settings && has_build_directory;
+    if is_set_up {
+        screen::done(&format!("Nix builds bunix already, with {NIX_BUILDER_CONF_PATH}."));
+    } else {
+        screen::step("setting Nix up to build bunix: its cache, its /bin/sh, and builds on the disk");
+        run_this_program_as_root(&["tools", "as-root", "nix-builder"])
+            .map_err(|_| "Nix could not be set up to build bunix: why is said above.".to_string())?;
+    }
+    say_how_etc_files_differ(&[&builder_conf], "bunix tools add nix --builder");
+    if !nix_conf_reads_builder_conf(root) {
+        return Err(format!(
+            "{} does not read {NIX_BUILDER_CONF_PATH}: Nix cannot build bunix until it does.\n\
+             Add this line to it:  {NIX_BUILDER_INCLUDE}\n\
+             then:  run0 systemctl restart nix-daemon.service",
+            NIX_CONF.path
+        ));
+    }
+    screen::done("Nix can build bunix.  In a clone of bunasys/bunix:  tools/build.sh");
+    Ok(())
+}
+
+/// `include` or `!include`, of the file by its name or its whole path
+fn nix_conf_reads_builder_conf(root: &Path) -> bool {
+    let Ok(text) = std::fs::read_to_string(under(root, NIX_CONF.path)) else {
+        return false;
+    };
+    text.lines().any(|line| {
+        let Some(included) = line.trim().trim_start_matches('!').strip_prefix("include") else {
+            return false;
+        };
+        let included = included.trim();
+        included == "bunix-builder.conf" || included == NIX_BUILDER_CONF_PATH
+    })
 }
 
 /// The release upstream's installer installs on this architecture.
@@ -613,8 +717,18 @@ pub fn as_root(words: &[&str]) -> Result<(), String> {
     match words {
         ["install-nix", tarball, sha256] => install_nix(Path::new(tarball), sha256),
         ["repair-nix"] => {
-            let written = write_etc_files(Path::new(THIS_MACHINE))?;
+            let written = write_etc_files(Path::new(THIS_MACHINE), &NIX_ETC_FILES)?;
             if written { start_nix_daemon() } else { Ok(()) }
+        }
+        ["nix-builder"] => {
+            make_directory_if_missing(Path::new(NIX_BUILDS), 0o755)?;
+            let written = write_etc_files(Path::new(THIS_MACHINE), &[&nix_builder_conf()])?;
+            if !written {
+                return Ok(());
+            }
+            // the daemon reads nix.conf as it starts
+            run(Command::new("systemctl").args(["try-restart", "nix-daemon.service"]))
+                .map_err(|why| format!("nix-daemon.service could not be restarted: {why}"))
         }
         ["remove-nix"] => uninstall_nix(false),
         ["remove-nix", "--purge"] => uninstall_nix(true),
@@ -668,7 +782,7 @@ fn unpack_and_install_nix(tarball: &Path, work: &Path) -> Result<(), String> {
     // what another put there.
     make_directory_if_missing(&nix_store(), 0o1775)?;
     copy_store_paths(&unpacked.join("store"))?;
-    write_etc_files(Path::new(THIS_MACHINE))?;
+    write_etc_files(Path::new(THIS_MACHINE), &NIX_ETC_FILES)?;
 
     screen::step("registering it in Nix's database, and making it the default profile's");
     let reginfo = std::fs::File::open(unpacked.join(".reginfo"))
@@ -749,7 +863,7 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
     for unit in NIX_UNITS {
         match etc_file_state(Path::new(THIS_MACHINE), unit) {
             EtcFileState::Missing => {}
-            EtcFileState::BunixCopy => {
+            EtcFileState::BunixCopy | EtcFileState::EarlierBunixCopy => {
                 std::fs::remove_file(unit.path).map_err(|error| format!("Cannot remove {}: {error}.", unit.path))?;
             }
             EtcFileState::Changed => kept.push(unit.path),
@@ -807,6 +921,9 @@ fn remove_default_profile() -> Result<(), String> {
 enum EtcFileState {
     Missing,
     BunixCopy,
+    /// a copy an earlier bunix wrote: nobody chose it, and it goes when
+    /// this bunix's is written
+    EarlierBunixCopy,
     Changed,
 }
 
@@ -816,6 +933,10 @@ fn etc_file_state(root: &Path, file: &EtcFile) -> EtcFileState {
     };
     if bytes == file.text.as_bytes() {
         return EtcFileState::BunixCopy;
+    }
+    let is_earlier_copy = file.earlier.iter().any(|text| text.as_bytes() == bytes);
+    if is_earlier_copy {
+        return EtcFileState::EarlierBunixCopy;
     }
     EtcFileState::Changed
 }
@@ -827,21 +948,26 @@ fn has_bunix_units(root: &Path) -> bool {
     NIX_UNITS.into_iter().any(|unit| matches!(etc_file_state(root, unit), EtcFileState::BunixCopy))
 }
 
-/// What write_etc_files writes: bunix's copy where there is none.
-fn etc_files_to_write(root: &Path) -> Vec<&'static EtcFile> {
-    NIX_ETC_FILES.into_iter().filter(|file| matches!(etc_file_state(root, file), EtcFileState::Missing)).collect()
+/// What write_etc_files writes: bunix's copy where there is none, or
+/// where an earlier bunix's is.
+fn etc_files_to_write<'a>(root: &Path, files: &[&'a EtcFile]) -> Vec<&'a EtcFile> {
+    files
+        .iter()
+        .copied()
+        .filter(|file| matches!(etc_file_state(root, file), EtcFileState::Missing | EtcFileState::EarlierBunixCopy))
+        .collect()
 }
 
 /// For each file that is not bunix's copy: that it is kept, how it
 /// differs, and how to have bunix's instead.
-fn say_how_etc_files_differ() {
-    for file in NIX_ETC_FILES {
+fn say_how_etc_files_differ(files: &[&EtcFile], again: &str) {
+    for file in files {
         if !matches!(etc_file_state(Path::new(THIS_MACHINE), file), EtcFileState::Changed) {
             continue;
         }
         screen::aside(&format!("{} is not bunix's copy, and stays as it is.  What bunix's has:", file.path));
         show_difference(file);
-        screen::aside(&format!("To take bunix's:  run0 rm {}  and again:  bunix tools add nix", file.path));
+        screen::aside(&format!("To take bunix's:  run0 rm {}  and again:  {again}", file.path));
     }
 }
 
@@ -860,10 +986,10 @@ fn show_difference(file: &EtcFile) {
 }
 
 /// Says whether it wrote any.  A file someone changed is never written:
-/// bunix's copy goes to a new file beside the missing one (create_new),
-/// which then takes its place, at once.
-fn write_etc_files(root: &Path) -> Result<bool, String> {
-    let to_write = etc_files_to_write(root);
+/// bunix's copy goes to a new file beside it (create_new), which then
+/// takes the place of what was missing or an earlier bunix's copy, at once.
+fn write_etc_files(root: &Path, files: &[&EtcFile]) -> Result<bool, String> {
+    let to_write = etc_files_to_write(root, files);
     for file in &to_write {
         let path = under(root, file.path);
         if let Some(directory) = path.parent() {
@@ -1098,6 +1224,9 @@ fi
         put(&root, NIX_CONF.path, NIX_CONF.text);
         assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::BunixCopy));
 
+        put(&root, NIX_CONF.path, NIX_CONF.earlier[0]);
+        assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::EarlierBunixCopy));
+
         put(&root, NIX_CONF.path, CHANGED_NIX_CONF);
         assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::Changed));
         let _ = std::fs::remove_dir_all(&root);
@@ -1109,14 +1238,42 @@ fi
         put(&root, NIX_CONF.path, CHANGED_NIX_CONF);
         put(&root, NIX_SERVICE.path, "[Service]\nExecStart=/somewhere/else\n");
 
-        let wrote_any = write_etc_files(&root).unwrap();
+        let wrote_any = write_etc_files(&root, &NIX_ETC_FILES).unwrap();
         assert!(wrote_any);
         assert_eq!(read(&root, NIX_CONF.path), CHANGED_NIX_CONF);
         assert_eq!(read(&root, NIX_SOCKET.path), NIX_SOCKET.text);
         assert_eq!(read(&root, NIX_SERVICE.path), "[Service]\nExecStart=/somewhere/else\n");
 
-        let wrote_again = write_etc_files(&root).unwrap();
+        let wrote_again = write_etc_files(&root, &NIX_ETC_FILES).unwrap();
         assert!(!wrote_again);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn builder_conf_names_the_store_only_once_written() {
+        let store = nix_store().display().to_string();
+        assert!(!NIX_BUILDER_CONF_TEXT.contains(&store));
+        let text = nix_builder_conf().text;
+        assert!(text.contains(&format!("sandbox-paths = /bin/sh={store}/{SEED_SH}?\n")));
+        assert!(text.contains(&format!("build-dir = {NIX_BUILDS}\n")));
+        assert!(!text.contains('@'));
+    }
+
+    #[test]
+    fn an_earlier_bunix_copy_gives_way_and_reads_the_builder_settings() {
+        let root = new_root("earlier");
+        put(&root, NIX_CONF.path, NIX_CONF.earlier[0]);
+        assert!(!nix_conf_reads_builder_conf(&root));
+
+        write_etc_files(&root, &NIX_ETC_FILES).unwrap();
+        assert_eq!(read(&root, NIX_CONF.path), NIX_CONF.text);
+        assert!(nix_conf_reads_builder_conf(&root));
+
+        // a person's own line, spelled another way, counts
+        put(&root, NIX_CONF.path, "max-jobs = 8\ninclude /etc/nix/bunix-builder.conf\n");
+        assert!(nix_conf_reads_builder_conf(&root));
+        put(&root, NIX_CONF.path, "max-jobs = 8\n# !include bunix-builder.conf\n");
+        assert!(!nix_conf_reads_builder_conf(&root));
         let _ = std::fs::remove_dir_all(&root);
     }
 

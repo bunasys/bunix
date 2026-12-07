@@ -101,11 +101,25 @@ fn runs_on_tty1() -> bool {
         .any(|stream| std::fs::read_link(stream).is_ok_and(|terminal| terminal == tty1))
 }
 
+/// Whether the system has an extension by this name, said as an error
+/// that lists the ones it has.
+pub fn check_there_is(name: &str) -> Result<(), String> {
+    let extensions = extensions()?;
+    if extensions.iter().any(|extension| extension.name == name) {
+        return Ok(());
+    }
+    Err(no_extension_named(name, &extensions))
+}
+
+fn no_extension_named(name: &str, extensions: &[Extension]) -> String {
+    let known: Vec<&str> = extensions.iter().map(|extension| extension.name.as_str()).collect();
+    format!("There is no extension named {name}.\nThere are: {}.", known.join(", "))
+}
+
 pub fn enable(name: &str) -> Result<(), String> {
     let extensions = extensions()?;
     let Some(extension) = extensions.iter().find(|extension| extension.name == name) else {
-        let known: Vec<&str> = extensions.iter().map(|extension| extension.name.as_str()).collect();
-        return Err(format!("There is no extension named {name}.\nThere are: {}.", known.join(", ")));
+        return Err(no_extension_named(name, &extensions));
     };
     if extension.is_on() {
         screen::done(&format!("{name} is on already."));
