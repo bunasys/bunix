@@ -1051,37 +1051,25 @@ let
     };
   };
 
-  # Botan 3: the C++ cryptography library behind Sequoia (sqv).
-  # Sequoia's other backends fit for use, OpenSSL and Nettle, reach C
-  # through bindgen; Botan's Rust bindings are written by hand.  A static
-  # library only: it is linked into the programs, and nothing of it is in
-  # a system.
-  botan = mkSystemPackage {
-    name = "botan";
-    source = sources.botan;
-    script = ./base/botan.sh;
-    depends = [ glibc ];
-    buildDepends = [ tools.python ];
-  };
-
   # sqv: Sequoia's verifier of OpenPGP signatures.  systemd-sysupdate
   # checks the signature of an update's list of files (SHA256SUMS.gpg) by
   # running `gpg`; bunix's gpg is a small script that hands that check to
   # sqv (images/system/usr/bin/gpg; docs/updates.md says why not GnuPG).
-  # gccLibraries: Botan is C++.
+  # With OpenSSL's cryptography, the system's own libcrypto: of Sequoia's
+  # backends, the one fit for use that checks post-quantum signatures
+  # (ML-DSA, RFC 9980) too.  Its Rust bindings are made by bindgen, with
+  # llvm's libclang (sqv.sh).
+  # gccLibraries: a Rust program asks for libgcc_s.
   sqv = mkSystemPackage {
     name = "sqv";
     source = sources.sqv;
     # its own script, for a Cargo.lock of bunix's (files/sqv/README.md)
     script = ./base/sqv.sh;
-    depends = [ glibc toolchain.gccLibraries ];
-    buildDepends = [ rust pkgconf botan ];
+    depends = [ glibc toolchain.gccLibraries openssl ];
+    buildDepends = [ rust pkgconf llvm ];
     env = {
       cargo_lock = ../files/sqv/Cargo.lock;
-      cargo_arguments = "--no-default-features --features crypto-botan";
-      # Botan's Rust bindings do not say that the C++ library is to be
-      # linked.
-      RUSTFLAGS = "-C link-arg=-lstdc++";
+      cargo_arguments = "--no-default-features --features crypto-openssl";
       # the crates of files/sqv/Cargo.lock
       crates = map (crate: fetch {
         url = "https://static.crates.io/crates/${crate.name}/${crate.name}-${crate.version}.crate";
@@ -1253,5 +1241,5 @@ in
   inherit readline zlib bzip2 elfutils zstd openssl libmnl libnftnl nftables expat libcap libxcrypt linux-pam shadow util-linux-login libffi pcre2 glib duktape attr acl popt json-c device-mapper dm-udev-rules lz4 ca-certificates;
   inherit util-linux cryptsetup erofs-utils curl kmod tpm2-tss systemd e2fsprogs dosfstools efivar efibootmgr procps-ng iproute2 iputils openssh dbus polkit iwd wireless-regdb rust rust-std-aarch64-none;
   inherit strace file libarchive git nodejs gmp mpfr gdb nix firecracker pixman libslirp dtc qemu neovim;
-  inherit pkgconf flex bc perl ninja autoconf automake libtool gperf mtools python-markupsafe python-jinja2 python-pyelftools python-pefile python-packaging python-zlib python-bz2 python-ctypes meson gettext cmake llvm bindgen botan sqv fish bunix-command boot-picture c-utf8-locale tzdata ldd osslsigncode;
+  inherit pkgconf flex bc perl ninja autoconf automake libtool gperf mtools python-markupsafe python-jinja2 python-pyelftools python-pefile python-packaging python-zlib python-bz2 python-ctypes meson gettext cmake llvm bindgen sqv fish bunix-command boot-picture c-utf8-locale tzdata ldd osslsigncode;
 }

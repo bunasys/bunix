@@ -263,8 +263,11 @@ to be GnuPG:
   wrapper (`nix/images/system/usr/bin/gpg`) that accepts exactly systemd-pull's
   command line.  (Sequoia's GnuPG-compatible front end, sequoia-chameleon-
   gnupg, has had no release since March 2025.)
-* **Cryptography:** Botan.  Sequoia's other production-ready backends,
-  OpenSSL and Nettle, reach C through bindgen, which needs libclang; its pure
+* **Cryptography:** OpenSSL, the system's libcrypto.  Of Sequoia's
+  backends fit for use, it is the one that checks post-quantum signatures
+  as well (ML-DSA, RFC 9980; Botan, used through 0.5.5, does not), so that
+  the release key can move to one.  Its Rust bindings are made by bindgen,
+  with llvm's libclang, which the kernel's build has too.  Sequoia's pure
   Rust backend is marked not production-ready and not constant-time.
 
 The manifest signature is the second line of defence anyway.  The first is
