@@ -54,9 +54,6 @@ updates fixed.  GITHUB_TOKEN and NVD_API_KEY are used when set (NVD allows
 ten minutes; a key NVD refuses is reported, and the check goes on without
 it).  Needs PyYAML: uv run --with pyyaml tools/deps.py.
 
-What is not ported to Nix yet (README.md lists it) is not checked:
-nothing builds it.
-
 The report is read by people and by an agent, and much of it comes from
 outside: version strings are checked against a strict pattern before they
 are written, and written as code.
