@@ -30,8 +30,8 @@
 #      with no newer version there: the installed version's own is
 #      downloaded and laid over /usr at once, and its programs run.
 #      While no release has the extension, asking leaves the machine as
-#      it was.  Its Nix gives way to `bunix tools add nix`'s, and the
-#      store stays
+#      it was.  It has no Nix: `bunix tools add nix` installs it, and
+#      keeps a store that is there
 #   4. the llvm extension builds software: turned on the same way, a C
 #      and a C++ program are compiled and run, and /usr/local takes
 #      what is installed there
@@ -45,7 +45,8 @@
 #      old one, with three tries; and that version's extension with it
 #   7. the machine restarts into the next version, from the second slot,
 #      and marks it good once all of it has started.  The extension is
-#      laid over /usr, and its programs run.  It is not, if what is in
+#      laid over /usr, and its programs run; the Nix of step 3 still
+#      runs, with its daemon.  It is not, if what is in
 #      its place is not signed, or signed as of another hash
 #   8. it updates to the broken one, over the first slot
 #   9. the broken one is started three times, and does not come up
@@ -475,7 +476,7 @@ in_guest bunix ext enable devtools > "$work/ext-enable.log" 2>&1 \
 grep -q -F "devtools is on" "$work/ext-enable.log" \
     || fail "bunix ext enable did not say the extension is on; see $work/ext-enable.log"
 # laid over /usr at once, with no restart
-in_guest "git --version && nix --version" > "$work/ext-enable-programs.log" 2>&1 \
+in_guest "git --version" > "$work/ext-enable-programs.log" 2>&1 \
     || fail "the extension's programs do not run after bunix ext enable; see $work/ext-enable-programs.log"
 in_guest bunix ext > "$work/ext-list.log" 2>&1 || fail "bunix ext failed; see $work/ext-list.log"
 grep -q -E "^ +devtools +on  " "$work/ext-list.log" \
@@ -486,26 +487,31 @@ if in_guest bunix ext enable nothing-of-the-kind > "$work/ext-enable-unknown.log
 fi
 echo "  on, and its programs run: $(head -n 1 "$work/ext-enable-programs.log")"
 
-# Nix from devtools gives way to Nix from its makers' latest release
-# (`bunix tools add nix`, from the internet), and the store devtools' Nix
-# filled stays, with what is in it.
+# devtools brings no Nix (#46): it is its makers' latest release
+# (`bunix tools add nix`, from the internet).  Removed and added again, it
+# keeps the store, with what is in it.
+if in_guest "command -v nix || test -e /usr/bin/nix" > /dev/null; then
+    fail "the devtools extension still brings a Nix"
+fi
 in_guest bunix tools > "$work/tools-list.log" 2>&1 || fail "bunix tools failed; see $work/tools-list.log"
-grep -q -F "from devtools, going away: bunix tools add nix" "$work/tools-list.log" \
-    || fail "bunix tools does not say that devtools' Nix is going away; see $work/tools-list.log"
-kept_store_path=$(in_guest "echo kept > /tmp/kept && nix-store --add /tmp/kept") \
-    || fail "devtools' Nix could not add to its store"
+grep -q -E "^ +nix +off " "$work/tools-list.log" \
+    || fail "bunix tools does not list nix as off; see $work/tools-list.log"
 in_guest bunix tools add nix > "$work/tools-add-nix.log" 2>&1 \
     || fail "bunix tools add nix failed; see $work/tools-add-nix.log"
+kept_store_path=$(in_guest "echo kept > /tmp/kept && nix-store --add /tmp/kept") \
+    || fail "Nix could not add to its store"
+in_guest "bunix tools remove nix && bunix tools add nix" > "$work/tools-add-nix-again.log" 2>&1 \
+    || fail "bunix tools remove nix, then add nix, failed; see $work/tools-add-nix-again.log"
 [ "$(in_guest "command -v nix")" = /nix/var/nix/profiles/default/bin/nix ] \
     || fail "a login does not find the Nix of bunix tools add nix first"
 in_guest "systemctl show -P ExecStart nix-daemon.service" | grep -q -F /nix/var/nix/profiles/default/bin/nix-daemon \
     || fail "the Nix daemon does not run from the default profile after bunix tools add nix"
 in_guest "nix-store --check-validity $kept_store_path" \
-    || fail "the store of devtools' Nix lost $kept_store_path to bunix tools add nix"
+    || fail "the store lost $kept_store_path to bunix tools remove nix and add nix"
 in_guest bunix tools > "$work/tools-list-nix.log" 2>&1 || fail "bunix tools failed; see $work/tools-list-nix.log"
 grep -q -E "^ +nix +on, [0-9]" "$work/tools-list-nix.log" \
     || fail "bunix tools does not list nix as on; see $work/tools-list-nix.log"
-echo "  devtools' Nix gives way to bunix tools add nix, which keeps its store: $(in_guest "nix --version")"
+echo "  no Nix from devtools; bunix tools add nix installs it, and keeps its store: $(in_guest "nix --version")"
 
 echo "4. the llvm extension builds software on $installed"
 # A program in C and one in C++ are compiled by the names a build asks
@@ -626,12 +632,16 @@ in_guest systemctl is-active --quiet systemd-bless-boot.service \
 expect_kernel_image "bunix_$next.efi" "$next still has tries in its name"
 
 # The extension came with the update, and the boot laid it over /usr:
-# its programs are there, and Nix's daemon is listening.
-in_guest "git --version && gdb --version && strace -V && file --version && bsdtar --version && nix --version && node --version" \
+# its programs are there.
+in_guest "git --version && gdb --version && strace -V && file --version && bsdtar --version && node --version" \
     > "$work/devtools.log" 2>&1 \
     || fail "the devtools extension's programs do not all run; see $work/devtools.log"
-in_guest systemctl is-active --quiet nix-daemon.socket \
-    || fail "nothing listens for Nix's daemon"
+# The Nix of step 3 is the machine's, not the extension's: the update
+# left it, and its daemon, from /etc, is listening.
+[ "$(in_guest "command -v nix")" = /nix/var/nix/profiles/default/bin/nix ] \
+    || fail "the Nix of bunix tools add nix is not found after the update"
+in_guest "systemctl is-active --quiet nix-daemon.socket && nix store info" > "$work/nix-after-update.log" 2>&1 \
+    || fail "Nix's daemon does not answer after the update; see $work/nix-after-update.log"
 # Node runs a script; npm, npx and corepack, which are scripts it runs,
 # start.
 in_guest "node -e 'console.log([1, 2, 3].map(n => n * 2).join())' &&

@@ -549,16 +549,6 @@
     "url": "https://mirrors.kernel.org/gnu/gdb/gdb-18.1.tar.xz",
     "sha256": "cd9fc3fe2b47743840e42c1592d3d87f8302eb18639c0b8b4ba0898002e2348f"
   },
-  "nix-aarch64-linux": {
-    "version": "2.35.7",
-    "url": "https://hydra.nixos.org/build/353287192/download/1/nix",
-    "sha256": "f7c1c1c3440d5cf6e04cdf14787c28563505a2bfbdf7a299c0a03aa1122a1179"
-  },
-  "nix-x86_64-linux": {
-    "version": "2.35.7",
-    "url": "https://hydra.nixos.org/build/353287205/download/1/nix",
-    "sha256": "84b0875c7071394b20cc860ddf5ed38a58057d816907c8b505bc970fcdf4b73f"
-  },
   "firecracker-x86_64-linux": {
     "version": "1.18.0",
     "url": "https://github.com/firecracker-microvm/firecracker/releases/download/v1.18.0/firecracker-v1.18.0-x86_64.tgz",

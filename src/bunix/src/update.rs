@@ -2,10 +2,8 @@
 
 use crate::screen::{self, Bar};
 use crate::sysupdate::{self, Progress};
-use crate::tools;
 
 pub fn update() -> Result<(), String> {
-    tools::say_if_nix_from_devtools();
     let running = sysupdate::running_version()?;
     let Some(to_install) = sysupdate::version_to_install()? else {
         if sysupdate::newer_waits_for_restart() {

@@ -23,7 +23,9 @@
 #      takes its own architecture's
 #   3. the machine restarts into the release, and marks it good; the
 #      extensions are laid over /usr, devtools' programs run, and the
-#      desktop's login screen is started
+#      desktop's login screen is started.  devtools has no Nix, and
+#      `bunix tools add nix` installs its makers' latest release (from
+#      the internet, which the machine reaches through the Mac)
 #
 # The installed system is this working tree's, under the older version's
 # number: NOT the files that version was published with.  What
@@ -206,10 +208,16 @@ in_guest systemctl is-active --quiet systemd-bless-boot.service \
     || fail "the boot of $version was not marked good"
 in_guest "ls /boot/EFI/Linux/bunix_$version.efi" > /dev/null \
     || fail "$version still has tries in its name"
-in_guest "git --version && gdb --version && strace -V && file --version && bsdtar --version && nix --version && node --version" \
+in_guest "git --version && gdb --version && strace -V && file --version && bsdtar --version && node --version" \
     > "$work/devtools.log" 2>&1 \
     || fail "the devtools extension's programs do not all run; see $work/devtools.log"
 echo "  marked good; the devtools extension of $version is merged, and its programs run"
+if in_guest "command -v nix || test -e /usr/bin/nix" > /dev/null; then
+    fail "the devtools extension of $version still brings a Nix"
+fi
+in_guest "bunix tools add nix && nix --version" > "$work/tools-add-nix.log" 2>&1 \
+    || fail "bunix tools add nix did not install a Nix that runs; see $work/tools-add-nix.log"
+echo "  no Nix from devtools; bunix tools add nix installs $(tail -n 1 "$work/tools-add-nix.log")"
 in_guest "test -e /usr/lib/extension-release.d/extension-release.desktop &&
     timeout 60 sh -c 'until systemctl is-active -q greetd.service; do sleep 1; done'" \
     || fail "the desktop extension of $version is not merged, or its login screen did not start"
