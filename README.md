@@ -132,7 +132,7 @@ tools/desktop-test.sh               merge the desktop extension, bring up the lo
 
 - `docs/nix-usr-system.md`: the design, what works, and what does not yet.
 - `docs/install.md`: what `bunix-install` does to a disk, next to
-  Windows or macOS or alone.
+  Windows or macOS, or on a disk of its own.
 - `docs/release.md`: making a release.
 - `docs/updates.md`: how a running system is updated and extended.
 - `docs/tools.md`: Homebrew and Nix, installed with `bunix tools`.

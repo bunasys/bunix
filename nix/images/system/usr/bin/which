@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # which: the file each command named is, in $PATH, as scripts and hands
-# expect to ask; the system has no other.  The file only, never a shell's function or builtin,
-# whichever shell asks: bash's own `type -P` looks.
+# expect to ask; the system has no other.  The file only, never a shell's
+# function or builtin, whichever shell asks: bash's own `type -P` looks.
 #
 #   which [-a] <command>...
 #

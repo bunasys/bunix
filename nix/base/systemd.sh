@@ -3,22 +3,22 @@ version=$(cat meson.version)
 # Built with meson, with more steps than ../meson.sh has; the arguments
 # for UAPI.9's places are as there.
 #
-# Every optional feature starts off (auto_features), and what is in use
-# is turned on.  cryptsetup is for dm-verity, which /usr and the extension images are checked with; curl,
-# xz and zlib for what downloads and unpacks an update (importd), and so
-# for sysupdate.  Of EFI: systemd-boot, which starts the newest kernel on
-# the partition a machine boots from, and can count the boots of one
-# that is new and go back to the one before; the
-# stub a kernel, its command line and what starts it are made one file
-# with (a unified kernel image), and ukify, which makes it.  A Mac has
-# EFI by U-Boot.  PAM: pam_systemd puts logins into logind's sessions,
-# and gives systemd's manager for each user (user@.service) and run0
-# their logins.  polkit on: nothing is linked, and
-# systemd asks polkit once that is a package; until then a privileged
-# request of a user other than root is refused all the same.  The TPM
-# on x86_64 only (case below).  Not yet on, for want of what it is built
-# against: seccomp; until it is, the units of systemd's own services
-# that confine them to the system calls they need confine nothing.
+# Every optional feature starts off (auto_features), and what is in use is
+# turned on.  cryptsetup is for dm-verity, which /usr and the extension
+# images are checked with; curl, xz and zlib for what downloads and
+# unpacks an update (importd), and so for sysupdate.  Of EFI: systemd-boot,
+# which starts the newest kernel on the partition a machine boots from,
+# and can count the boots of one that is new and go back to the one
+# before; the stub a kernel, its command line and what starts it are made
+# one file with (a unified kernel image), and ukify, which makes it.  A Mac
+# has EFI by U-Boot.  PAM: pam_systemd puts logins into logind's sessions,
+# and gives systemd's manager for each user (user@.service) and run0 their
+# logins.  polkit on: nothing is linked, and systemd asks polkit once that
+# is a package; until then a privileged request of a user other than root
+# is refused all the same.  The TPM on x86_64 only (case below).  Not yet
+# on, for want of what it is built against: seccomp; until it is, the
+# units of systemd's own services that confine them to the system calls
+# they need confine nothing.
 #
 # sbat-...: what a UKI and systemd-boot say of themselves to what may one
 #   day revoke them.

@@ -660,8 +660,10 @@ image no signature.
 A PC with Secure Boot on starts bunix through shim, signed by
 Microsoft, which starts systemd-boot signed with bunix's key
 (`images/signed-loader.nix`): the live stick, and what bunix-install
-puts on a PC's ESP.  A disk of `images/disk.nix` has no shim: a test
-machine's firmware is given the key itself.
+puts on a PC's ESP.  A disk of `images/disk.nix` has no shim, and its
+systemd-boot is unsigned: a PC starts it only with Secure Boot off.  Built
+with `secureBootEnrolment`, for a test machine, its systemd-boot is signed
+with the development key and gives the firmware that key itself.
 
 What is enforced, and what is not: nothing yet refuses a `/usr` that has
 no signature.  `/usr` is opened by the hash on the kernel's command

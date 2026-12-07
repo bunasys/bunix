@@ -6,10 +6,11 @@
 #
 # Cross-compiled on an x86_64 bunix machine, by bunix's own gcc, in two
 # stages: 1, a cross toolchain, and 2, tools that run on the target.  The
-# x86_64 seed is cross-compiled too, as the bootstrap is: its triplet (x86_64-bunix-linux-gnu) differs from this
-# machine's (x86_64-linux-gnu, from `gcc -dumpmachine`) in the vendor
-# field, which is enough for every configure to treat it as another
-# machine's and not look in this one's /usr.
+# x86_64 seed is cross-compiled too, as the bootstrap is: its triplet
+# (x86_64-bunix-linux-gnu) differs from this machine's (x86_64-linux-gnu,
+# from `gcc -dumpmachine`) in the vendor field, which is enough for every
+# configure to treat it as another machine's and not look in this one's
+# /usr.
 #
 #   ~/seed-<arch>/host     gawk and bison for this machine (glibc's build needs them)
 #   ~/seed-<arch>/cross    binutils and gcc that run here and produce the seed's code

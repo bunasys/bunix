@@ -215,7 +215,8 @@ each booted in QEMU, as `tools/install-test.sh` boots an install.
 Hardware schematics need real hardware for their drivers; QEMU only proves
 they install, merge and boot.
 
-Two checks are to run when the extensions are built:
+Two checks are planned for when the extensions are built; neither exists
+yet:
 
 - **No overlapping files.**  When two merged extensions ship the same path,
   overlay order silently decides which one wins.  The test fails if any two

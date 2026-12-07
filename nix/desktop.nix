@@ -525,7 +525,7 @@ let
       # release names
       qml_common = fetch sources.dms-qml-common;
       # the Go modules it is built with, as a module proxy lays them out
-      # (desktop/dms-go-modules.json)
+      # (desktop/dms-go-modules.json, which tools/go-modules.py writes)
       go_modules = goModules ./desktop/dms-go-modules.json;
     };
   };
