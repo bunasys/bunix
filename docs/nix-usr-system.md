@@ -456,8 +456,9 @@ What is there of it (`tools/boot-vm.sh disk`, a virtual machine):
   small script (`images/system/usr/bin/gpg`) around Sequoia's `sqv`
   (`base.sqv`, with OpenSSL for its cryptography).
   `tools/update-test.sh` goes through all of it in a virtual machine:
-  the list bunix 0.4.0 was published with, taken by the certificate the
-  system comes with; lists that are unsigned, signed by a stranger,
+  the list bunix 0.5.5 was published with, taken by the certificate the
+  system comes with, and a list with a post-quantum signature (ML-DSA)
+  by its own; lists that are unsigned, signed by a stranger,
   changed after signing, or past their day, each refused; a version
   whose kernel image is there for the other architecture only, not
   taken; an update, the restart into it, an update that cannot start,
