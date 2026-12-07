@@ -1,6 +1,6 @@
 unpack $src
 # Built with meson, with one more step than ../meson.sh has; the
-# arguments for UAPI.9's places are as there.  After them, the element's.
+# arguments for UAPI.9's places are as there.  After them, its own.
 meson setup build --prefix=/usr --bindir=bin --sbindir=bin --libdir=lib/$triplet \
     --libexecdir=lib --sysconfdir=/etc --localstatedir=/var --buildtype=release \
     --wrap-mode=nodownload \

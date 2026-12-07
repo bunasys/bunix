@@ -8,7 +8,7 @@
 # name the store; found in /usr/bin, sed is where the system will have it.
 # So these are built once more, by the system's gcc, and with the
 # toolchain they are what every later package is built with:
-# `buildEnvironment`, as bootstrap/build-env.bst is for a .bst element.
+# `buildEnvironment`.
 #
 # Stage 2's tools are still on PATH while these are built, after /usr/bin.
 # Each package is built with the ones before it already in /usr: coreutils
@@ -24,8 +24,7 @@ let
   sources = builtins.fromJSON (builtins.readFile ./sources.json);
   inherit (toolchain) glibc;
 
-  # The compiler's flags for a system package, as include/system.yml has
-  # them.  gcc already defaults to PIE and the stack protector.
+  # The compiler's flags for a system package.  gcc already defaults to PIE and the stack protector.
   compilerFlags = {
     CFLAGS = "-O2 -pipe -fno-plt";
     CXXFLAGS = "-O2 -pipe -fno-plt";
@@ -79,8 +78,7 @@ let
     env = { configure_arguments = "--disable-nls"; };
   };
 
-  # Without Perl's regular expressions (grep -P), which elements/base/grep.bst
-  # has: that needs pcre2.  bash: egrep and fgrep are scripts.
+  # Without Perl's regular expressions (grep -P): that needs pcre2.  bash: egrep and fgrep are scripts.
   grep = mkSystemPackage {
     name = "grep";
     source = sources.grep;

@@ -1,6 +1,6 @@
 # bunix-<architecture>-live.img: bunix on a USB stick, to start a machine
 # in memory and install bunix from (bunix-install): written whole to the
-# stick.  As 0.4.0's: the system it starts runs /usr from the stick, the
+# stick.  The system it starts runs /usr from the stick, the
 # release's own, checked against its hash block by block as it is read;
 # its root is in memory (root=tmpfs), and filled as an installed
 # system's is at its first boot.  The kernel image is an installed

@@ -14,7 +14,7 @@ printf '%s\n' rootsbindir=/usr/bin sbindir=/usr/bin libexecdir=/usr/lib > config
 
 # --libdir, libc_cv_slibdir: libraries, and the loader, in the directory
 #   named after the architecture.
-# --enable-kernel: as in project.conf (glibc-min-kernel)
+# --enable-kernel: the oldest kernel glibc is to run on
 ../configure \
     --prefix=/usr --libdir=/usr/lib/$triplet libc_cv_slibdir=/usr/lib/$triplet \
     --with-headers=$out/usr/include --enable-kernel=5.4 \

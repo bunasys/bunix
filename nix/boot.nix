@@ -1,4 +1,4 @@
-# What makes a bunix system boot, after elements/system/: the kernel;
+# What makes a bunix system boot: the kernel;
 # for Apple Silicon Macs their boot loader (aura), U-Boot, and the one
 # file of both that a Mac's ESP has; and for PCs the firmware of their
 # devices and their processors' microcode.

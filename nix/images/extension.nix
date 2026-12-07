@@ -1,8 +1,6 @@
 # A system extension: programs a machine does not need to run, which its
 # person asks for, as one image that systemd-sysext lays over /usr
-# (docs/updates.md; after include/sysext-image.yml and
-# elements/sysext/*-tree.bst).  images/devtools.nix is one, and shows the
-# call.
+# (docs/updates.md).  images/devtools.nix is one, and shows the call.
 #
 #   <name>_<version>.<architecture>.raw
 #
@@ -13,8 +11,8 @@
 # and only into the version it was made for: its libraries are that
 # system's.
 #
-# The architecture is in the file's name, where x86's had none: the two
-# are published side by side.
+# The architecture is in the file's name: the two are published side by
+# side.
 #
 # What a caller gets is two results:
 #

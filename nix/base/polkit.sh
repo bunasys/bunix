@@ -1,9 +1,9 @@
 unpack $src
 # Built with meson, with one more step than ../meson.sh has; the
-# arguments for UAPI.9's places are as there.  After them, the element's:
+# arguments for UAPI.9's places are as there.  After them, its own:
 # sessions are logind's, passwords PAM's (its rules include system-auth),
 # and members of wheel are the administrators.
-# polkitd_uid: not the element's.  The number of polkitd's account,
+# polkitd_uid: the number of polkitd's account,
 #   written out as every package's is (Fedora's for it): left out,
 #   sysusers picks one when an image is made, and the accounts of systemd
 #   after it each get another number than they had.

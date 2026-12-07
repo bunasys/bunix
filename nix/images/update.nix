@@ -1,6 +1,5 @@
 # One version of bunix as the files a machine downloads to become it
-# (docs/updates.md; after elements/system/usr.bst and tools/publish.sh's
-# list):
+# (docs/updates.md), which tools/publish.sh lists:
 #
 #   bunix_<version>.usr-<architecture>.<id>.raw             /usr's image
 #   bunix_<version>.usr-<architecture>-verity.<id>.raw      the hashes of its blocks

@@ -1,13 +1,13 @@
 # For a system package in Rust that cargo builds, and that needs nothing
-# else: what `kind: cargo` is to a .bst element, as autotools.sh is for
-# `kind: autotools`.  With nothing downloaded: cargo is given every crate.
+# else, as autotools.sh is for one configured the usual way.  With nothing
+# downloaded: cargo is given every crate.
 #
 # $crates is the crates the package is made of, each an archive: its
-# Cargo.lock, pinned (the element's `cargo2` source; base/x-crates.json).
-# $cargo_arguments is what the package adds (cargo-install-local in a .bst
-# element).  It is split at spaces: a package that needs an argument with
-# one in it, or another step, has a script of its own with these lines in
-# it, as base/bindgen.sh is (it patches a crate).
+# Cargo.lock, pinned (base/x-crates.json).
+# $cargo_arguments is what the package adds.  It is split at spaces: a
+# package that needs an argument with one in it, or another step, has a
+# script of its own with these lines in it, as base/bindgen.sh is (it
+# patches a crate).
 unpack $src
 
 # Cargo is given the crates as a directory of their sources, one

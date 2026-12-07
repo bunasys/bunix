@@ -1,5 +1,4 @@
 unpack $src
-# The element's arguments.
 # --with-privsep-path, --with-privsep-user: sshd handles a connection that
 #   has not logged in yet as the user sshd, inside an empty directory.
 # --disable-lastlog ... --disable-wtmpx: no records of logins in files

@@ -45,7 +45,7 @@ kind=$(basename $systemd_boot .efi)
 kind=${kind#systemd-boot}
 cp $systemd_boot tree/esp/EFI/BOOT/BOOT${kind^^}.EFI
 # The menu stays hidden, and lists only bunix: no entries for other
-# systems' loaders (as elements/system/esp.bst).
+# systems' loaders.
 printf '%s\n' 'timeout 0' 'console-mode keep' 'auto-entries no' > tree/esp/loader/loader.conf
 
 # A test machine with Secure Boot (disk.nix: secureBootEnrolment).  Its

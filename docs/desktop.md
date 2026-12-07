@@ -1,13 +1,12 @@
 # A graphical bunix: from boot to install
 
-This is the plan and the state of 0.4.0, which BuildStream built.  Its
-elements are kept, to port from, and no longer build.
+The desktop extension as Nix builds it, and the plan for a bunix used
+graphically from the first screen to the end of the install.
 
-## The port to Nix
+## The desktop extension
 
 The desktop extension (`nix/images/desktop.nix`, its packages in
-`nix/desktop.nix`) comes back in four steps, for both architectures;
-the next release waits for the last:
+`nix/desktop.nix`) was built in four steps, for both architectures:
 
 1. **First pixels** (done): Mesa, libinput and seatd, the text stack
    (FreeType, Fontconfig, HarfBuzz, FriBidi, cairo, pango), the fonts
@@ -37,7 +36,7 @@ the next release waits for the last:
    the extension; and libfuse 2, for the AppImages made with it -- so
    that an AppImage runs.  The extension is in releases
    (`sysupdate.d/54-desktop.transfer`, `desktop.feature`,
-   `tools/publish.sh`), and the elements it was ported from are gone.
+   `tools/publish.sh`).
    `tools/desktop-test.sh` opens Alacritty in the person's session, and
    has them mount a FUSE file system and read it.
 
@@ -48,21 +47,20 @@ it, so that the first boot shows the login screen.
 `tools/install-test.sh` installs one of its two disks with the desktop
 and starts it.
 
-What changed from 0.4.0:
+What it has, and does without:
 
 - **No GTK 4**, libadwaita, gtk4-layer-shell or graphene (gdk-pixbuf
-  is there for a Touch Bar's tiny-dfr), and
-  Alacritty for a terminal where 0.4.0 had Ghostty, which is a GTK
-  program.  GTK 3 is there for the desktop portal's backend alone
+  is there for a Touch Bar's tiny-dfr), and Alacritty for a terminal.
+  GTK 3 is there for the desktop portal's backend alone
   (docs/flatpak.md); nothing of the rest needs GTK.
 - **No browser.**  Hudhud was in the extension, and is not any more
   (2026-12-03): a person brings the browser they want.  It is built in
   its own repository since, bunasys/hudhud.
-- **Noto Serif for serif**, where 0.4.0 had Noto Naskh Arabic first,
-  which carries Latin letters too, and drew English serif text in them
-  (`files/fontconfig/58-bunix-fonts.conf`).  Arabic serif text is still
-  Naskh's.  And Kawkab Mono for Arabic in monospace, which was Noto Sans
-  Arabic's, a proportional face.
+- **Noto Serif for serif**, before Noto Naskh Arabic, which carries
+  Latin letters too, and would draw English serif text in them
+  (`files/fontconfig/58-bunix-fonts.conf`).  Arabic serif text is
+  Naskh's.  And Kawkab Mono for Arabic in monospace, before Noto Sans
+  Arabic, a proportional face.
 - **Both architectures.**  On a Mac, Mesa's asahi driver draws with the
   GPU, which the kernel's driver (built in: `nix/boot/linux/aarch64.config`)
   runs.  The Mesa of arm64 is Aurora's (`aurora-silicon/mesa`), whose
@@ -95,19 +93,18 @@ What changed from 0.4.0:
   stops before it changes anything, and points to tty2 or SSH.
 - **C.UTF-8 in the base system** (`nix/base.nix`, `c-utf8-locale`): the
   locale systemd gives every service and session, and logins over SSH
-  too, which 0.4.0 did not have compiled, so programs fell back to ASCII
-  (Qt warned of it).
+  too; without it programs fall back to ASCII (Qt warns of it).
 
-Status: plan (2026-11-04).  Phases 1 and 2 built, tested in QEMU and on
-real hardware (an Intel Coffee Lake desktop).
+Status of the goal below: plan (2026-11-04); "Phases" says what is
+there of it.
 
 ## The goal
 
 bunix boots to graphics with the Buna logo, runs on touch screens, and is
-used graphically from the first screen of the live ISO to the end of the
-install:
+used graphically from the first screen of the live stick to the end of
+the install:
 
-- the logo while the machine boots (live ISO and installed system);
+- the logo while the machine boots (live stick and installed system);
 - no wired network: a simple screen to join a Wi-Fi network;
 - a graphical installer: disk, time zone, host name, root password, a
   normal user;
@@ -117,29 +114,31 @@ install:
 - one command, `buna`, for the system's own jobs:
 
 ```
-buna install                    install from the live ISO (refused on an installed system)
+buna install                    install from the live stick (refused on an installed system)
 buna update                     update the system, with clear progress
 buna doctor                     check the system's health
-buna ext list                   the extensions (gcc, rust, swift, ...) and their state
+buna ext list                   the extensions (devtools, llvm, gcc, desktop) and their state
 buna ext enable|disable <name>
 ```
 
 ## What is there today
 
-- Kernel: every driver built in, no loadable modules.  Graphics only through
-  the firmware's framebuffer (simpledrm); no GPU drivers.  Wi-Fi drivers
-  for Intel, Atheros, Realtek, MediaTek and Broadcom built in, but no
-  firmware shipped (firmware/README.md).
+- Kernel: on x86-64, what every machine needs to boot built in, and the
+  drivers of GPUs, Wi-Fi, Bluetooth, sound and touch as signed modules,
+  with the firmware they load; on arm64, a Mac's drivers built in, and
+  no modules (docs/nix-usr-system.md, "What the image that boots lacks").
 - iwd for Wi-Fi, networkd and resolved for IP.
-- systemd 261 without logind, hostnamed, timedated, localed, userdb, hwdb.
-- Only root; its shell is fish.  No time zone data.
-- `bunix-install`, a text installer (docs/install.md).
+- logind, polkit and run0; a person's account in wheel, with bash or
+  fish; time zones.
+- `bunix-install`, a text installer, which asks *desktop or console*
+  (docs/install.md).
+- The desktop extension, above.
 
 ## Decisions
 
 | Question | Choice |
 | --- | --- |
-| Boot splash | Plymouth, a bunix theme with the Buna logo |
+| Boot picture | the Buna logo, drawn by systemd's stub and again by `boot-picture`; no splash program |
 | Kernel drivers | loadable modules (kmod), signed |
 | Admin access | run0 + polkit |
 | Compositor and shell | niri with DMS, a Quickshell (Qt/QML) shell; its login screen is dms-greeter, under greetd (`nix/desktop.nix`) |
@@ -304,104 +303,33 @@ The encrypted root (phase 6, below) is to protect the disk as a whole.
 Each phase ends with a QEMU test, and with a release when it changes the
 installed system.
 
-1. **Boot splash.**  Plymouth (with libpng, libdrm, libevdev, xkbcommon,
-   xkeyboard-config) and a bunix theme: the logo, centred, over a dark
-   background, with a spinner.  In the ISO's initramfs and in the installed
-   system's initrd; `quiet splash` on the command line; fbcon's deferred
-   takeover so the firmware's picture stays until Plymouth draws.  Works on
-   the firmware framebuffer, so it needs no GPU driver.
+1. **The boot picture** (done).  No splash program: the kernel image
+   carries the logo (`--splash`, files/branding/splash.bmp), systemd's
+   stub draws it before the kernel starts, and the kernel's console
+   writes nothing over it until there is text to write.  `boot-picture`
+   draws it again when a GPU's driver takes the screen
+   (docs/nix-usr-system.md, "What the image that boots lacks").
+   `tools/render-branding.sh` renders it from the SVG.  The boot menu is
+   hidden and lists only bunix (`timeout 0`, `auto-entries no`).
 
-   Built (2026-11-03): the UKI carries the logo (`--splash`,
-   files/branding/splash.bmp), so it appears as the boot image starts;
-   Plymouth's bunix theme (files/plymouth/bunix) shows the same picture in
-   the same place, with a spinner.  `tools/render-branding.sh` renders both
-   from the SVG.  The boot menu is hidden and lists only bunix
-   (`timeout 0`, `auto-entries no`): Windows starts from the firmware's
-   menu.  Ctrl+Alt+F2 to F6 open the console (logind's autovt@, a link to
-   console-shell@): root's shell until someone has a password, then a
-   login prompt.  What it took:
-   - Plymouth finds screens through udev's "seat" tag, set by logind's
-     rules: logind is now built and started.
-   - With a serial console on the command line Plymouth shows only its
-     text mode: `plymouth.ignore-serial-consoles`.
-   - `plymouth.use-simpledrm`: until there are GPU drivers (dropped in
-     0.1.9: early KMS loads them in the initrd).
-   - fbcon's deferred takeover needs `CONFIG_FB` (without its firmware
-     framebuffer drivers; simpledrm has the screen).
-   - rootfs.bst wires units itself, so Plymouth's were added there.
-   - Plymouth needs gettext's msgfmt (now in base) for its themes' titles.
+2. **Modules and firmware** (done, x86-64).  The drivers of what only
+   some machines have (GPUs: i915, xe, amdgpu, radeon; Wi-Fi, Bluetooth,
+   sound, touch) and every driver that loads firmware are modules,
+   signed with a key each kernel build makes and throws away
+   (`MODULE_SIG_FORCE`: no other module loads).  Of linux-firmware, what
+   GPUs, Wi-Fi, Bluetooth and wired network chips take, compressed, in
+   /usr.  Every machine gets the same signed /usr, so an installed system
+   has all the modules; only the ones for its own hardware load.  arm64
+   has no modules: a Mac's drivers are built in.
 
-2. **Modules and firmware.**  CONFIG_MODULES with kmod; modules signed at
-   build time with a throwaway key (the kernel enforces signatures under
-   Secure Boot).  GPU (i915, xe, amdgpu, nouveau), touch (hid-multitouch,
-   i2c-hid, Wacom, Goodix, Elan) and Wi-Fi drivers as modules.
-   linux-firmware, cut down to GPUs, Wi-Fi and Bluetooth and compressed, on
-   the ISO and in /usr.
-
-   Built (2026-11-03, release 0.1.4): kmod 34.3; the kernel's boot
-   drivers (disks, file systems, console, wired NICs that need no
-   firmware) stay built in, so the initrd needs no modules; GPU (i915, xe,
-   amdgpu, radeon, and QEMU's bochs and virtio-gpu), Wi-Fi, Bluetooth,
-   touch (hid-multitouch, i2c-hid, Wacom, Goodix, Elan, Intel ISH) and the
-   NICs that load firmware are modules: 113 of them, 15 MB.  Signed with a
-   key each kernel build generates and discards, `MODULE_SIG_FORCE`: no
-   other module loads, Secure Boot or not.  system/firmware.bst: 245 MB
-   of linux-firmware 20261019's 2 GB, zstd-compressed.  NVIDIA is left
-   out (nouveau needs NVIDIA's large GSP firmware; nova, the Rust
-   successor, is not ready).  Every machine gets the same signed /usr, so
-   the installed system has all the modules; only the ones for its own
-   hardware load.  What it took:
-   - Intel's I2C touch devices need pin control and GPIO, the DesignWare
-     I2C core and the common clock framework built in.
-   - The live UKI no longer fits in 1 GB of RAM (the ISO is 777 MB): the
-     boot tests use 2 GB, and the next step mounts /usr from the ISO.
-   - The `devel` extension became `gcc`.  A machine with `devel` enabled
-     sees no newer release ("No update needed": sysupdate takes a release
-     as complete only if it has every enabled feature's file), so
-     `devel` is turned off before the update.
-
-   **Then, before phase 3: the live ISO mounts /usr from the ISO.**
-   Built (2026-11-04, release 0.1.7): the live UKI's initrd finds the
-   medium by its label, attaches the signed dm-verity /usr image on it and
-   boots with root on tmpfs; the ISO is 640 MB and the live system uses
-   about 80 MB of RAM.  Release 0.1.7 also brought early KMS (i915, xe in
-   the initrd), CPU microcode, TPM2 measurements, zram swap, nftables and
-   OpenSSH, and kernel hardening (lockdown, Landlock, Yama); 0.1.8 the
-   admin tools (iproute2, rsync, GNU tar, pciutils, usbutils, nvme-cli,
-   smartctl, mokutil, cryptsetup, tzdata, hostnamed, timedated) and the
-   `devtools` extension (git, gdb, strace, file, unzip).  lsusb shows no
-   vendor names, and warns, until hwdb comes with phase 3.
-
-3. **Graphics stack**, in three steps, each tested in QEMU (llvmpipe) and
-   on the Intel test machine (iris).  No Xwayland at first, no Vulkan yet.
-   All of it goes into the `desktop` system extension
-   (sysext/desktop-content.bst), not the base: a console install leaves it
-   out, a desktop install merges it, the live ISO merges it from the stick
+3. **Graphics stack** (done): the `desktop` extension (above), not the
+   base: a console install leaves it out, a desktop install merges it
    (docs/schematics.md, "Desktop or console").  The kernel's GPU drivers,
    their firmware and hwdb stay in the base, which consoles need too.
 
-   - **3a. The drivers.**  Mesa 26.2 for Wayland: EGL, GBM, OpenGL ES;
-     iris and crocus (Intel), radeonsi (AMD), virgl (VMs), llvmpipe (the
-     CPU, when there is no supported GPU).  Mesa 26 compiles the Intel
-     drivers' OpenCL kernels while it builds, so it needs LLVM with clang,
-     SPIRV-Tools and the SPIR-V translator at build time; the system keeps
-     only libLLVM.  LLVM 22, the version Zig 0.17 needs (3c).  Wayland
-     1.26, wayland-protocols, libinput (mtdev; libwacom with 3c), seatd
-     and libseat, pixman, FreeType, Fontconfig; systemd's hwdb (device
-     quirks for libinput, names for lsusb).
-   - **3b. The compositor.**  niri, with its own static libdisplay-info,
-     and DMS on it: the first pixels, from a console with seatd.
-   - **3c. GTK4 and the terminal.**  glib, pango, harfbuzz, fribidi,
-     cairo, gdk-pixbuf, graphene, GTK4, libadwaita, gtk4-layer-shell;
-     Noto next to the Arabic fonts.  The terminal is Ghostty (libghostty),
-     built with Zig 0.17 from Ghostty's release tarball and its pinned
-     dependencies -- Zig is a build tool like clang, not part of the
-     system.  The test: Ghostty under the compositor, and an Arabic
-     window laid out right to left.
-
-4. **Users.**  polkit (with duktape), run0, logind sessions.  The live ISO
-   runs its screens as an unprivileged user; time zone data (tzdata) and
-   timedated, hostnamed.
+4. **Users** (done): polkit, run0, logind sessions, time zones; the
+   installer makes a person's account (docs/install.md).  Still to do:
+   the live stick runs its screens as an unprivileged user.
 
 5. **`buna`.**  A Rust program.  `update` and `ext` talk to sysupdated over
    D-Bus (systemd's `org.freedesktop.sysupdate1`, which reports progress);
@@ -410,8 +338,9 @@ installed system.
    network); `install` takes over `bunix-install`'s logic, which stays as
    the text-mode fallback until `buna install` passes the same tests.
 
-6. **The graphical first run.**  The ISO carries the `desktop` extension
-   and the live system merges it from the stick.  Planned: it starts
+6. **The graphical first run.**  The live stick carries the `desktop`
+   extension, for bunix-install to copy.  Planned: the live system
+   merges it from the stick, and starts
    niri with one app, full screen: welcome, network (Wi-Fi through iwd's
    D-Bus API when no cable is plugged in), then the installer (desktop or
    console, disk, encryption, time zone, host name, root password, user),
@@ -426,16 +355,16 @@ installed system.
    machine, and dm-verity under the signed UKI already guards it against
    changes (docs/updates.md).  The boot partition holds only signed UKIs;
    swap is zram, in memory.
-   - systemd-repart formats the root encrypted at first boot
-     (`Encrypt=` in `repart.d/10-root.conf`), as it creates it today.
+   - bunix-install formats the root encrypted, where it creates it
+     today; and systemd-repart, which makes the root of a disk image at
+     first boot, the same (`Encrypt=` in `repart.d/50-root.conf`).
    - Unlocked by the TPM, bound to Secure Boot (PCR 7) and to bunix's
      signed PCR policy, so an update needs no new enrolment; with a PIN by
      default (`systemd-cryptenroll --tpm2-with-pin`), so a stolen machine
      does not unlock itself.  Machines without a TPM 2.0 use a passphrase.
    - A recovery key, shown once in the installer (as text and a QR code),
      for a cleared TPM or a new main board.
-   - The initrd asks for the PIN or passphrase on the boot splash
-     (Plymouth), in Arabic or English.
+   - The initrd asks for the PIN or passphrase, in Arabic or English.
 
 7. **The installed desktop.**  A login screen, a niri session with DMS
    for the user (0.3.0), `buna update` as a graphical notification.
@@ -459,13 +388,7 @@ installed system.
   are virtual, and draw with llvmpipe.  The MacBook Pro M1 is the first
   to try it on, then an M3 or later Mac, which is what Aurora's Mesa is
   for.
-- Arabic text on the boot splash (Plymouth needs pango for that); phase 1
-  shows only the logo.
-- /usr's size: the graphics stack lives in the `desktop` extension, not in
-  /usr, so the base stays near today's 417 MB in its 1 GiB slots.  The
-  extension (perhaps 250 MB unpacked, 100 MB compressed) is one more file
-  per update for desktop machines, and on the ISO.
-- Headers for building against the desktop libraries (GTK apps) belong
+- Headers for building against the desktop libraries belong
   with `gcc` or in a `desktop-devel` extension: not decided.
 - An on-screen keyboard that handles Arabic.
 - A Mac's speakers: macaudio leaves them off until a speaker safety

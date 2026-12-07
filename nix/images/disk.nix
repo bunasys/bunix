@@ -1,6 +1,5 @@
 # A disk with bunix installed on it, as a file: for a virtual machine, and
-# as the pattern of what an installer does to a real disk.  After
-# elements/system/disk.bst.
+# as the pattern of what an installer does to a real disk.
 #
 #   nix-build /bunix/nix/images/disk.nix       (result: disk.raw)
 #   tools/boot-vm.sh disk                      (on the Mac: builds and boots it)
@@ -28,11 +27,11 @@
 #              or, without a signature, a test system
 #   espSize    the partition a machine boots from.  A kernel image is
 #              about 100 MB, and an update keeps the one before beside
-#              the new one: 1G, as x86 has for its kernel images.
+#              the new one: 1G.
 #   usrSlotSize, usrVeritySize
 #              a /usr slot: room for /usr to grow over later versions, and
 #              for the hashes of that much (1/128 of it, and as much
-#              again).  Twice x86's 1G and 16M.
+#              again).
 #
 # A test can ask for less of all three, to have less to build and copy:
 # the disk, at these sizes, is over 5 GB, whole in the builder's store for

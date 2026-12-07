@@ -11,9 +11,7 @@
 # what makes an extension (images/extension.nix).
 #
 # It is the usr/ and etc/ of `contents`, and of everything they need to
-# run, with bunix's configuration over them: files/rootfs's where the
-# system on x86 has the same (the list is below), images/system/ where
-# this one differs yet.
+# run, with bunix's configuration over them (images/system/).
 # Accounts are made of what the packages ask for, and units enabled as
 # the preset says, when the image is made (image.sh).
 #
@@ -129,52 +127,12 @@ stagedBuild {
   # erofs-utils: the file system of /usr's image.
   buildDepends = [ boot.linux base.systemd base.erofs-utils tools.bash tools.coreutils tools.tar tools.findutils tools.grep tools.sed tools.gzip ];
   env = {
+    # Its etc/machine-id is empty: the machine has a new id at every
+    # boot, unless its command line gives it one, and systemd does not
+    # take the boot for a first one.
     bunix_files = ./system;
-    shared_files = ../../files/rootfs;
-    # What is not listed is not here.  machine-id is empty: the machine
-    # has a new id at every boot, unless its command line gives it one,
-    # and systemd does not take the boot for a first one.
-    same_as_x86 = [
-      "etc/hostname" "etc/hosts" "etc/nsswitch.conf" "etc/shells" "etc/machine-id"
-      "etc/os-release" "etc/resolv.conf" "etc/iwd/main.conf"
-      "usr/lib/os-release"
-      "usr/lib/systemd/network/20-wired.network"
-      "usr/lib/systemd/network/25-wireless.network"
-      "usr/lib/systemd/resolved.conf.d/bunix.conf"
-      "usr/lib/systemd/timesyncd.conf.d/bunix.conf"
-      "usr/lib/systemd/system/console-shell@.service"
-      # /usr/local, where `make install` puts software built on the
-      # machine, is on the root partition: /usr is a read-only image, and
-      # has a link there (system/usr/local)
-      "usr/lib/tmpfiles.d/usrlocal.conf"
-      "usr/lib/systemd/system/systemd-sysusers.service.d/bunix.conf"
-      # PAM's rules, by the package whose programs ask.  A program with
-      # none of its own gets "other", and is refused.
-      # every program's: how a password is checked and kept, what a login is
-      "usr/lib/pam.d/system-auth" "usr/lib/pam.d/system-login" "usr/lib/pam.d/other"
-      # util-linux-login's
-      "usr/lib/pam.d/login" "usr/lib/pam.d/runuser" "usr/lib/pam.d/runuser-l"
-      # openssh's, and what its rules run to check the account: without
-      # that script no key logs in
-      "usr/lib/pam.d/sshd" "usr/lib/bunix/ssh-account-locked"
-      # the firewall: its rules, the unit that loads them, and what opens
-      # sshd's ports in it while sshd runs (its sshd.service, in system/)
-      "usr/lib/bunix/firewall.nft" "usr/lib/bunix/firewall-load"
-      "usr/lib/systemd/system/nftables.service"
-      "usr/lib/bunix/sshd-firewall"
-      # shadow's.  (x86 has rules for useradd and its kin as well, which
-      # those tools never open.)
-      "usr/lib/pam.d/passwd" "usr/lib/pam.d/chpasswd"
-      # whose signature on a list of update files is taken: the release
-      # key's (docs/updates.md)
-      "usr/lib/systemd/import-pubring.pgp"
-      # the gpg systemd runs to check it, which is not GnuPG: a script
-      # that hands the check to sqv
-      "usr/bin/gpg"
-    ];
     # passwd: a user changes their own password, in /etc/shadow, which
-    # only root may write (PAM asks for the old one first).  As
-    # elements/system/usr.bst.
+    # only root may write (PAM asks for the old one first).
     # chsh: the same for their shell, in /etc/passwd (system/usr/lib/pam.d/chsh).
     set_user_id = [ "usr/bin/passwd" "usr/bin/chsh" ];
     inherit version;

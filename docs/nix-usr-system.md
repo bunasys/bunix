@@ -19,8 +19,9 @@ tests of installing and updating run for both: aarch64's machine on the
 Mac, x86_64's on an x86_64 builder, in QEMU with KVM ("QEMU, for a
 machine with EFI").
 
-`docs/nix-bootstrap.md` ends with an open question: how bunix's packages
-and its `/usr` image come out of the store.  This is the answer.
+`docs/nix-bootstrap.md` has how the store's toolchain starts, from a
+seed.  This is how bunix's packages and its `/usr` image come out of the
+store.
 
 ## The decision
 
@@ -40,7 +41,7 @@ system made as below.
 | | Bootstrap package | System package |
 |---|---|---|
 | Is | stage 1 and stage 2 | everything in a bunix image, and the tools that build it |
-| Made by | `mkPackage` (`nix/package.nix`) | `mkSystemPackage` (`nix/system-package.nix`) |
+| Made by | `mkPackage` (`nix/bootstrap/package.nix`) | `mkSystemPackage` (`nix/system-package.nix`) |
 | Prefix | its own store path | `/usr` |
 | Built in | Nix's sandbox | a staged root, inside Nix's sandbox |
 | Finds its libraries by | paths recorded in it | the loader's default: `/usr/lib/<triplet>` |
@@ -59,25 +60,20 @@ seed ─ stage 1 (store: glibc, binutils, gcc)
 ```
 
 glibc, binutils, gcc and about fifteen tools are built twice: once to
-build with, once to ship.  `elements/bootstrap/` does the same today.
+build with, once to ship.
 
 A group of packages built before the system has tools of its own says so
 once, where the group is defined (`bootstrapTools`): stage 1's and stage
 2's programs are then on PATH after `/usr/bin`.  The toolchain and the
 tools have them; the packages after do not, and their authors never
 meet the idea.  Those are built with `buildEnvironment`: the system's
-compiler and tools, as BuildStream's elements are with
-`bootstrap/build-env.bst`.
+compiler and tools.
 
 The compiler of those packages is gcc.  The kernel is the first thing
 built with clang (below); the direction is clang for everything but
 glibc, a group of packages at a time.
 
-The tools are GNU's, and an image ships the same ones: GNU coreutils in
-place of uutils', and no BusyBox.  What BusyBox supplied (grep, sed, awk,
-tar, gzip, wget, ip, traceroute, which, strings, lsof) comes from GNU's
-packages, already among the tools, and from iproute2, curl and a few
-small packages, to be ported.
+The tools are GNU's, and an image ships the same ones.
 
 There was a stage 3: a complete toolchain in the store's layout, with
 packages built by it.  Nothing of the system was built with it, and it
@@ -86,8 +82,7 @@ is removed.
 ## How a system package is built
 
 A build needs its dependencies at `/usr`, and each is somewhere else: a
-store path of its own.  So a build starts by **staging** (`nix/stage.sh`),
-as BuildStream does:
+store path of its own.  So a build starts by **staging** (`nix/stage.sh`):
 
 1. it enters a user namespace of its own, in which it may mount;
 2. it lays the `usr/` of every dependency over the others, as one
@@ -109,13 +104,13 @@ needed.
   winner would be whichever package's store hash sorts first.)
 - **The build is root, and nobody.**  Root inside its namespace, which is
   what lets it mount; no user at all outside.  A recipe that insists on
-  not being run as root is told otherwise, as the `.bst` elements for
-  coreutils and tar already do.
+  not being run as root is told otherwise, as coreutils' and tar's are
+  (`FORCE_UNSAFE_CONFIGURE`, `tools.nix`).
 - **Owners, set-user-id and capabilities are not a package's.**  A build
   cannot give a file to another user or make it set-user-id, and the
   store would not keep either.  They are applied when an image is put
-  together, as `elements/base/util-linux.bst` notes today: set-user-id
-  from the image's own list (`set_user_id`, `images/system.nix`).
+  together: set-user-id from the image's own list (`set_user_id`,
+  `images/system.nix`).
 - **An account is a package's to ask for, and the image's to make.**  A
   package that needs one installs a line in `/usr/lib/sysusers.d/`,
   systemd's format, with the id written out:
@@ -134,7 +129,7 @@ which depends on it.  A package with a C++ program depends on
 (`nix/tests/usr-cxx-package`).
 
 A package made from another's result has a `version` where others have a
-`source`.  BuildStream does this with a `filter` element.
+`source`.
 
 ## A program built elsewhere
 
@@ -147,16 +142,15 @@ libraries among their `depends`.
 They are rustc, cargo, rustfmt, the standard library and its source, as
 the Rust project publishes them, each archive pinned.  They are in
 `/usr/lib/rust`, where rustc finds its libraries beside itself, with
-links in `/usr/bin`.  `elements/bootstrap/rust.bst` builds Rust from
-source with such a download as its seed; that is not ported.
+links in `/usr/bin`.  Rust is not built from source here.
 
 Two more, both in the devtools extension only.  Nix: the one program,
 linked with all it needs, as the Nix project's own builds publish it;
 building it here is Nix and ten libraries this system does not have
 yet.  It is going away (#46): a machine's Nix is `bunix tools add
 nix`'s, upstream's latest release in `/nix` (`docs/tools.md`).  Its source is a build of their build server, named by its number,
-which that server may not keep for ever.  And Firecracker, for x86_64,
-as on x86: its makers' release.
+which that server may not keep for ever.  And Firecracker, for x86_64:
+its makers' release.
 
 ## QEMU, for a machine with EFI
 
@@ -167,9 +161,7 @@ EFI starts it: Firecracker has no firmware, so it starts a kernel and
 never systemd-boot or a unified kernel image, and nothing in it counts
 the tries of an update.  What is not built here is the firmware QEMU
 gives its machines (EDK II for EFI, SeaBIOS, the cards' ROMs): the
-files QEMU's source carries, built by its project.  Not tracked for new
-versions: what looks for them reads `upstreams.yml`, by element, and
-QEMU, libslirp and libfdt have none.
+files QEMU's source carries, built by its project.
 
 On a builder whose own `/usr` is another
 system's, `tools/nix-builder/with-usr.sh` runs it with `/usr` made of
@@ -378,11 +370,11 @@ Open:
 
 ### Where this is going
 
-What bunix is on x86 (`docs/updates.md`,
-`files/rootfs/usr/lib/repart.d`, `sysupdate.d`): `/usr` read-only on a
-partition of its own, in two slots of 2 GB, one running and one to go
-back to, written by systemd-sysupdate; extensions as sysext; and a
-writable root partition with `/etc`, `/var` and `/home`.
+A system on a disk (`docs/updates.md`, `images/system/usr/lib/repart.d`,
+`sysupdate.d`): `/usr` read-only on a partition of its own, in two slots
+of 2 GB, one running and one to go back to, written by
+systemd-sysupdate; extensions as sysext; and a writable root partition
+with `/etc`, `/var` and `/home`.
 
 What is there of it (`tools/boot-vm.sh disk`, a virtual machine):
 
@@ -410,7 +402,7 @@ What is there of it (`tools/boot-vm.sh disk`, a virtual machine):
   built into systemd.
 - **udev told of the device.**  `dm-udev-rules`, the device mapper's own
   rules: without them systemd waits for ever for `/dev/mapper/usr`.
-- **A disk.**  `images/disk.nix`, after x86's: the partition a machine
+- **A disk.**  `images/disk.nix`: the partition a machine
   boots from, with systemd-boot and the kernel image; `/usr` slot A, with
   the system's image, its hashes and the signature; slot B, empty, for
   the next update; and no root partition, which systemd-repart makes at
@@ -424,14 +416,13 @@ What is there of it (`tools/boot-vm.sh disk`, a virtual machine):
 - **Installing.**  `bunix-install <directory>`, on a system started in
   memory, puts the version whose files the directory has
   (`images/update.nix`) on a disk: into free space, in place of a
-  partition or of an earlier Linux, or over a whole disk.  It is x86's
-  (`files/rootfs/usr/bin/bunix-install`, `docs/install.md`) with what its
-  first lines list changed: the kernel images on the ESP, no firmware
-  boot entry, nothing of Apple's deleted and never a Mac's whole disk,
-  what an Apple Silicon Mac's boot loader loads from the ESP ("A Mac
-  starts from its disk"), the person's choice of bash or fish, and of
-  the desktop or the console where the directory has the desktop
-  extension (`docs/desktop.md`).  It asks for the machine's
+  partition or of an earlier Linux, or over a whole disk
+  (`docs/install.md`).  The kernel images go on the ESP where it has
+  room; nothing of Apple's is deleted, and never a Mac's whole disk;
+  an Apple Silicon Mac's ESP gets what its boot loader loads from it ("A
+  Mac starts from its disk"); the person chooses bash or fish, and the
+  desktop or the console where the directory has the desktop extension
+  (`docs/desktop.md`).  It asks for the machine's
   name and one account, an administrator; root's is locked.  The root
   partition it makes ends where the next partition begins: free space
   right after the chosen place becomes bunix's, since systemd-repart
@@ -452,9 +443,8 @@ What is there of it (`tools/boot-vm.sh disk`, a virtual machine):
   the files a machine downloads: the three partitions of a `/usr` slot,
   each named by the id its partition is to have, and the kernel image.
   A disk is made of the same files.  The system says where to get them
-  (`system/usr/lib/sysupdate.d`, after x86's, with `%a` for the
-  architecture, in the kernel image's name too, which x86's published
-  one does not have yet): sysupdate writes a
+  (`system/usr/lib/sysupdate.d`, with `%a` for the architecture, in the
+  kernel image's name too): sysupdate writes a
   new `/usr` into the slot that is not running, and its kernel image last,
   with three tries in its name.  systemd-boot counts them down;
   `systemd-boot-check-no-failures` says what a good boot is (no unit
@@ -462,8 +452,9 @@ What is there of it (`tools/boot-vm.sh disk`, a virtual machine):
   version that never gets there in three starts is gone back from; one
   that starts with a unit failed runs, and uses up a try at each start.
   The list of a version's files is signed (OpenPGP), and checked before
-  anything is written: systemd runs `gpg` for that, which here is x86's
-  small script around Sequoia's `sqv` (`base.sqv`, with Botan linked in).
+  anything is written: systemd runs `gpg` for that, which here is a
+  small script (`images/system/usr/bin/gpg`) around Sequoia's `sqv`
+  (`base.sqv`, with Botan linked in).
   `tools/update-test.sh` goes through all of it in a virtual machine:
   the list bunix 0.4.0 was published with, taken by the certificate the
   system comes with; lists that are unsigned, signed by a stranger,
@@ -515,8 +506,9 @@ What a machine does not need to run, and its person may ask for, is an
 extension: an image that systemd-sysext lays over `/usr`
 (`docs/updates.md`).  `images/extension.nix` makes one of a list of
 packages: their files and those of all they need to run, without what
-`/usr` has already, and, so far, without what is for building (x86's
-gcc extension is for that, and is not ported).  The image is a
+`/usr` has already, and without headers, static libraries, pkg-config
+and cmake files, but those an extension keeps (`keep`: the gcc
+extension keeps the C++ library's).  The image is a
 small disk of three partitions, as a `/usr` slot is three: the file
 system, the hashes of its blocks, and the root hash, signed by
 `tools/sign.sh` as `/usr`'s is.  A system merges only an image that is
@@ -525,7 +517,7 @@ extension of its own version.  (A directory that root puts where
 extensions are looked for is merged as it is.)
 
 `images/devtools.nix` is the first: git, gdb, strace, file, libarchive's
-bsdtar and unzip, as on x86; Node.js 24 with npm and corepack; Nix,
+bsdtar and unzip; Node.js 24 with npm and corepack; Nix,
 with its daemon, for one more release (`bunix tools add nix` has taken
 its place, `docs/tools.md`); and on x86_64 Firecracker.
 The image for arm64 is about 134 MiB, more than half of it Node.
@@ -547,7 +539,7 @@ no sanitizers, coverage or OpenMP.  The headers of the C library
 and of the system's own libraries are the system's already, an image
 being of whole packages.  About 300 MiB for arm64.  What is built is
 installed in `/usr/local`, a link in the image to `/var/usrlocal` on
-the root partition, as on x86.  `/usr/local/bin` is on a login's `PATH`,
+the root partition.  `/usr/local/bin` is on a login's `PATH`,
 before `/usr/bin` (pam_env, `usr/lib/bunix/login-environment`; tried
 over SSH, not at the console), and not on a service's.  Its libraries
 are not where the loader and pkgconf look: a build that is to find them
@@ -599,12 +591,11 @@ A machine that has asked takes a version only together with that
 version's extension, as one update, and has it merged at every boot.
 Two versions' extensions are kept, as two of `/usr` are, in
 `/var/lib/bunix/extensions`; what is merged is the running version's
-(`/usr/lib/bunix/extensions-of-this-version`).  x86 keeps them where
-systemd-sysext looks, which takes the newest: after an update, and
-after going back from one, that is not the running version's, and none
-is merged.
+(`/usr/lib/bunix/extensions-of-this-version`): where systemd-sysext
+looks, it would take the newest, which after an update, and after going
+back from one, is not the running version's, and none would be merged.
 Its file is published with the architecture in its name
-(`devtools_<version>.arm64.raw`), where x86's had none.
+(`devtools_<version>.arm64.raw`).
 
 Nix's store is `/nix`, on the root file system, made when its socket is
 first started; its settings are copied to `/etc/nix/nix.conf` where the
@@ -618,9 +609,9 @@ extension is there (`systemd-sysext.service.d/bunix.conf`).
 its programs after the restart, and checks that what is in its place is
 not merged when it is not signed, or signed as of another hash.
 
-Not ported: the gcc, rust and swift extensions.  The desktop extension
-is being ported (docs/desktop.md, "The port to Nix"), and is in no
-release yet.
+Two more extensions are made the same way: `images/gcc.nix`, gcc and
+the build tools of every bunix package, what bunix itself is built
+with; and `images/desktop.nix`, the desktop (docs/desktop.md).
 
 ### Who signs
 
@@ -666,11 +657,11 @@ Boot on, and changes a few bytes of the kernel image on its disk, which
 the firmware then refuses.  A Mac has no Secure Boot, and its kernel
 image no signature.
 
-No machine checks this signature yet.  Those that would, PCs installed
-from 0.4.0 or before with shim and bunix's key, take no Nix-built
-release (`docs/release.md`); and a disk this builds has no shim, and a
-systemd-boot that is not signed, so a PC starts it only with Secure
-Boot off.  Both are to come.
+A PC with Secure Boot on starts bunix through shim, signed by
+Microsoft, which starts systemd-boot signed with bunix's key
+(`images/signed-loader.nix`): the live stick, and what bunix-install
+puts on a PC's ESP.  A disk of `images/disk.nix` has no shim: a test
+machine's firmware is given the key itself.
 
 What is enforced, and what is not: nothing yet refuses a `/usr` that has
 no signature.  `/usr` is opened by the hash on the kernel's command
@@ -685,15 +676,8 @@ tools/boot-vm.sh disk`): given a copy of `/usr` and its signature,
 development key, which only the system, not the kernel, has the
 certificate of.
 
-bunix's key is the one x86 signs with.  x86 still reads it from a file
-(`keys/verity.key`, never committed), which puts it in BuildStream's
-cache; `docs/updates.md` has moving that off the build host as work to
-do.  While that file is in a checkout that a builder is given to read
-(`tools/nix-builder/lima.yaml` gives it the whole repository), the key
-is within a build's reach whatever this side does: it belongs outside
-the checkout, once the password manager has it.  The certificate is
-also the kernel's built-in one, which is more than a key for images
-should be vouching for, as on x86.
+bunix's certificate is also the kernel's built-in one, which is more
+than a key for images should be vouching for.
 
 What the check of `/usr` does not cover: `/etc` is on the root partition,
 unchecked, and whoever can write the disk can change what runs through
@@ -714,7 +698,7 @@ cable.  The free space is the two slots.
 
 Nix learns what a bootstrap package needs at run time by finding store
 paths in it.  A system package has none in `usr/` or `etc/`, by design.
-What it needs is written down, as in a `.bst` element:
+What it needs is written down:
 
 - `depends`: needed to run, and so in any image that has the package;
 - `buildDepends`: staged for the build only.
@@ -753,14 +737,12 @@ over it, packed by the kernel's `gen_init_cpio` as an initramfs, and its
 (`nix/images/extension.nix`) is the same union without what the system
 has.
 
-systemd is its init system.  bunix's configuration is `files/rootfs`'s
-where the system on x86 has the same (the network's files, the journal,
-the console's unit), and `images/system/` where this one differs yet:
-which units run (one preset file, applied when the image is made, the
-result kept in `/usr`), sshd's unit with
-its keys in `/var`, a console script with bash where x86's has fish,
-a journal that is on disk only where there is one,
-and an address asked for by the network card's own.  systemd's own tools make the
+systemd is its init system.  bunix's configuration is in
+`images/system/`: the network's files, the console's unit and its
+script, which units run (one preset file, applied when the
+image is made, the result kept in `/usr`), sshd's unit with its keys in
+`/var`, a journal that is on disk only where there is one, and an
+address asked for by the network card's own.  systemd's own tools make the
 accounts, enable the preset's units and compile udev's hardware database
 on the tree before it is packed.  The same script (`images/image.sh`)
 makes `images/initrd.nix` of fewer packages.  It refuses a file that is
@@ -783,7 +765,8 @@ nix/
                               (but crates: base/bindgen-crates.json,
                               base/sqv-crates.json, boot/aura-crates.json)
   architecture.nix            the library directory's name and the loader's path
-  release.nix                 the version being built
+  release.nix  release-version
+                              the version being built
   bootstrap/                  the store: seed.nix sh.nix package.{nix,sh}
                               stage1.nix stage1/ stage2.nix stage2/
   stage.{nix,sh}              a build with /usr made of system packages
@@ -792,7 +775,7 @@ nix/
                               the recipe of an ordinary package
   toolchain.nix  toolchain/   glibc, binutils, gcc
   tools.nix      tools/       what a build runs
-  base.nix       base/        after elements/base/; the porting rule is at its top
+  base.nix       base/        the system's packages; how one is written is at its top
   boot.nix       boot/        the kernel and its device trees; the boot
                               loader of Apple Silicon Macs, U-Boot, and
                               the file of both that a Mac's ESP has
@@ -822,7 +805,8 @@ disk.nix    (disk.sh)   <-  update.nix
 extension.nix (extension-parts.sh, extension.sh)
                         <-  packages, system.nix's usr-paths, a signature
                         ->  <name>_<version>.<architecture>.raw
-devtools.nix  llvm.nix  the extensions so far, by extension.nix
+devtools.nix  llvm.nix  gcc.nix  desktop.nix
+                            the extensions, by extension.nix
 system/  initrd/            bunix's own configuration of the first two
 ```
 
@@ -859,7 +843,7 @@ tools/mac-stage1.sh <id of the ESP> [try | put root@<address>]
 - **Owners.**  A file that is another account's than root's has no list
   to be on, and nothing that applies one, as set-user-id has
   (`images/image.sh`); none is needed so far.  And PAM's helper that
-  checks a password is not set-user-id, as on x86: it cannot check one
+  checks a password is not set-user-id: it cannot check one
   for a program that is not root's.
 - **Account ids.**  Each is a number in its package's script, and two
   packages with the same one are only found out when an image has both.
@@ -871,7 +855,7 @@ tools/mac-stage1.sh <id of the ESP> [try | put root@<address>]
   staged and its `var/` is not; recipes remove the `var/` and `run/` they
   install, and systemd-tmpfiles makes what programs keep state in.  `/etc`
   on a disk is filled from a copy in `/usr`, once: a default that changes
-  in a later `/usr` does not reach a file already copied, as on x86.
+  in a later `/usr` does not reach a file already copied.
   sshd's keys are in `/var/lib/sshd` only because `/etc`, in memory, is
   not kept.
 - **An extension that is refused fails the boot.**  An image where
@@ -885,8 +869,7 @@ tools/mac-stage1.sh <id of the ESP> [try | put root@<address>]
   `/etc` from the copy in `/usr`, and nothing makes sure those files are
   on the disk before going on: for some seconds a machine that loses
   power is left with empty files in `/etc` (seen in
-  `tools/install-test.sh`: no message bus at the next start).  x86 fills
-  `/etc` the same way.
+  `tools/install-test.sh`: no message bus at the next start).
 - **A package in two parts, for running and for building against.**  An
   image with glibc has its headers and static libraries; one with ncurses
   has its .pc files.  gcc is split by hand (above); the rest are not.
@@ -900,11 +883,6 @@ tools/mac-stage1.sh <id of the ESP> [try | put root@<address>]
 - **Locales.**  glibc has none compiled but C.UTF-8 (base.nix,
   c-utf8-locale).  Time zones are IANA's tzdata, compiled with glibc's
   zic (base.nix, tzdata), and the installer asks for one.
-- **How many recipes port unchanged.**  Of the first seven from
-  `elements/base/`, six did; util-linux needed one argument.  systemd is
-  ported with what needs a library not yet here turned off
-  (`base/systemd.sh`).  The claim is "nearly all" until many more have
-  been ported.
 - **Python's modules.**  The Python that builds run has only the modules
   that need no library.  zlib's is a package of its own, compiled from
   Python's source and laid over it (`base/python-extension.sh`), and
@@ -914,15 +892,15 @@ tools/mac-stage1.sh <id of the ESP> [try | put root@<address>]
 - **A disk is not the same disk twice.**  `images/disk.nix` built again
   of the same things differs (`nix-build --check` says so), in the
   partition a machine boots from: a FAT file system has a serial number
-  and times of its own making.  x86's is the same.  What matters of it
+  and times of its own making.  What matters of it
   is the same: `/usr`'s image and its hash are, and so is the kernel
   image.
 
 ## What the image that boots lacks
 
 It is systemd with a network (networkd, resolved, timesyncd), Wi-Fi
-(iwd), sshd, and accounts as x86 has them: PAM with x86's rules
-(`files/rootfs/usr/lib/pam.d`), logins that are sessions of logind's,
+(iwd), sshd, and accounts: PAM's rules
+(`images/system/usr/lib/pam.d`), logins that are sessions of logind's,
 shadow's tools, and a console that is root's shell until root has a
 password and a login prompt from then on
 (`BUNIX_CHECK_SCRIPT=tools/vm-checks/accounts.sh tools/boot-vm.sh disk
@@ -937,7 +915,7 @@ user's shell, and root's, is bash.  The two programs are set-user-id, and
 the only ones.  A Nix build may not make a file so; the image says they
 are, where it describes each file: /usr's file system is made of an
 archive, which names a mode for every file, and not of the tree.
-Its firewall (`files/rootfs/usr/lib/bunix/firewall.nft`, loaded by
+Its firewall (`images/system/usr/lib/bunix/firewall.nft`, loaded by
 nftables.service) lets in only what answers the machine's own
 connections, a client's few needs (ICMP, DHCP, mDNS), and sshd's port
 while sshd runs (`tools/vm-checks/firewall.sh`).  It has no locales but
@@ -966,9 +944,8 @@ device trees.  What has run on a Mac is in "On a Mac"; the Mac mini's
 parts (Ethernet, the display on USB-C) have not.
 
 On x86_64 the kernel is the same source with the architecture's own
-default configuration and `boot/linux/x86_64.config`, which is the
-kernel of bunix on x86 so far (`files/linux/x86_64.fragment`); the
-file's first lines list what differs.  What every machine needs to
+default configuration and `boot/linux/x86_64.config`, which has what
+bunix adds to it.  What every machine needs to
 boot is built in.  The drivers of what only some machines have (GPUs,
 Wi-Fi, Bluetooth, sound, touch), and every driver that loads firmware,
 are modules in `/usr/lib/modules`, which udev loads for the hardware it
@@ -1031,7 +1008,7 @@ depmod, which a Mac's does not.  Built on the x86_64 builder, it has started the
 emulated PC (QEMU on the Mac, with no hypervisor): from memory, and from
 a disk of `images/disk.nix` through EFI firmware, systemd-boot and the
 kernel image, with `/usr` checked against its hash and the root
-partition made at the first start (whose rule gets x86's `/lib64` link
+partition made at the first start (whose rule gets x86-64's `/lib64` link
 when the image is made: `images/image.sh`).  Nothing else of it is tried
 there: the tests that install, update and go back (`tools/`) run on a
 Mac, for aarch64.  And a PC's serial port has no shell on it: the
@@ -1040,9 +1017,8 @@ and of an Arm virtual machine.
 
 Aurora's source is at Linux 7.3.0 and does not follow the 7.3.x
 releases that carry fixes (2026-11-21: its branch says 7.3.0 at our
-commit and at its head).  That is to be settled before a system for
-x86, which so far has a kernel from kernel.org's long-term line, is
-published with this one.
+commit and at its head).  x86-64's kernel is built from the same source,
+so it lags the same way.
 
 On a Mac, firmware is the machine's, not a package: Apple's Wi-Fi firmware is in
 each Mac's own macOS, and is added to the image when that Mac is booted

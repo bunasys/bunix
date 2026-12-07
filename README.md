@@ -10,7 +10,9 @@ A bunix system does not run from a Nix store: it has no `/nix`, its
 programs are in `/usr`, and they find their loader and libraries at the
 usual paths.  Nix is what builds it.  Each package is built in a sandbox
 that has only the packages it declares, from sources pinned by checksum
-(`nix/sources.json`), with a toolchain bootstrapped here.
+(`nix/sources.json`), with a toolchain bootstrapped here.  (Up to
+0.4.0, bunix was built by BuildStream, for x86-64 alone; that build is in
+git at `v0.4.0`.)
 
 ## Using a release
 
@@ -129,6 +131,8 @@ tools/desktop-test.sh               merge the desktop extension, bring up the lo
 ## Documents
 
 - `docs/nix-usr-system.md`: the design, what works, and what does not yet.
+- `docs/install.md`: what `bunix-install` does to a disk, next to
+  Windows or macOS or alone.
 - `docs/release.md`: making a release.
 - `docs/updates.md`: how a running system is updated and extended.
 - `docs/tools.md`: Homebrew and Nix, installed with `bunix tools`.
@@ -152,27 +156,3 @@ signed outside the build, which is given the signature
 | image key (`keys/verity.crt`) | the hash of `/usr`, and of each extension (`tools/sign.sh`) | the kernel, which has the certificate built in |
 | release key (OpenPGP) | the list of a release's files (`tools/sign-list.sh`) | sysupdate: `import-pubring.pgp` in the system |
 | Secure Boot key (`keys/secureboot.crt`) | x86-64's kernel images, the live stick's, and systemd-boot, which shim starts (`tools/sign-kernel-image.sh`) | PCs that enrolled it with shim (MokManager, `bunix.cer`): 0.4.0's, and installs of 0.5.2 and later |
-
-## Not ported from BuildStream yet
-
-bunix was built by [BuildStream](https://buildstream.build) up to 0.4.0,
-for x86-64 alone.  An element is removed from `elements/` once Nix builds
-what it built, and BuildStream's tooling is gone; what is left there is
-kept to port from, and no longer builds:
-
-- the gcc, rust and swift extensions; Rust built from source, Go and Zig;
-- of 0.4.0's desktop, what the Nix one does without: GTK 4 and Ghostty
-  (Alacritty is its terminal), grim, and Plymouth's boot splash;
-- programs of the x86-64 system that the Nix one does not have: BusyBox
-  and uutils' commands, bind, nftables, WireGuard's tools, neovim, less,
-  htop, ripgrep, rsync, the time zones, and tools for a PC's hardware;
-- the tests of these (`elements/tests/`, and `tools/boot-test.py` with
-  its checks).
-
-Four elements stay though Nix builds their part, for what they still
-have beyond it: the kernel's (BTF, its types for BPF tools), the
-initrd's (graphics drivers, Plymouth's boot splash), the ESP's (shim)
-and the root file system's (what the x86-64 system is made of).  Three that are gone have no package of the same extent: the full
-Python of a running system, and the tool that signed a release's list
-with the SQLite it needed.  Like every removed element they are in git:
-`git show v0.4.0:elements/base/python.bst`.

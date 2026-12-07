@@ -33,7 +33,7 @@ find $firmware -maxdepth 1 -xtype l -delete
 # (images/image.sh), and those boards' Wi-Fi goes without.
 find $firmware -name '* *' -print -delete
 
-# Not as the element, which dropped every link that led nowhere: inside
+# Links that lead nowhere are kept: inside
 # what is kept, such a link is a file some machine asks for and would
 # not get (the sensor hubs of three makers' laptops were, before their
 # directories joined the list above).

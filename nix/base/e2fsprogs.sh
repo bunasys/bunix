@@ -1,5 +1,5 @@
 unpack $src
-# The element's arguments: libuuid and libblkid are util-linux's; no FUSE,
+# libuuid and libblkid are util-linux's; no FUSE,
 # no translations, nothing for cron, systemd or udev.
 ./configure $configure_for_usr \
     --disable-static --disable-nls --disable-libuuid --disable-libblkid \

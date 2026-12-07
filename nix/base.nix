@@ -1,35 +1,27 @@
-# Packages of a bunix system, after elements/base/: each is built with the
-# system's own compiler and tools (tools.nix), and nothing of the bootstrap.
-# The exceptions are under "Programs built elsewhere".
-#
-# An element is removed once it is ported, so most of those named here
-# are gone from elements/: `git show v0.4.0:elements/base/x.bst` has one.
-# What is still there is what is left to port.
+# Packages of a bunix system: each is built with the system's own
+# compiler and tools (tools.nix), and nothing of the bootstrap.  The
+# exceptions are under "Programs built elsewhere".
 #
 #   nix-build /bunix/nix/base.nix -A util-linux
 #
-# Porting elements/base/x.bst:
-#   description        -> a comment above the entry
-#   sources            -> sources.json "x"; a patch -> env.patches, applied
-#                         by the script
-#   depends            -> depends, plus glibc for a program or library, and
-#                         bash for a script in /usr/bin
-#   build-depends      -> buildDepends, without bootstrap/build-env.bst
-#   kind: autotools with only conf-local
-#                      -> script = ./autotools.sh; env.configure_arguments
-#   kind: meson with only meson-local
-#                      -> script = ./meson.sh; env.meson_arguments
-#   kind: cmake with only cmake-local
-#                      -> script = ./cmake.sh; env.cmake_arguments
-#   kind: cargo with only cargo-install-local
-#                      -> script = ./cargo.sh; env.cargo_arguments; its
-#                         cargo2 source -> base/x-crates.json, env.crates
-#   environment        -> env, under the same names
-#   make-args, install-commands (>), kind: manual, or an argument with a
-#   space in it        -> base/x.sh: the lines of autotools.sh or meson.sh,
-#                         and the rest
-#   overlap-whitelist  -> nothing: two packages with one file is an error
-# and a comment for every flag that is not the element's.
+# A package x here:
+#   what it is         a comment above the entry
+#   its source         sources.json "x"; a patch in env.patches, applied
+#                      by the script
+#   depends            what it needs to run: glibc for a program or
+#                      library, bash for a script in /usr/bin
+#   buildDepends       what it needs only to be built (buildEnvironment,
+#                      tools.nix, is always there)
+#   script             ./autotools.sh, ./meson.sh, ./cmake.sh or
+#                      ./cargo.sh when that is all it needs, with its own
+#                      arguments in env.configure_arguments,
+#                      env.meson_arguments, env.cmake_arguments or
+#                      env.cargo_arguments (and its Cargo.lock's crates in
+#                      base/x-crates.json, env.crates); otherwise base/x.sh,
+#                      the lines of one of those and the rest
+#   env                anything else its script reads
+# Two packages with one file is an error.  A flag of bunix's own has a
+# comment that says why.
 { system ? builtins.currentSystem }:
 
 let
@@ -183,7 +175,7 @@ let
   # Linux-PAM: how login, sshd, run0 and systemd's user manager check
   # passwords and open sessions (pam_systemd registers them with logind:
   # /run/user/<uid>, a user's own services).  Its modules only; bunix's
-  # rules are files/rootfs/usr/lib/pam.d, which PAM reads after
+  # rules are in images/system/usr/lib/pam.d, which PAM reads after
   # /etc/pam.d, so an update brings new defaults and an administrator's
   # own files still win.
   # logind off: it is for two modules this system does not use, and
@@ -337,7 +329,7 @@ let
 
   # libslirp: a network in a library (TCP/IP, DHCP, DNS forwarding), which
   # gives a virtual machine of QEMU's a way out through the sockets of
-  # whoever runs it: no root, and no device on the host.  No element.
+  # whoever runs it: no root, and no device on the host.
   libslirp = mkSystemPackage {
     name = "libslirp";
     source = sources.libslirp;
@@ -348,7 +340,7 @@ let
 
   # libfdt, of the device tree compiler: QEMU writes with it the device
   # tree that describes a virtual machine to its kernel (every aarch64
-  # one).  No element.  The library alone, not the compiler and its
+  # one).  The library alone, not the compiler and its
   # Python module (tools, python), nor what only they or the tests use.
   # default_library=shared: its own default builds a static one as well,
   # which no system package has.
@@ -449,7 +441,7 @@ let
   # systemd, configured down to an init system and its network stack: PID
   # 1, journald, udevd, tmpfiles, sysusers, networkd, resolved, timesyncd,
   # logind, hostnamed, timedated, repart, sysext and sysupdate, and their
-  # client tools (base/systemd.sh says what of the element is not on yet).
+  # client tools (base/systemd.sh says what is not on yet).
   # On x86_64, the TPM too: tpm2-tss is among its depends there only, so
   # that the arm64 system has no TPM library.
   systemd = mkSystemPackage {
@@ -481,7 +473,7 @@ let
   # runuser, root's way to run something as another user.  A build of its
   # own from the source of util-linux, which systemd itself is built on:
   # PAM there would rebuild most of the system.  No su: run0 is the way up.
-  # And chsh, which the element does not have (base/util-linux-login.sh).
+  # And chsh (base/util-linux-login.sh).
   util-linux-login = mkSystemPackage {
     name = "util-linux-login";
     source = sources.util-linux;
@@ -549,8 +541,8 @@ let
   # ping asks first for the ICMP sockets the kernel gives ordinary users
   # (where net.ipv4.ping_group_range lets it, which systemd sees to), so it
   # is given no set-user-id bit and no capability, and is built without
-  # the library for dropping them.  NO_SETCAP_OR_SUID, which the element
-  # lacks, is iputils' default; said, because the sentence above rests
+  # the library for dropping them.  NO_SETCAP_OR_SUID is iputils'
+  # default; said, because the sentence above rests
   # on it.
   iputils = mkSystemPackage {
     name = "iputils";
@@ -562,15 +554,15 @@ let
   };
 
   # OpenSSH: ssh, scp, sftp, ssh-keygen and ssh-agent, and sshd: keys
-  # only, no passwords (files/rootfs/etc/ssh/sshd_config).  With PAM for
-  # accounts and sessions only (files/rootfs/usr/lib/pam.d/sshd), so a
+  # only, no passwords (files/openssh/sshd_config).  With PAM for
+  # accounts and sessions only (images/system/usr/lib/pam.d/sshd), so a
   # login over SSH is a session logind knows.
   openssh = mkSystemPackage {
     name = "openssh";
     source = sources.openssh;
     script = ./base/openssh.sh;
     depends = [ glibc openssl zlib linux-pam ];
-    env = { sshd_config = ../files/rootfs/etc/ssh/sshd_config; };
+    env = { sshd_config = ../files/openssh/sshd_config; };
   };
 
   # D-Bus, the system bus: iwd is spoken to over it, and does not start
@@ -665,9 +657,7 @@ let
     buildDepends = [ pkgconf ];
   };
 
-  # Node.js 24 with npm and corepack, for the devtools extension.  The
-  # element, up to 0.4.0, was only what Hudhud is built with, and had
-  # neither (--without-npm --without-corepack, not passed here).  24 is
+  # Node.js 24 with npm and corepack, for the devtools extension.  24 is
   # the major version Chromium checks for, and Hudhud (bunasys/hudhud)
   # is built with this one, so the version follows Chromium's; anyone
   # who needs another Node fetches it themselves.  Node's own copies of V8, ICU,
@@ -720,7 +710,7 @@ let
   # QEMU: whole virtual machines, of the architecture it runs on, with
   # KVM (/dev/kvm) -- firmware, disks, a screen, a network.  What bunix
   # is tested in as a machine with EFI starts it
-  # (docs/nix-usr-system.md, "QEMU").  No element, and in no image yet.
+  # (docs/nix-usr-system.md, "QEMU").  In no image yet.
   # base/qemu.sh has what is built, and where the firmware comes from.
   qemu = mkSystemPackage {
     name = "qemu";
@@ -754,8 +744,8 @@ let
   # release build, not built here: its seccomp filters (the system calls
   # the VMM may make) exist only for the musl build, which bunix's Rust
   # cannot target, and a glibc build runs with an empty filter.  For
-  # x86_64 only so far, as its element was: the release for aarch64 has
-  # not been tried on a Mac.
+  # x86_64 only so far: the release for aarch64 has not been tried on a
+  # Mac.
   firecracker = mkSystemPackage {
     name = "firecracker";
     source = sources."firecracker-${system}";
@@ -766,9 +756,7 @@ let
   # Rust: rustc, its standard library, cargo, rustfmt, and the standard
   # library's source, which the kernel compiles for itself; five archives
   # of one version (sources.json).  As the Rust project publishes them, in
-  # /usr/lib/rust, where rustc finds its own libraries beside itself;
-  # elements/bootstrap/rust.bst builds the same version from source, with
-  # this as its seed.
+  # /usr/lib/rust, where rustc finds its own libraries beside itself.
   #
   # rustfmt: bindgen formats what it writes with it when it is there, and
   # the kernel's test of bindgen looks for text formatted that way.
@@ -1055,8 +1043,7 @@ let
         ../files/bindgen/0002-anonymous-tag-members.patch
       ];
       # The crates bindgen is made of, each pinned; cargo downloads
-      # nothing in a build.  The list is bindgen's Cargo.lock, as the
-      # `cargo` source of elements/base/bindgen.bst has it.
+      # nothing in a build.  The list is bindgen's Cargo.lock.
       crates = map (crate: fetch {
         url = "https://static.crates.io/crates/${crate.name}/${crate.name}-${crate.version}.crate";
         inherit (crate) sha256;
@@ -1080,7 +1067,7 @@ let
   # sqv: Sequoia's verifier of OpenPGP signatures.  systemd-sysupdate
   # checks the signature of an update's list of files (SHA256SUMS.gpg) by
   # running `gpg`; bunix's gpg is a small script that hands that check to
-  # sqv (files/rootfs/usr/bin/gpg; docs/updates.md says why not GnuPG).
+  # sqv (images/system/usr/bin/gpg; docs/updates.md says why not GnuPG).
   # gccLibraries: Botan is C++.
   sqv = mkSystemPackage {
     name = "sqv";
@@ -1093,8 +1080,7 @@ let
       cargo_lock = ../files/sqv/Cargo.lock;
       cargo_arguments = "--no-default-features --features crypto-botan";
       # Botan's Rust bindings do not say that the C++ library is to be
-      # linked.  The element links libstdc++.a into the program, x86's
-      # system having no libstdc++.so; this one has (images/system.nix).
+      # linked.
       RUSTFLAGS = "-C link-arg=-lstdc++";
       # the crates of files/sqv/Cargo.lock
       crates = map (crate: fetch {
@@ -1221,15 +1207,14 @@ let
     depends = [ glibc toolchain.gccLibraries ncurses ];
     buildDepends = [ rust cmake ninja ];
     env = {
-      # fish's Cargo.lock, as the `cargo2` source of elements/base/fish.bst
-      # has it
+      # the crates of fish's Cargo.lock
       crates = map (crate: fetch {
         url = "https://static.crates.io/crates/${crate.name}/${crate.name}-${crate.version}.crate";
         inherit (crate) sha256;
       }) (builtins.fromJSON (builtins.readFile ./base/fish-crates.json));
       # and the three git repositories that the rest of its crates are in,
-      # each at the commit the element's `kind: git` crates name (its
-      # version in sources.json)
+      # each at the commit fish's Cargo.lock names (its version in
+      # sources.json)
       fluent_rs = fetch sources.fish-fluent-rs;
       fluent_ftl_tools = fetch sources.fish-fluent-ftl-tools;
       rust_pcre2 = fetch sources.fish-rust-pcre2;

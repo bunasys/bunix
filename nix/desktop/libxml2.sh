@@ -1,6 +1,5 @@
 unpack $src
-# ../autotools.sh's lines.  No Python module, ICU or LZMA (as 0.4.0's
-# element).
+# ../autotools.sh's lines.  No Python module, ICU or LZMA.
 ./configure $configure_for_usr --disable-static --without-python --without-icu --without-debug --with-zlib --without-lzma
 make
 make DESTDIR=$out install

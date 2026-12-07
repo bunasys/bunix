@@ -5,7 +5,7 @@
 # images/initrd.nix,
 # and the kernel's command line, which has the hash of the one /usr this
 # kernel runs (usrhash=).  systemd-boot starts the newest such file on the
-# partition the machine boots from.  After elements/system/uki.bst.
+# partition the machine boots from.
 #
 #   nix-build /bunix/nix/images/uki.nix
 #

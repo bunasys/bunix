@@ -2,11 +2,9 @@
 # Renders the Buna logo (files/branding/buna-logo.svg) to the pictures a
 # boot shows:
 #
-#   files/plymouth/bunix/watermark.png
-#                                  the mark, 256 dots high; what Plymouth
-#                                  showed, up to 0.4.0
-#   files/branding/splash.bmp      that as the picture the kernel image
-#                                  carries (nix/images/uki.nix), and
+#   files/branding/splash.bmp      the mark, 256 dots high, as the
+#                                  picture the kernel image carries
+#                                  (nix/images/uki.nix), and
 #                                  src/boot-picture draws again: a BMP of
 #                                  24 bits a dot, which is all that reads
 #   files/branding/logo-mono.pbm   the mark in one colour, for the screen
@@ -25,12 +23,12 @@ transparent=$work/transparent.svg
 sed 's|<rect x="-7" y="22" width="1001" height="1151" fill="#FFFFFF"></rect>||' \
   files/branding/buna-logo.svg > "$transparent"
 rsvg-convert --height 256 --keep-aspect-ratio \
-  "$transparent" -o files/plymouth/bunix/watermark.png
+  "$transparent" -o "$work/mark.png"
 
 # The kernel image's splash (nix/images/uki.nix): systemd's boot stub
 # draws it, unscaled and centred, before the kernel starts.  A plain
 # 24-bit BMP is what the stub reads.
-magick files/plymouth/bunix/watermark.png -background black -flatten \
+magick "$work/mark.png" -background black -flatten \
   -type truecolor BMP3:files/branding/splash.bmp
 
 # The mark in one colour, for the kernel: the screen of a kernel that

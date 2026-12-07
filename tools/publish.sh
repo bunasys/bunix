@@ -4,7 +4,7 @@
 #
 #   tools/publish.sh out/updates            # -> out/updates/<release>/
 #
-# <release> is release-version in include/release.yml.  What is built is
+# <release> is the version in nix/release-version.  What is built is
 # the last commit, not what is in the working tree beside it: each
 # builder is sent the commit's files, so both architectures are of the
 # same source, and the commit is what docs/release.md tags.  The
@@ -116,7 +116,7 @@ case $signed_by in
     *) die "BUNIX_SIGNED_BY is development, or not set" ;;
 esac
 
-version=$(git show HEAD:include/release.yml | sed -n 's/^  release-version: *//p')
+version=$(git show HEAD:nix/release-version)
 commit=$(git rev-parse HEAD)
 release=$out/$version
 if [ $signed_by = development ]; then
@@ -358,7 +358,7 @@ tools/sign-list.sh "$unfinished/SHA256SUMS" > "$unfinished/SHA256SUMS.gpg"
 # Signed by the key machines take, and not by another document of the
 # password manager: checked with the certificate they come with.
 if [ $signed_by = release ]; then
-    sq --home none verify --signer-file files/rootfs/usr/lib/systemd/import-pubring.pgp \
+    sq --home none verify --signer-file nix/images/system/usr/lib/systemd/import-pubring.pgp \
         --signature-file "$unfinished/SHA256SUMS.gpg" "$unfinished/SHA256SUMS" > /dev/null
 fi
 

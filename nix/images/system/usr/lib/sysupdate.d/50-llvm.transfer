@@ -1,6 +1,6 @@
 # The llvm extension (llvm.feature), built with each release, and kept on
 # the machine as the devtools extension is: 53-devtools.transfer says
-# why, and how.  (After files/rootfs's 50-gcc.transfer.)
+# why, and how.
 [Transfer]
 Features=llvm
 ProtectVersion=%A

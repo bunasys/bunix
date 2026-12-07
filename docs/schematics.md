@@ -1,7 +1,7 @@
 # Schematics: one image, many kinds of machine
 
 Status: draft (2026-11-04).  Nothing built yet but the extensions it names
-(gcc, rust, swift, devtools; desktop in progress).
+(devtools, llvm, gcc, desktop).
 
 ## The problem
 
@@ -29,7 +29,7 @@ features and kernel arguments, applied on the machine:
 ```
             one base image (/usr + UKI)       built and signed once per release
                        +
-   features: gcc, rust, firmware-amd, ...     built and signed once per release
+   features: gcc, llvm, firmware-amd, ...     built and signed once per release
                        +
    schematic: which features, which           a small text file, chosen at
    kernel arguments                           install time, changeable later
@@ -65,8 +65,8 @@ nothing new to learn, and readable from a shell script.
 # /usr/lib/bunix/schematics/developer.schematic
 [Schematic]
 Kind=use
-Description=Developer machine: C, C++, Rust and Swift
-Features=gcc rust swift devtools
+Description=Developer machine: C and C++, with gcc and clang
+Features=gcc llvm devtools
 ```
 
 ```ini
@@ -116,10 +116,11 @@ report starts with all three.
 | `nvidia` | `firmware-nvidia`, `nvidia` | Hardest: the kernel module must be built in the bunix pipeline against each kernel, because modules are signed with a throwaway build key. |
 | `laptop` | `laptop` | power-profiles-daemon, battery charge limits, iio-sensor-proxy, fprintd, lid handling. |
 
-**Firmware** moves out of the base: `system/firmware.bst` is split into
-`firmware-<vendor>` extensions, which shrinks the base image.  The catch is
-firmware needed before the extensions merge, such as GPU firmware for the
-boot splash: that stays in the initrd, or travels next to the UKI as a sysext
+**Firmware** moves out of the base: the firmware package (`nix/boot.nix`,
+`firmware`) is split into `firmware-<vendor>` extensions, which shrinks
+the base image.  The catch is firmware needed before the extensions
+merge, which a driver that loads early asks for: that stays in the
+initrd, or travels next to the UKI as a sysext
 (`bunix_<v>.efi.extra.d/*.sysext.raw`) that systemd-stub passes to the
 initrd -- per UKI, so it must be installed again with each update.
 
@@ -144,7 +145,7 @@ The user can change the proposal before installing.
 | --- | --- | --- |
 | `desktop` | `desktop` | The default: the graphical system (see below). |
 | `console` | none | The base alone: servers, build machines, anything run over SSH or a serial line. |
-| `developer` | `desktop`, `gcc`, `rust`, `swift`, `devtools` | All but `desktop` exist today; on a console, the same without `desktop`. |
+| `developer` | `desktop`, `gcc`, `llvm`, `devtools` | All exist today; on a console, the same without `desktop`. |
 | `gaming` | `mesa-*`, `vulkan`, `multiarch-i386`, `steam` | 32-bit libraries in `/usr/lib/i386-linux-gnu`: the multiarch layout pays off here.  Needs the `nvidia` work for most gaming PCs. |
 | `school` | `school` (a confext) | Many users, settings managed by the school, factory reset between classes (`systemd-repart`'s `FactoryReset=`), Arabic from the first screen. |
 | `kiosk` | see below | The one exception. |
@@ -152,10 +153,10 @@ The user can change the proposal before installing.
 ### Desktop or console
 
 The graphical system is not in the base image: it is the `desktop` feature,
-a system extension with Mesa and libLLVM, Wayland, libinput, seatd, the
-fonts' libraries, GTK4 and libadwaita, niri with DMS, and Ghostty.  The
-base keeps what a console needs too: the kernel's GPU drivers and their
-firmware (early KMS: native resolution, the boot splash), udev's hwdb, the
+a system extension with Mesa (and the part of LLVM it uses), libinput,
+seatd, the text stack and its fonts, Qt 6 and Quickshell, niri with DMS,
+PipeWire, and Alacritty (docs/desktop.md).  The base keeps what a console
+needs too: the kernel's GPU drivers and their firmware, udev's hwdb, the
 admin tools, the text installer.
 
 ```
@@ -171,13 +172,14 @@ boots to               the installer   multi-user        graphical
   graphics fail, the text installer is the fallback.
 - The installer asks *Desktop or console?*: the use schematic.  For
   `desktop` it copies the extension from the stick into
-  `/var/lib/extensions/desktop.raw.v/` (no network needed), enables the
-  feature, so that updates fetch it with each new `/usr`, and links
-  `default.target` to `graphical.target`.  For `console`, neither.
+  `/var/lib/bunix/extensions/` (no network needed), and enables the
+  feature, so that updates fetch it with each new `/usr`.  For `console`,
+  neither.
 - `buna schematic set --use console` (or `desktop`) changes it later: no
   reinstall, because extensions merge at run time.
-- The extension enables its own services (seatd, the session) through unit
-  links inside it, so they exist only when it is merged.
+- The extension starts its own services (greetd, accountsservice, ...)
+  through `Upholds=` drop-ins inside it, so they exist only when it is
+  merged (docs/desktop.md, "Units in an extension").
 
 ### Kiosk is sealed
 
@@ -209,10 +211,11 @@ Testing every combination is too expensive, so CI tests:
 - every hardware schematic with the `desktop` use, and
 - every use schematic with `generic` hardware,
 
-each booted in QEMU by `tools/boot-test.py`.  Hardware schematics need real
-hardware for their drivers; QEMU only proves they install, merge and boot.
+each booted in QEMU, as `tools/install-test.sh` boots an install.
+Hardware schematics need real hardware for their drivers; QEMU only proves
+they install, merge and boot.
 
-Two checks run at build time, as BuildStream test elements:
+Two checks are to run when the extensions are built:
 
 - **No overlapping files.**  When two merged extensions ship the same path,
   overlay order silently decides which one wins.  The test fails if any two
@@ -223,12 +226,13 @@ Two checks run at build time, as BuildStream test elements:
 ## Steps
 
 1. The schematic and machine files, and `buna schematic show|set` for the
-   existing features (`gcc`, `rust`, `swift`, `devtools`, `desktop`): the
+   existing features (`devtools`, `llvm`, `gcc`, `desktop`): the
    `desktop`, `console` and `developer` schematics.  The `desktop`
-   extension is built in phase 3 of docs/desktop.md; the live image carrying it and
-   the installer's question come with phase 6 there.
+   extension, the live stick carrying it, and the installer's question
+   exist (docs/desktop.md); the live system merging it comes with phase 6
+   there.
 2. UKI add-ons: build, sign and install them; `KernelAddons=`.
-3. Split `system/firmware.bst` into `firmware-<vendor>` extensions; the
+3. Split the firmware package into `firmware-<vendor>` extensions; the
    `intel` and `amd` schematics; hardware detection in `buna install`.
 4. confexts, and the `school` schematic.
 5. The `laptop` schematic.
@@ -237,10 +241,11 @@ Two checks run at build time, as BuildStream test elements:
 
 ## Open points
 
-- **Dependencies between features.**  `rust` and `swift` need `gcc`; today
-  only a comment in `rust.feature` says so.  Either the schematic lists every
-  feature (simple, explicit), or extensions declare what they need and `buna`
-  resolves it (needed anyway for `buna ext enable rust`).
+- **Dependencies between features.**  None of today's extensions needs
+  another (gcc and llvm each work alone).  For one that does, either the
+  schematic lists every feature (simple, explicit), or extensions declare
+  what they need and `buna` resolves it (needed anyway for `buna ext
+  enable`).
 - **Where schematics live.**  In `/usr/lib/bunix/schematics/`, so each
   release ships the ones it tested.  A school's own schematic would go in
   `/etc/bunix/schematics/`, but nothing tests it.

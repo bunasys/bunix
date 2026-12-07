@@ -10,7 +10,7 @@
 # The list names each file a machine may download, with its hash, and the
 # day until which the list is good.  A machine takes the list only with
 # this signature, by the certificate it comes with
-# (files/rootfs/usr/lib/systemd/import-pubring.pgp), and a file only
+# (nix/images/system/usr/lib/systemd/import-pubring.pgp), and a file only
 # with the hash the list says.  tools/publish.sh writes the list and
 # calls this.
 #

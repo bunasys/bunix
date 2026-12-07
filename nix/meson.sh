@@ -1,12 +1,10 @@
 # For a system package that meson configures and ninja builds, and that
-# needs nothing else: what `kind: meson` is to a .bst element, as
-# autotools.sh is for `kind: autotools`.  (base/meson.sh is something
-# else: it builds meson itself.)
+# needs nothing else, as autotools.sh is for one configured the usual
+# way.  (base/meson.sh is something else: it builds meson itself.)
 #
-# $meson_arguments is what the package adds (meson-local in a .bst
-# element).  It is split at spaces: a package that needs an argument with
-# one in it, or another step, has a script of its own with these lines in
-# it, as base/dbus.sh is.
+# $meson_arguments is what the package adds.  It is split at spaces: a
+# package that needs an argument with one in it, or another step, has a
+# script of its own with these lines in it, as base/dbus.sh is.
 #
 # The arguments before it put things where UAPI.9 has them.  They are
 # here, and again in such a script, and not beside $configure_for_usr in

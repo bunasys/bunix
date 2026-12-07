@@ -1,10 +1,9 @@
 unpack $src
 # Duktape comes as one C file and no build of its own: made a shared
-# library here, with the pkg-config file polkit looks for (as
-# base/duktape.bst).
+# library here, with the pkg-config file polkit looks for.
 #
 # The library's name carries the version as Duktape itself writes it
-# (DUK_VERSION: 20700 for 2.7.0).  Written out here, as in the element,
+# (DUK_VERSION: 20700 for 2.7.0).  Written out here,
 # so a new version stops the build until both are changed.
 if ! grep -q '^#define DUK_VERSION  *20700L' src/duktape.h; then
     echo "duktape.sh: this source is not 2.7.0, which the library's name below says" >&2

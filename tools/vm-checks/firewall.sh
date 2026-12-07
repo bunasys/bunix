@@ -2,7 +2,7 @@
 #
 #   BUNIX_CHECK_SCRIPT=tools/vm-checks/firewall.sh tools/boot-vm.sh disk check
 #
-# nftables.service has loaded files/rootfs/usr/lib/bunix/firewall.nft:
+# nftables.service has loaded nix/images/system/usr/lib/bunix/firewall.nft:
 # what comes in is dropped unless a rule takes it.  sshd's port is one,
 # opened by sshd-firewall while sshd runs; this check reaches the machine
 # over SSH, so a firewall that kept it closed fails before it starts.  An

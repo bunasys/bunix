@@ -1,6 +1,6 @@
-# After files/rootfs's, without its look at the configuration before the
-# start (sshd -t), which would need the options below a second time, for
-# what sshd says itself when it starts.  And with things of its own: the
+# Without a look at the configuration before the start (sshd -t), which
+# would need the options below a second time, for what sshd says itself
+# when it starts.  And with things of its own: the
 # host keys in /var, a key for this boot, and the firewall's ports opened
 # again after a reload (all below).
 [Unit]
