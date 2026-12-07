@@ -137,14 +137,12 @@ pub fn enable(names: &[&str]) -> Result<(), String> {
         return Ok(());
     }
 
-    // Enabled, then downloaded.  If they cannot be downloaded, the
-    // machine is left as it was: one that has enabled what no release has
-    // for it finds no release complete, and would install none again.
+    // Enabled, then downloaded.  If a choice cannot be written, or they
+    // cannot be downloaded, the machine is left as it was: one that has
+    // enabled what no release has for it finds no release complete, and
+    // would install none again.
     let running = sysupdate::running_version()?;
-    for extension in &to_turn_on {
-        write_choice_to_enable(&extension.name)?;
-    }
-    let downloaded = download(&to_turn_on, &running);
+    let downloaded = write_choices_to_enable(&to_turn_on).and_then(|()| download(&to_turn_on, &running));
     if downloaded.is_err() {
         let newly_enabled = to_turn_on.iter().filter(|extension| !extension.is_enabled);
         for extension in newly_enabled {
@@ -159,6 +157,13 @@ pub fn enable(names: &[&str]) -> Result<(), String> {
             Ok(())
         }
     }
+}
+
+fn write_choices_to_enable(to_turn_on: &[&Extension]) -> Result<(), String> {
+    for extension in to_turn_on {
+        write_choice_to_enable(&extension.name)?;
+    }
+    Ok(())
 }
 
 enum Downloaded {
