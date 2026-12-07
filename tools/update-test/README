@@ -15,13 +15,14 @@ Signed lists that tools/update-test.sh has the system's gpg check (step
 Kept here, not downloaded: older releases are deleted, and the latest
 may be signed by a key a checkout's system does not have yet.
 
-The test key's secret was thrown away.  Made with sq 1.5.1 (Sequoia
-2.5.0, OpenSSL backend):
+The test key's secret was thrown away.  It does not expire (sq's
+default is three years), or the test would fail when it did.  Made with
+sq 1.5.1 (Sequoia 2.5.0, OpenSSL backend):
 
   sq --home none key generate --own-key --without-password \
       --cipher-suite mldsa87-ed448 --profile rfc9580 --userid "pq test" \
       --can-sign --cannot-encrypt --cannot-authenticate \
-      --output key.pgp --rev-cert rev.pgp
+      --expiration never --output key.pgp --rev-cert rev.pgp
   sq --home none key delete --cert-file=key.pgp --output=post-quantum.pgp
   printf 'BEST-BEFORE-2099-01-01\n' > post-quantum.SHA256SUMS
   sq --home none sign --signer-file key.pgp --binary \
