@@ -98,6 +98,8 @@ PC, with the checkout's path in place of `/bunix`):
 nix-build /bunix/nix/base.nix -A util-linux      # one package
 nix-build /bunix/nix/images/system.nix           # the system, as an image for memory and for a /usr slot
 nix-build /bunix/nix/images/disk.nix             # a disk with bunix installed
+nix-build /bunix/nix/images/oci.nix -A base      # the system as an OCI image, for docker load
+nix-build /bunix/nix/images/oci.nix -A dev       # and with devtools, gcc and llvm over it
 ```
 
 ```
@@ -109,7 +111,7 @@ nix/
   boot.nix         the kernel; for Apple Silicon Macs their boot loader and U-Boot
   packages.nix     what a person installs on their machine: recipes
   images/          what is made of packages: the system, the initrd, the kernel
-                   image, a disk, an update's files, the extensions
+                   image, a disk, an update's files, the extensions, OCI images
 ```
 
 ## Testing
