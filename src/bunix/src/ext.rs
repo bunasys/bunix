@@ -116,31 +116,46 @@ fn no_extension_named(name: &str, extensions: &[Extension]) -> String {
     format!("There is no extension named {name}.\nThere are: {}.", known.join(", "))
 }
 
-pub fn enable(name: &str) -> Result<(), String> {
+/// Turns on every extension named, with one download: sysupdate brings
+/// all the enabled ones at once, so each choice is written first.  One
+/// at a time, the first could install a newer release with it alone, and
+/// leave the others for after a restart.
+pub fn enable(names: &[&str]) -> Result<(), String> {
     let extensions = extensions()?;
-    let Some(extension) = extensions.iter().find(|extension| extension.name == name) else {
-        return Err(no_extension_named(name, &extensions));
-    };
-    if extension.is_on() {
-        screen::done(&format!("{name} is on already."));
+    let mut to_turn_on = Vec::new();
+    for name in names {
+        let Some(extension) = extensions.iter().find(|extension| extension.name == *name) else {
+            return Err(no_extension_named(name, &extensions));
+        };
+        if extension.is_on() {
+            screen::done(&format!("{name} is on already."));
+            continue;
+        }
+        to_turn_on.push(extension);
+    }
+    if to_turn_on.is_empty() {
         return Ok(());
     }
 
-    // Enabled, then downloaded.  If it cannot be downloaded, the machine
-    // is left as it was: one that has enabled what no release has for it
-    // finds no release complete, and would install none again.
+    // Enabled, then downloaded.  If they cannot be downloaded, the
+    // machine is left as it was: one that has enabled what no release has
+    // for it finds no release complete, and would install none again.
     let running = sysupdate::running_version()?;
-    let was_enabled_before = extension.is_enabled;
-    write_choice_to_enable(name)?;
-    let downloaded = download(extension, &running);
-    if downloaded.is_err() && !was_enabled_before {
-        remove_choice_to_enable(name);
+    for extension in &to_turn_on {
+        write_choice_to_enable(&extension.name)?;
+    }
+    let downloaded = download(&to_turn_on, &running);
+    if downloaded.is_err() {
+        let newly_enabled = to_turn_on.iter().filter(|extension| !extension.is_enabled);
+        for extension in newly_enabled {
+            remove_choice_to_enable(&extension.name);
+        }
     }
     match downloaded? {
-        Downloaded::ForTheRunningVersion => turn_on(extension),
+        Downloaded::ForTheRunningVersion => turn_on(&to_turn_on),
         Downloaded::WithANewerVersion(newer) => {
-            screen::done(&format!("{name} is installed with bunix {newer}, beside {running}."));
-            screen::aside("Both start at the next restart:  systemctl reboot");
+            screen::done(&format!("{} installed with bunix {newer}, beside {running}.", names_of(&to_turn_on)));
+            screen::aside("They start with it at the next restart:  systemctl reboot");
             Ok(())
         }
     }
@@ -154,48 +169,62 @@ enum Downloaded {
     WithANewerVersion(String),
 }
 
-fn download(extension: &Extension, running: &str) -> Result<Downloaded, String> {
-    let name = &extension.name;
+fn download(to_turn_on: &[&Extension], running: &str) -> Result<Downloaded, String> {
+    let names = names_of(to_turn_on);
     let Some(to_install) = sysupdate::version_to_install()? else {
-        if extension.is_downloaded_for(running) {
+        let all_downloaded = to_turn_on.iter().all(|extension| extension.is_downloaded_for(running));
+        if all_downloaded {
             return Ok(Downloaded::ForTheRunningVersion);
         }
         if sysupdate::newer_waits_for_restart() {
             return Err(format!(
-                "{name} comes with the newer bunix that is installed already, and not with {running}.\n\
-                 Restart first (systemctl reboot), then enable it."
+                "{names}: the newer bunix that is installed already is what they come with, not {running}.\n\
+                 Restart first (systemctl reboot), then enable them."
             ));
         }
-        return Err(format!("No release has {name} for bunix {running} on this machine."));
+        return Err(format!("No release has {names} for bunix {running} on this machine."));
     };
 
     if to_install == running {
-        screen::heading(&format!("Downloading {name}"));
+        screen::heading(&format!("Downloading {names}"));
         update::install_with_bar()?;
         return Ok(Downloaded::ForTheRunningVersion);
     }
-    screen::heading(&format!("bunix {running} → {to_install}, with {name}"));
-    screen::aside(&format!("{name} is made for one version, and {to_install} is the newest: it comes with that."));
+    screen::heading(&format!("bunix {running} → {to_install}, with {names}"));
+    screen::aside(&format!("An extension is made for one version, and {to_install} is the newest: they come with that."));
     update::install_with_bar()?;
     Ok(Downloaded::WithANewerVersion(to_install))
 }
 
-fn turn_on(extension: &Extension) -> Result<(), String> {
-    let name = &extension.name;
+fn turn_on(to_turn_on: &[&Extension]) -> Result<(), String> {
     // The unit, not `systemd-sysext refresh`: before it merges, it picks
     // the extensions of the version that runs (systemd-sysext.service.d).
     let restarted = Command::new("systemctl")
         .args(["restart", "systemd-sysext.service"])
         .status()
         .map_err(|error| format!("Cannot run systemctl: {error}."))?;
-    if !restarted.success() || !extension.is_on() {
+    let not_on: Vec<&Extension> = to_turn_on.iter().copied().filter(|extension| !extension.is_on()).collect();
+    if !restarted.success() || !not_on.is_empty() {
         return Err(format!(
-            "{name} is downloaded, but systemd did not lay it over /usr.\n\
-             What systemd says of it:  systemctl status systemd-sysext.service"
+            "{} downloaded, but systemd did not lay it over /usr.\n\
+             What systemd says of it:  systemctl status systemd-sysext.service",
+            names_of(&not_on)
         ));
     }
-    screen::done(&format!("{name} is on: {}", extension.description));
+    for extension in to_turn_on {
+        screen::done(&format!("{} is on: {}", extension.name, extension.description));
+    }
     Ok(())
+}
+
+/// "gcc", or "gcc and llvm", or "devtools, gcc and llvm"
+fn names_of(extensions: &[&Extension]) -> String {
+    let names: Vec<&str> = extensions.iter().map(|extension| extension.name.as_str()).collect();
+    match names.split_last() {
+        None => String::new(),
+        Some((last, [])) => last.to_string(),
+        Some((last, others)) => format!("{} and {last}", others.join(", ")),
+    }
 }
 
 /// Every extension the system knows, by name.
@@ -273,4 +302,21 @@ fn remove_choice_to_enable(name: &str) {
     let directory = choice_directory(name);
     let _ = std::fs::remove_file(directory.join("enable.conf"));
     let _ = std::fs::remove_dir(directory);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn named(name: &str) -> Extension {
+        Extension { name: name.to_string(), description: String::new(), is_enabled: false }
+    }
+
+    #[test]
+    fn names_are_said_as_a_list() {
+        let (devtools, gcc, llvm) = (named("devtools"), named("gcc"), named("llvm"));
+        assert_eq!(names_of(&[&gcc]), "gcc");
+        assert_eq!(names_of(&[&gcc, &llvm]), "gcc and llvm");
+        assert_eq!(names_of(&[&devtools, &gcc, &llvm]), "devtools, gcc and llvm");
+    }
 }
