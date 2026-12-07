@@ -269,6 +269,9 @@ to be GnuPG:
   the release key can move to one.  Its Rust bindings are made by bindgen,
   with llvm's libclang, which the kernel's build has too.  Sequoia's pure
   Rust backend is marked not production-ready and not constant-time.
+  A machine with the Botan sqv refuses a post-quantum signature: a list is
+  signed by the new key alone only once no machine is older than the
+  release that brings this sqv.  Until then, by both keys.
 
 The manifest signature is the second line of defence anyway.  The first is
 the kernel: every image's dm-verity root hash carries a PKCS#7 signature

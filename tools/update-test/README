@@ -1,0 +1,28 @@
+Signed lists that tools/update-test.sh has the system's gpg check (step
+1), as systemd-sysupdate has it check a release's SHA256SUMS.gpg:
+
+  0.5.5.SHA256SUMS(.gpg)      bunix 0.5.5's list as published, signed by
+                              the release key: taken by the certificate
+                              the system comes with, and refused with a
+                              byte added
+  post-quantum.SHA256SUMS(.gpg)
+                              a list signed by a test key of RFC 9980's
+                              ML-DSA-87+Ed448, whose certificate is
+                              post-quantum.pgp: the system's gpg checks
+                              post-quantum signatures, as the release key
+                              is to move to one (docs/updates.md)
+
+Kept here, not downloaded: older releases are deleted, and the latest
+may be signed by a key a checkout's system does not have yet.
+
+The test key's secret was thrown away.  Made with sq 1.5.1 (Sequoia
+2.5.0, OpenSSL backend):
+
+  sq --home none key generate --own-key --without-password \
+      --cipher-suite mldsa87-ed448 --profile rfc9580 --userid "pq test" \
+      --can-sign --cannot-encrypt --cannot-authenticate \
+      --output key.pgp --rev-cert rev.pgp
+  sq --home none key delete --cert-file=key.pgp --output=post-quantum.pgp
+  printf 'BEST-BEFORE-2099-01-01\n' > post-quantum.SHA256SUMS
+  sq --home none sign --signer-file key.pgp --binary \
+      --signature-file post-quantum.SHA256SUMS.gpg post-quantum.SHA256SUMS
