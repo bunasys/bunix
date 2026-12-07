@@ -4,7 +4,7 @@
 # signed, and Microsoft signs shim, not what a distribution builds; shim
 # then starts what a key in its own list (MOK) or the firmware's signed,
 # which is where bunix's key goes.  Taken as they are: a byte changed and
-# the signature no longer holds.  (As 0.4.0's elements/system/shim.bst.)
+# the signature no longer holds.
 #
 # A .deb is an ar archive, its files in data.tar.xz.
 mkdir shim-signed shim-helpers

@@ -15,7 +15,6 @@ make DESTDIR=$out install_sw install_ssldirs
 rm $out/usr/lib/$triplet/libssl.a $out/usr/lib/$triplet/libcrypto.a
 
 # Perl scripts, which would make OpenSSL need perl to run: c_rehash, which
-# `openssl rehash` replaces, and two helpers in /etc/ssl/misc.  The element
-# keeps them: its image has perl.
+# `openssl rehash` replaces, and two helpers in /etc/ssl/misc.
 rm $out/usr/bin/c_rehash
 rm -r $out/etc/ssl/misc

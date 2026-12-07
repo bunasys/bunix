@@ -178,7 +178,7 @@ du -sh $tree/usr
 # As /usr's own (images/image.sh, "/usr as a partition"): erofs of a tar
 # file, where every file is root's and of the time files in the store
 # have; and repart for the hashes, without the loop devices a build does
-# not have.  LZ4HC, where x86's extensions are LZMA: these programs are
+# not have.  LZ4HC, not LZMA: these programs are
 # read at every start, as /usr's are, and the image is a few megabytes
 # larger for it.  The signature is made of the root hash alone,
 # afterwards (images/extension.sh).

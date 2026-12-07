@@ -1,5 +1,5 @@
 unpack $src
-# The element's arguments.  The tarball has its own copy of ell, the
+# The tarball has its own copy of ell, the
 # library iwd is written on; the manual pages would need rst2man.
 ./configure $configure_for_usr --libexecdir=/usr/lib/iwd \
     --enable-client --disable-manual-pages --enable-systemd-service \

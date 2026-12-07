@@ -1,6 +1,5 @@
 unpack $src
 
-# After base/llvm.bst, at the version of base/llvm-23.bst.
 # LLVM_LIBDIR_SUFFIX: libraries in /usr/lib/$triplet.
 # LLVM_DEFAULT_TARGET_TRIPLE: clang then looks for gcc's files and the C
 #   library under the same name gcc and glibc were installed with.

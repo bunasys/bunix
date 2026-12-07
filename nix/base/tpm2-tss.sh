@@ -1,6 +1,5 @@
 unpack $src
-# After base/tpm2-tss.bst: the libraries systemd loads to use the TPM
-# (esys, mu, rc, and the transport to /dev/tpmrm0), without the
+# The libraries systemd loads to use the TPM (esys, mu, rc, and the transport to /dev/tpmrm0), without the
 # high-level FAPI and its policy library, which need JSON, curl and
 # uuid, and without the transports for test adapters on USB and FTDI.
 ./configure $configure_for_usr --disable-static --disable-doxygen-doc \

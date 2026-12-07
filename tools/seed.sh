@@ -4,10 +4,9 @@
 #   tools/seed.sh aarch64
 #   tools/seed.sh x86_64
 #
-# Cross-compiled on an x86_64 bunix machine, by bunix's own gcc, following
-# elements/bootstrap/ stage 1 (a cross toolchain) and stage 2 (tools that
-# run on the target).  The x86_64 seed is cross-compiled too, as the
-# bootstrap is: its triplet (x86_64-bunix-linux-gnu) differs from this
+# Cross-compiled on an x86_64 bunix machine, by bunix's own gcc, in two
+# stages: 1, a cross toolchain, and 2, tools that run on the target.  The
+# x86_64 seed is cross-compiled too, as the bootstrap is: its triplet (x86_64-bunix-linux-gnu) differs from this
 # machine's (x86_64-linux-gnu, from `gcc -dumpmachine`) in the vendor
 # field, which is enough for every configure to treat it as another
 # machine's and not look in this one's /usr.
@@ -240,7 +239,7 @@ glibc() {
     mkdir build
     cd build
     echo "rootsbindir=/usr/bin" > configparms
-    # --enable-kernel: as in project.conf (glibc-min-kernel)
+    # --enable-kernel: the oldest kernel glibc is to run on
     ../configure \
         --prefix=/usr --libdir=/usr/lib \
         --host=$target --build="$build" \

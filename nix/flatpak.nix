@@ -29,7 +29,7 @@ let
   # GnuPG's: Sequoia's (sequoia-chameleon-gnupg), gpg's command line on
   # the OpenPGP library sqv checks the system's updates with.  The
   # system's own /usr/bin/gpg is bunix's, which checks an update's
-  # signature with sqv and does nothing else (files/rootfs/usr/bin/gpg).
+  # signature with sqv and does nothing else (images/system/usr/bin/gpg).
   # GPGME and its two libraries are GnuPG's project's; their tarballs
   # are bzip2's.
 

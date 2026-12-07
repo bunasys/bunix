@@ -1,8 +1,6 @@
 # Packages of the graphical system: what the desktop extension is made of
 # (images/desktop.nix), and what only their builds need.  None of them is
-# in the system itself.  Built as base.nix's are, and ported from 0.4.0's
-# elements the way it says (`git show v0.4.0:elements/desktop/niri.bst`,
-# and elements/base/ for the rest).
+# in the system itself.  Built as base.nix's are.
 #
 #   nix-build /bunix/nix/desktop.nix -A niri
 #
@@ -30,7 +28,7 @@ let
   # libdrm: the kernel's graphics interface (DRM and KMS) from programs:
   # what Mesa and the compositor reach the GPU and the screen through.
   # With the libraries of the GPUs whose Mesa drivers use one (amdgpu and
-  # radeon for radeonsi; nouveau and vmwgfx, as the element); intel's
+  # radeon for radeonsi; nouveau and vmwgfx); intel's
   # needs libpciaccess, and Mesa's Intel drivers do not use it.
   libdrm = mkSystemPackage {
     name = "libdrm";
@@ -158,7 +156,7 @@ let
   # mtdev: turns older touch screens' multitouch events into slots, for
   # libinput.  Its home, bitmath.org, has let its certificate run out:
   # the same file from the Linux From Scratch mirror at OSU (the sha256 is
-  # the element's).  bzip2: the archive is compressed with it.
+  # the one bitmath.org served).  bzip2: the archive is compressed with it.
   mtdev = mkSystemPackage {
     name = "mtdev";
     source = sources.mtdev;
@@ -371,7 +369,7 @@ let
         inherit (crate) sha256;
       }) (builtins.fromJSON (builtins.readFile ./desktop/niri-crates.json));
       # and the repository two of its crates are in, at the commit its
-      # Cargo.lock names (the element's `kind: git` crates)
+      # Cargo.lock names
       smithay = fetch sources.niri-smithay;
       smithay_commit = sources.niri-smithay.version;
     };
@@ -920,7 +918,7 @@ let
   # ---- The terminal and AppImages ------------------------------------------------
 
   # Alacritty: the terminal, drawn with OpenGL ES (Mesa's EGL), on Wayland
-  # alone.  Where 0.4.0 had Ghostty, which is a GTK 4 program.  Wayland's
+  # alone.  Wayland's
   # libraries, libxkbcommon and EGL it loads when it runs, by name
   # (desktop/alacritty.sh).
   alacritty = mkSystemPackage {

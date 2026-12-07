@@ -1,5 +1,4 @@
-# The system itself, on a disk (docs/updates.md, step 2; after
-# files/rootfs/usr/lib/sysupdate.d, which is x86's): /usr in three
+# The system itself, on a disk (docs/updates.md, step 2): /usr in three
 # partitions -- its image, the hashes of its blocks, the signature of its
 # root hash -- written into the slot that is not running, and then the
 # kernel image that starts it (90-uki.transfer).

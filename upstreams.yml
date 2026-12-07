@@ -2,10 +2,6 @@
 # says what each key means, docs/dependencies.md why this file exists.
 # One entry per source of nix/sources.json; tools/deps.py stops when this
 # and the sources disagree.
-#
-# The entries of what is not ported to Nix yet (README.md lists it) are
-# in this file as it was at v0.4.0, by BuildStream element:
-# `git show v0.4.0:upstreams.yml`.
 
 accountsservice:
   anitya: 13107

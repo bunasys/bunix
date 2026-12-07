@@ -14,15 +14,15 @@
 #
 # The directory has the files of one version, as they are published and
 # as images/update.nix makes them: the three images of a /usr slot and
-# the kernel image.  (x86's live image has them on the medium it was
-# started from; nothing here is started from one yet.)
+# the kernel image.  A live stick has them (images/live.nix):
 #
-# After files/rootfs/usr/bin/bunix-install, x86's, which docs/install.md
-# describes.  What is not as there:
+#   bunix-install /run/bunix/medium/install
+#
+# docs/install.md describes it.  Of what it does:
 #
 #   - The kernel images go on the ESP, as on the disk of images/disk.nix,
 #     where it has room for them; on an ESP as small as Windows makes it,
-#     on an XBOOTLDR partition made for them, as x86's did always.
+#     on an XBOOTLDR partition made for them.
 #   - systemd-boot goes where firmware looks when it has no entry for a
 #     disk, EFI/BOOT/, with no firmware boot entry: a Mac's firmware
 #     (U-Boot) keeps none.  Where that place is another system's
@@ -41,8 +41,8 @@
 #     /var/lib/vendorfw: it is in no package.
 #   - The person chooses their shell, bash or fish.
 #   - The desktop is an extension in the version's files
-#     (desktop_<release>.<architecture>.raw, as published), not on the
-#     medium; where they have none, the question is not asked.
+#     (desktop_<release>.<architecture>.raw, as published); where they
+#     have none, the question is not asked.
 #
 # Nothing outside the chosen space, and free space right after it, is
 # written, except on the disk's ESP: EFI/BOOT/ or EFI/bunix/,
@@ -95,7 +95,7 @@ ROOT_MIN_SIZE=8192
 USR_SLOT_SIZE=$((USR_SIZE + USR_VERITY_SIZE + USR_SIGNATURE_SIZE))
 NEEDED_SIZE=$((2 * USR_SLOT_SIZE + ROOT_MIN_SIZE))
 # An XBOOTLDR partition, where an ESP has not that much free: two kernel
-# images and more, as x86's had; and what the ESP then needs free still,
+# images and more; and what the ESP then needs free still,
 # for what starts bunix (shim, systemd-boot, MokManager, bunix's
 # certificate) and systemd-boot's settings
 XBOOTLDR_SIZE=1024
@@ -247,7 +247,7 @@ as_id() {
   echo "${1:0:8}-${1:8:4}-${1:12:4}-${1:16:4}-${1:20:12}"
 }
 # The id in the name of one of a release's /usr files (images/update.sh
-# names them so; x86's once without dashes)
+# names them so; 0.4.0's without dashes)
 uuid_in_name() {
   as_id "$(basename "$1" .raw | sed 's/.*\.//' | tr -d -)"
 }

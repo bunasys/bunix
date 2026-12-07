@@ -6,9 +6,6 @@
 #                        (stage.nix).  The archive gets their files; it
 #                        never names where they came from.
 #   $bunix_files         bunix's own configuration, a tree laid over them
-#   $shared_files, $same_as_x86
-#                        files/rootfs, and the paths of it that this image
-#                        has the same as the system on x86, if any
 #   $usr_partition       set for an image that is also to be installed on
 #                        a disk: its /usr is made into the images of a
 #                        /usr partition as well ("/usr as a partition",
@@ -68,11 +65,6 @@ chmod -R u+w $root
 
 # ---- bunix's own configuration, over them -----------------------------------
 
-# What the system on x86 has and this one has the same.
-if [ -n "${same_as_x86:-}" ]; then
-    (cd $shared_files && cp -a --no-preserve=ownership --parents $same_as_x86 $root/)
-fi
-# what differs yet
 cp -a --no-preserve=ownership $bunix_files/. $root/
 # a copy out of the store is read-only, as the store is
 chmod -R u+w $root
@@ -111,8 +103,7 @@ for certificate in ${certificates:-}; do
 done
 [ -z "${variant:-}" ] || echo "VARIANT_ID=$variant" >> $root/usr/lib/os-release
 # The release: what updates are compared with (sysupdate.d's %A), and
-# what an extension image must have been built for (as
-# elements/system/rootfs.bst).
+# what an extension image must have been built for.
 if [ -n "${version:-}" ]; then
     printf 'IMAGE_VERSION=%s\nSYSEXT_LEVEL=%s\n' $version $version >> $root/usr/lib/os-release
 fi
@@ -196,7 +187,7 @@ systemd-hwdb --root=$root --usr update
 
 # A system installed on a disk has /usr from an image, read-only, and an
 # /etc of its own, which starts empty.  So what this image has for /etc
-# is in /usr too (after elements/system/rootfs.bst), and systemd-tmpfiles
+# is in /usr too, and systemd-tmpfiles
 # puts in /etc what is missing there, file by file:
 #   C   a copy, made only where there is none: what a person may change,
 #       and keeps through an update

@@ -1,6 +1,6 @@
 unpack $src
-# Only the device mapper's udev rules, of LVM2's source; the element's
-# arguments.  --without-systemd: the rules need none of it.
+# Only the device mapper's udev rules, of LVM2's source.
+# --without-systemd: the rules need none of it.
 ./configure --prefix=/usr --libdir=/usr/lib/$triplet --with-usrlibdir=/usr/lib/$triplet \
     --sbindir=/usr/bin --with-usrsbindir=/usr/bin --sysconfdir=/etc \
     --enable-udev_rules --with-udevdir=/usr/lib/udev/rules.d \

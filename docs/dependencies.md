@@ -4,19 +4,13 @@ Status: step 1 runs: the check every day at 05:17 UTC
 (.github/workflows/dependencies.yml), its report in the issue labelled
 `dependencies`.  Steps 2–4 are design.  Agreed 2026-11-12.
 
-Since 2026-11-23 the check reads what Nix builds bunix from
-(`nix/sources.json`), not BuildStream's elements.  What is not ported to
-Nix yet (README.md lists it) is not checked until it is: nothing builds
-it.
-
 ## The goal
 
-bunix builds about a hundred projects from source, and a few hundred Rust
-crates inside them.  Once the desktop is ported it is about 200
-projects, and a few thousand crates, Go modules and Python packages.
-Each needs watching for security fixes and new releases.  The process should be
-autonomous where that is safe, secure against a compromised upstream or a
-misleading changelog, and give the same answer twice for the same input.
+bunix builds about 200 projects from source, and some 1,700 Rust crates
+inside them.  Each needs watching for security fixes and new releases.
+The process should be autonomous where that is safe, secure against a
+compromised upstream or a misleading changelog, and give the same answer
+twice for the same input.
 
 ## The parts
 

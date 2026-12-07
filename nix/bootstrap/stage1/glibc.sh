@@ -22,7 +22,7 @@ esac
 # as a cross build and not run the programs it compiles: the seed's gcc
 # gives them a loader that does not exist (stage1.nix), and glibc cannot be
 # built with other link flags than its own.
-# --enable-kernel: as in project.conf (glibc-min-kernel)
+# --enable-kernel: the oldest kernel glibc is to run on
 ../configure \
     --prefix=$out \
     --host=$cpu-bunix-linux-gnu --build=$cpu-unknown-linux-gnu \

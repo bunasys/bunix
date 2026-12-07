@@ -1,6 +1,6 @@
 unpack $src
 # Only the device mapper's library and dmsetup, of LVM2's source; LVM
-# itself is not built.  The element's arguments.
+# itself is not built.
 ./configure --prefix=/usr --libdir=/usr/lib/$triplet --with-usrlibdir=/usr/lib/$triplet \
     --sbindir=/usr/bin --with-usrsbindir=/usr/bin --sysconfdir=/etc \
     --enable-pkgconfig --disable-readline --disable-selinux \

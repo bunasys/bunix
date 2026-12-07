@@ -5,8 +5,8 @@
 # they are used up, unless the new one gets as far as boot-complete.target
 # first (systemd-bless-boot).
 #
-# The file to download says its architecture, where x86's
-# (bunix_<version>.efi) does not: the two are published side by side.
+# The file to download says its architecture, where 0.4.0's
+# (bunix_<version>.efi) did not.
 [Transfer]
 ProtectVersion=%A
 

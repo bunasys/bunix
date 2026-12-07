@@ -1,4 +1,4 @@
-# What a login starts with (pam_env, files/rootfs/usr/lib/pam.d/system-login):
+# What a login starts with (pam_env, usr/lib/pam.d/system-login):
 # one over SSH or at the console.  A service has systemd's PATH, not this.
 #
 # /usr/local/bin before /usr/bin: what a person built and installed on

@@ -4,8 +4,7 @@
 #
 #   import ./architecture.nix "aarch64-linux"
 #
-#   triplet  names the directory of libraries, /usr/lib/<triplet>, as
-#            project.conf has it
+#   triplet  names the directory of libraries, /usr/lib/<triplet>
 #   loader   the path every program asks for its loader by; fixed by the
 #            architecture's ABI, the same on every distribution
 #   partitionArchitecture

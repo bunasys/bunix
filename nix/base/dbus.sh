@@ -1,7 +1,7 @@
 unpack $src
 # Built with meson, with more steps than ../meson.sh has; the arguments
 # for UAPI.9's places are as there, but for --libexecdir (below).  After
-# them, the element's arguments.
+# them, its own.
 # --libexecdir: its helper that starts services gets a directory of its
 #   own.  It is installed without set-user-id, which a build cannot give;
 #   systemd starts what the bus is asked for, and the helper is not used.

@@ -1,7 +1,6 @@
 # The desktop extension: the graphical system, which a machine has when
-# its person chooses a desktop and not a console (docs/desktop.md; after
-# 0.4.0's elements/sysext/desktop*.bst).  The drivers -- Mesa, libinput,
-# seatd -- the text stack and its fonts, niri, the compositor, and the
+# its person chooses a desktop and not a console (docs/desktop.md).  The
+# drivers -- Mesa, libinput, seatd -- the text stack and its fonts, niri, the compositor, and the
 # shell: DMS on Quickshell and Qt 6, with its login screen under greetd,
 # the list of people (accountsservice) and each one's session bus and
 # keyring (oo7); the

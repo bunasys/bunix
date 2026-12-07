@@ -25,7 +25,7 @@ dir kernel/x86/microcode 0755 0 0
 file kernel/x86/microcode/GenuineIntel.bin /build/GenuineIntel.bin 0644 0 0
 file kernel/x86/microcode/AuthenticAMD.bin /build/AuthenticAMD.bin 0644 0 0
 END
-# Not at the top of the result, as the element had it: a system package
+# In /usr/lib/microcode, not at the top of the result: a system package
 # is a tree of /usr.
 mkdir -p $out/usr/lib/microcode
 gen_init_cpio -t $SOURCE_DATE_EPOCH list > $out/usr/lib/microcode/microcode.cpio

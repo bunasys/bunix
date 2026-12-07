@@ -1,8 +1,8 @@
 unpack $src
-# The element's arguments: of all of util-linux, login and runuser.
-# --enable-chfn-chsh: not the element's.  chsh, with which a user chooses
-#   between bash and fish; x86 has one shell and no chsh.  It asks PAM
-#   for the user's password, and takes only a shell of /etc/shells.
+# Of all of util-linux, login and runuser.
+# --enable-chfn-chsh: chsh, with which a user chooses between bash and
+#   fish.  It asks PAM for the user's password, and takes only a shell of
+#   /etc/shells.
 # --disable-makeinstall-chown, -setuid: as base/util-linux.sh.
 ./configure $configure_for_usr \
     --disable-all-programs --enable-login --enable-runuser --enable-chfn-chsh \

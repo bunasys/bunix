@@ -1,8 +1,7 @@
 # The llvm extension: what software is built with on a running system --
 # clang and LLVM's linker and tools, make, patch, pkgconf, cmake, meson
 # and ninja; and the recipes `bunix install` builds packages by, with
-# what runs them (packages.nix).  After x86's gcc extension
-# (elements/sysext/gcc-content.bst), with clang where that has gcc.
+# what runs them (packages.nix).
 #
 #   nix-build /bunix/nix/images/llvm.nix -A image
 #

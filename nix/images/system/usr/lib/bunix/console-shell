@@ -1,6 +1,5 @@
 #!/usr/bin/bash
-# The console (console-shell@.service, files/rootfs's, which says on which
-# consoles; after its console-shell, with bash where that has fish):
+# The console (console-shell@.service, which says on which consoles):
 # root's shell straight away while nobody has a password yet -- a system
 # in memory, or a new disk, where nobody could log in otherwise -- and a
 # login prompt in every other case.  Started from the live stick, it

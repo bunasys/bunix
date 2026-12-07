@@ -1,6 +1,6 @@
 # Tools for working on software and on the running system, as a system
 # extension: git, gdb, strace, file, bsdtar and unzip, and Nix
-# (images/devtools.nix; after files/rootfs's).  It needs no other
+# (images/devtools.nix).  It needs no other
 # extension.
 #
 #   mkdir -p /etc/sysupdate.d/devtools.feature.d

@@ -19,10 +19,8 @@ Installed systems fetch it with systemd-sysupdate from
 and once, for all of them, `SHA256SUMS` and `SHA256SUMS.gpg`: the list of
 the files and its OpenPGP signature by the release key.
 
-Not in a release yet, which BuildStream's had (up to 0.4.0): the gcc,
-rust and swift extensions.  And what updates do not replace: shim and
-systemd-boot on an installed PC's ESP, which only bunix-install puts
-there.  A newer one (say, after a revocation in shim's SBAT) reaches a
+What updates do not replace: shim and systemd-boot on an installed
+PC's ESP, which only bunix-install puts there.  A newer one (say, after a revocation in shim's SBAT) reaches a
 machine only by installing again, until updates bring them.
 A machine installed from 0.4.0 or before should find no update in these
 releases: it asks for a kernel image named `bunix_<version>.efi`, and so
@@ -53,7 +51,7 @@ missing).  Not tried on such a machine.
 
 ## Steps
 
-**1. Set the version** in `include/release.yml` (`release-version`), and
+**1. Set the version** in `nix/release-version`, its one line, and
 commit.  It goes into os-release and into every file name.  Versions
 must increase: sysupdate installs only a version newer than the running
 one.

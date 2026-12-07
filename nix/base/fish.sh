@@ -29,8 +29,7 @@ directory = "$PWD/vendor"
 END
 
 # Eight of fish's crates are not published ones: they are directories of
-# three git repositories, at a commit each (the element's `kind: git`
-# crates; in Cargo.lock, the entries whose source is "git+...", which is
+# three git repositories, at a commit each (in Cargo.lock, the entries whose source is "git+...", which is
 # where a new version of fish says which, and sources.json has the
 # commits).  Each repository is unpacked whole, and cargo is told that
 # what fish asks of the repository is in it.  Whole, and not a directory
@@ -53,7 +52,7 @@ gettext-po-file-parser = { path = "$repositories/fluent-ftl-tools/crates/gettext
 pcre2 = { path = "$repositories/rust-pcre2" }
 pcre2-sys = { path = "$repositories/rust-pcre2/pcre2-sys" }
 END
-# as the element: cargo is not to look for a network
+# cargo is not to look for a network
 export CARGO_NET_OFFLINE=true
 # CMake starts cargo, and does not pass on how many jobs a build may run
 export CARGO_BUILD_JOBS=$jobs

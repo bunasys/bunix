@@ -1,5 +1,5 @@
 unpack $src
-# libcap has a makefile and no configure.  The element's arguments: no Go
+# libcap has a makefile and no configure.  No Go
 # bindings, no PAM module; RAISE_SETFCAP would give the installed setcap a
 # capability, which a build cannot.
 libcap_make() {
