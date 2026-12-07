@@ -31,8 +31,8 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
   from the user namespaces the kernel gives anyone (`CONFIG_USER_NS`).
 - **Sequoia's gpg and GPGME**: OSTree checks the OpenPGP signature of
   every commit it pulls from Flathub, through GPGME, which runs a gpg.
-  That gpg is Sequoia's (sequoia-chameleon-gnupg, with Botan, as sqv
-  is), with SQLite for the certificates it keeps; there is no GnuPG.  In
+  That gpg is Sequoia's (sequoia-chameleon-gnupg, with OpenSSL, as
+  sqv is), with SQLite for the certificates it keeps; there is no GnuPG.  In
   `/usr/lib/sequoia-gpg`, where GPGME alone looks for it: `/usr/bin/gpg`
   is the system's, which only checks an update's signature with sqv.
 - **AppStream**, with libxmlb and libfyaml: applications' descriptions,

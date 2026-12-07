@@ -454,7 +454,7 @@ What is there of it (`tools/boot-vm.sh disk`, a virtual machine):
   The list of a version's files is signed (OpenPGP), and checked before
   anything is written: systemd runs `gpg` for that, which here is a
   small script (`images/system/usr/bin/gpg`) around Sequoia's `sqv`
-  (`base.sqv`, with Botan linked in).
+  (`base.sqv`, with OpenSSL for its cryptography).
   `tools/update-test.sh` goes through all of it in a virtual machine:
   the list bunix 0.4.0 was published with, taken by the certificate the
   system comes with; lists that are unsigned, signed by a stranger,

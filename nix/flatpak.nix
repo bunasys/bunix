@@ -65,19 +65,19 @@ let
 
   # Sequoia's gpg, in /usr/lib/sequoia-gpg as `gpg`, the one name GPGME
   # looks for there (flatpak/sequoia-chameleon-gnupg.sh); not on PATH.
-  # With Botan, as sqv is.  CMake: aws-lc, the cryptography of its HTTP
-  # client's TLS (for key servers), is built by cargo with it.
-  # gccLibraries: Botan is C++.
+  # With OpenSSL's cryptography, as sqv is (base.nix says why); llvm for
+  # bindgen, which makes OpenSSL's Rust bindings.  CMake: aws-lc, the
+  # cryptography of its HTTP client's TLS (for key servers), is built by
+  # cargo with it.
+  # gccLibraries: a Rust program asks for libgcc_s.
   sequoia-chameleon-gnupg = mkSystemPackage {
     name = "sequoia-chameleon-gnupg";
     source = sources.sequoia-chameleon-gnupg;
     script = ./flatpak/sequoia-chameleon-gnupg.sh;
-    depends = [ glibc toolchain.gccLibraries sqlite ];
-    buildDepends = [ base.rust pkgconf base.botan base.cmake ];
+    depends = [ glibc toolchain.gccLibraries sqlite base.openssl ];
+    buildDepends = [ base.rust pkgconf base.llvm base.cmake ];
     env = {
-      cargo_arguments = "--no-default-features --features crypto-botan";
-      # as sqv's: Botan's Rust bindings do not link its C++ library
-      RUSTFLAGS = "-C link-arg=-lstdc++";
+      cargo_arguments = "--no-default-features --features crypto-openssl";
       # sequoia-ipc's build would compile an example's Cap'n Proto schema
       # with capnp, which bunix does not have; the library does not use it
       patches = [ ../files/sequoia-chameleon-gnupg/sequoia-ipc-no-example-capnp.patch ];

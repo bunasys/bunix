@@ -18,6 +18,10 @@ for crate in $crates; do
     echo "{\"files\":{},\"package\":\"${checksum%% *}\"}" > vendor/$name/.cargo-checksum.json
 done
 
+# bindgen, which makes the Rust bindings to OpenSSL, loads libclang, and
+# looks for it where it is told
+export LIBCLANG_PATH=/usr/lib/$triplet
+
 export CARGO_HOME=$PWD/cargo-home
 mkdir -p $CARGO_HOME
 cat > $CARGO_HOME/config.toml <<END

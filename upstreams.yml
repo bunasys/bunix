@@ -83,11 +83,6 @@ bison:
   cpe: 'a:gnu:bison'
   debian: bison
   alpine: bison
-botan:
-  anitya: 214
-  cpe: 'a:botan_project:botan'
-  debian: botan3
-  alpine: botan3
 bubblewrap:
   anitya: 10937
   cpe: 'a:projectatomic:bubblewrap'
