@@ -63,10 +63,7 @@ fn run(arguments: &[String]) -> Result<(), String> {
                 ext::refuse_on_tty1(name)?;
             }
             become_root(arguments)?;
-            for name in names {
-                ext::enable(name)?;
-            }
-            Ok(())
+            ext::enable(names)
         }
         ["install"] => install::list(),
         ["install", name] => {
