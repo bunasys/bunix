@@ -127,9 +127,19 @@ stagedBuild {
   # erofs-utils: the file system of /usr's image.
   buildDepends = [ boot.linux base.systemd base.erofs-utils tools.bash tools.coreutils tools.tar tools.findutils tools.grep tools.sed tools.gzip ];
   env = {
-    # Its etc/machine-id is empty: the machine has a new id at every
-    # boot, unless its command line gives it one, and systemd does not
-    # take the boot for a first one.
+    # bunix's own configuration.  Of it, what is easy to take for
+    # something that could go:
+    # - etc/machine-id is empty: the machine has a new id at every boot,
+    #   unless its command line gives it one, and systemd does not take
+    #   the boot for a first one.
+    # - usr/lib/pam.d: PAM's rules, by the package whose programs ask.  A
+    #   program with none of its own gets "other", and is refused.
+    # - usr/lib/bunix/ssh-account-locked: what sshd's rules run to check
+    #   the account; without it no key logs in.
+    # - usr/lib/systemd/import-pubring.pgp: whose signature on a list of
+    #   update files is taken, the release key's (docs/updates.md); and
+    #   usr/bin/gpg, which systemd runs to check it: not GnuPG, but a
+    #   script that hands the check to sqv.
     bunix_files = ./system;
     # passwd: a user changes their own password, in /etc/shadow, which
     # only root may write (PAM asks for the old one first).

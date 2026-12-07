@@ -1,7 +1,8 @@
 # The devtools extension: tools for working on software and on a running
 # system -- git, gdb, strace, file, and libarchive's bsdtar and unzip --
 # Node.js with npm and corepack, and Nix, which bunix is built by.  On
-# x86_64 also Firecracker, for microVMs (base.nix says why only there).  It needs no other extension.
+# x86_64 also Firecracker, for microVMs (base.nix says why only there).  It
+# needs no other extension.
 #
 #   nix-build /bunix/nix/images/devtools.nix -A image
 #

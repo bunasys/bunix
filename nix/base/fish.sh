@@ -29,12 +29,12 @@ directory = "$PWD/vendor"
 END
 
 # Eight of fish's crates are not published ones: they are directories of
-# three git repositories, at a commit each (in Cargo.lock, the entries whose source is "git+...", which is
-# where a new version of fish says which, and sources.json has the
-# commits).  Each repository is unpacked whole, and cargo is told that
-# what fish asks of the repository is in it.  Whole, and not a directory
-# a crate among the others: these crates take settings from the top of
-# their repository.
+# three git repositories, at a commit each (in Cargo.lock, the entries
+# whose source is "git+...", which is where a new version of fish says
+# which, and sources.json has the commits).  Each repository is unpacked
+# whole, and cargo is told that what fish asks of the repository is in
+# it.  Whole, and not a directory a crate among the others: these crates
+# take settings from the top of their repository.
 repositories=$(dirname $PWD)/git
 unpack $fluent_rs $repositories/fluent-rs
 unpack $fluent_ftl_tools $repositories/fluent-ftl-tools

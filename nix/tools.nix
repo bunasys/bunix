@@ -24,7 +24,8 @@ let
   sources = builtins.fromJSON (builtins.readFile ./sources.json);
   inherit (toolchain) glibc;
 
-  # The compiler's flags for a system package.  gcc already defaults to PIE and the stack protector.
+  # The compiler's flags for a system package.  gcc already defaults to PIE
+  # and the stack protector.
   compilerFlags = {
     CFLAGS = "-O2 -pipe -fno-plt";
     CXXFLAGS = "-O2 -pipe -fno-plt";
@@ -78,7 +79,8 @@ let
     env = { configure_arguments = "--disable-nls"; };
   };
 
-  # Without Perl's regular expressions (grep -P): that needs pcre2.  bash: egrep and fgrep are scripts.
+  # Without Perl's regular expressions (grep -P): that needs pcre2.  bash:
+  # egrep and fgrep are scripts.
   grep = mkSystemPackage {
     name = "grep";
     source = sources.grep;

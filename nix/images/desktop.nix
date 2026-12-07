@@ -1,19 +1,19 @@
 # The desktop extension: the graphical system, which a machine has when
 # its person chooses a desktop and not a console (docs/desktop.md).  The
-# drivers -- Mesa, libinput, seatd -- the text stack and its fonts, niri, the compositor, and the
-# shell: DMS on Quickshell and Qt 6, with its login screen under greetd,
-# the list of people (accountsservice) and each one's session bus and
-# keyring (oo7); the
-# battery (upower); sound: PipeWire, WirePlumber and alsa-utils, ALSA's
-# profiles of sound cards, and the LV2 plugins a Mac's speakers are tuned
-# with, and on arm64 Apple's cards' profiles, speakersafetyd and
-# asahi-audio (docs/mac-speakers.md); on arm64 too, a MacBook Pro's
-# Touch Bar (tiny-dfr, docs/mac-touch-bar.md); the terminal, Alacritty;
-# FUSE's libraries and fusermount, with which an AppImage runs; xdg-open,
-# which opens a file or a link in the person's chosen application; and
-# Flatpak, with Flathub, and the desktop portal with GTK's backend
-# (flatpak.nix, docs/flatpak.md).  No browser: Hudhud is not in it
-# (bunasys/hudhud).  It needs no other extension.
+# drivers -- Mesa, libinput, seatd -- the text stack and its fonts, niri,
+# the compositor, and the shell: DMS on Quickshell and Qt 6, with its
+# login screen under greetd, the list of people (accountsservice) and each
+# one's session bus and keyring (oo7); the battery (upower); sound:
+# PipeWire, WirePlumber and alsa-utils, ALSA's profiles of sound cards,
+# and the LV2 plugins a Mac's speakers are tuned with, and on arm64
+# Apple's cards' profiles, speakersafetyd and asahi-audio
+# (docs/mac-speakers.md); on arm64 too, a MacBook Pro's Touch Bar
+# (tiny-dfr, docs/mac-touch-bar.md); the terminal, Alacritty; FUSE's
+# libraries and fusermount, with which an AppImage runs; xdg-open, which
+# opens a file or a link in the person's chosen application; and Flatpak,
+# with Flathub, and the desktop portal with GTK's backend (flatpak.nix,
+# docs/flatpak.md).  No browser: Hudhud is not in it (bunasys/hudhud).  It
+# needs no other extension.
 #
 #   nix-build /bunix/nix/images/desktop.nix -A image
 #

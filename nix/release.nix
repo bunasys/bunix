@@ -8,7 +8,7 @@
 # run on that system's own C library.
 let
   line = builtins.readFile ./release-version;
-  found = builtins.match "([0-9.]+)\n?" line;
+  found = builtins.match "([0-9]+(\\.[0-9]+)*)\n?" line;
 in
 if found == null
 then throw "nix/release.nix: nix/release-version is not one version of digits and dots"

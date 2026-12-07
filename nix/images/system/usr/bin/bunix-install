@@ -18,7 +18,7 @@
 #
 #   bunix-install /run/bunix/medium/install
 #
-# docs/install.md describes it.  Of what it does:
+# docs/install.md describes it.  Among what it does:
 #
 #   - The kernel images go on the ESP, as on the disk of images/disk.nix,
 #     where it has room for them; on an ESP as small as Windows makes it,
