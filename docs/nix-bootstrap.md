@@ -65,10 +65,13 @@ The tarball is the same on every run at the same path: its file times
 are fixed, and its owners, and everything is stripped.
 
 `nix/bootstrap/seed.nix` pins each architecture's tarball by the sha256
-of what it unpacks to, and gives its url: where the seed is on its
-builder today, until the seeds are published.  It is the one download
-Nix makes while evaluating, as nothing in the store could unpack a
-tarball before it.  `nix/bootstrap/sh.nix` copies the seed's bash into a
+of what it unpacks to, and gives its url: bunix's cache bucket,
+https://bunix-cache.bunasys.com/seeds/, where each seed is published
+beside a README (`nix/bootstrap/seed-README.md`) that says which
+commit's script built it, from which sources.  A published seed is
+fixed for good: making it again with a single byte changed would change
+every path in the store.  It is the one download Nix makes while
+evaluating, as nothing in the store could unpack a tarball before it.  `nix/bootstrap/sh.nix` copies the seed's bash into a
 store path of its own, which the builder's `nix.conf` gives every build
 as `/bin/sh`.
 
@@ -124,9 +127,3 @@ and everything after by that toolchain (`docs/nix-usr-system.md`, "The
 chain").  `nix/tests/usr-build-environment` builds glibc again with the
 system's own compiler and tools alone, and checks that it comes out the
 same, file for file.
-
-## Open questions
-
-- **Hosting the seeds.**  Each is on its builder; `seed.nix` names
-  where.  A seed is fixed for good once published: making it again with
-  a single byte changed would change every path in the store.

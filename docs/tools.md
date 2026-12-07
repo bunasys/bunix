@@ -137,24 +137,50 @@ It has none since (#46).  On a machine that used it:
 
 ### Building bunix with it
 
-bunix's own builds need two settings that its builder VM has
-(`tools/nix-builder/nix.conf`) and Nix's defaults do not.  They are not
-in the `nix.conf` that `tools add nix` writes: the first depends on the
-architecture and on bunix's seed, and most people using Nix never build
-bunix.  Whoever does adds them to `/etc/nix/nix.conf`:
+bunix's own builds need what Nix's defaults and the `nix.conf` above do
+not have, and most people using Nix never build bunix.  So it is a
+choice of its own:
 
 ```
-# /bin/sh in a build is the seed's bash, not Nix's BusyBox ash: bunix's
-# builds run scripts with bash syntax through /bin/sh.  The path is what
-# `nix-build nix/bootstrap/sh.nix` prints (aarch64's here; the same on
-# every machine of one architecture).
-sandbox-paths = /bin/sh=/nix/store/bx1q05b2c2kh3qzkldmri51cwgpnayg3-sh?
-# Builds unpack on the disk: /tmp is in memory on bunix, and too small
-# for gcc or LLVM.
-build-dir = /nix/var/nix/builds
+bunix tools add nix --builder
 ```
 
-then `run0 mkdir -p /nix/var/nix/builds` and
-`run0 systemctl restart nix-daemon.service`.  Without the first,
-stage 2's util-linux fails with `./tools/all_errnos: line 18: syntax
-error: unexpected redirection`.
+installs Nix if it is not, then writes `/etc/nix/bunix-builder.conf`,
+which bunix's `nix.conf` reads (`!include bunix-builder.conf`), makes
+`/nix/var/nix/builds` and restarts the daemon.  The file has:
+
+- bunix's cache, https://bunix-cache.bunasys.com, and the key it is
+  signed with: what the builders have built is downloaded, not built
+  again.  Nix takes only what is signed;
+- `/bin/sh` in a build: the seed's bash, not Nix's BusyBox ash, as
+  bunix's builds run scripts with bash syntax through `/bin/sh`.
+  Without it, stage 2's util-linux fails with `./tools/all_errnos: line
+  18: syntax error: unexpected redirection`.  The path is what
+  `nix-build nix/bootstrap/sh.nix` prints on that architecture, and
+  changes only with the seed;
+- `build-dir = /nix/var/nix/builds`: builds unpack on the disk, as
+  `/tmp` is in memory on bunix, and too small for gcc or LLVM.
+
+Like `nix.conf`, the file is the machine's: it is never written over.
+A `nix.conf` that was changed and does not read it is kept, and `tools
+add` fails with the line to add to it.  A `nix.conf` an earlier bunix
+wrote, which does not have the line, is replaced by this one, as nobody
+chose it.
+
+Then, in a clone of the repository:
+
+```
+bunix ext enable devtools          # git
+git clone https://github.com/bunasys/bunix
+cd bunix && tools/build.sh         # the disk, and every extension
+```
+
+`tools/build.sh` first builds the seed's bash, `nix/bootstrap/sh.nix`,
+and keeps it in `~/.cache/bunix/seed-sh`: no other build makes it, and
+without it a build has no `/bin/sh` at all.  It stops there if Nix does
+not have the settings above.
+
+What the cache does not have is built on the machine, from the seed up
+the first time (`docs/nix-bootstrap.md`): hours, and about 100 GB in
+`/nix`.  The seed itself is downloaded from the cache's bucket, pinned
+by its hash.

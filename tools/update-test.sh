@@ -31,7 +31,7 @@
 #      downloaded and laid over /usr at once, and its programs run.
 #      While no release has the extension, asking leaves the machine as
 #      it was.  It has no Nix: `bunix tools add nix` installs it, and
-#      keeps a store that is there
+#      keeps a store that is there; `--builder` sets it up to build bunix
 #   4. the llvm extension builds software: turned on the same way, a C
 #      and a C++ program are compiled and run, and /usr/local takes
 #      what is installed there
@@ -282,6 +282,8 @@ start_and_expect() {
     state=$(in_guest systemctl is-system-running --wait || true)
     running=$(in_guest "sed -n 's/^IMAGE_VERSION=//p' /usr/lib/os-release")
     echo "  started: bunix $running, systemd $state"
+    in_guest bunix version | grep -q -x -F "IMAGE_VERSION=$running" \
+        || fail "bunix version does not say IMAGE_VERSION=$running"
     [ "$running" = "$expected" ] || fail "bunix $running started, not $expected"
     [ "$state" = running ] || fail "not all of bunix $running started: $state"
 }
@@ -485,6 +487,13 @@ grep -q -E "^ +devtools +on  " "$work/ext-list.log" \
 if in_guest bunix ext enable nothing-of-the-kind > "$work/ext-enable-unknown.log" 2>&1; then
     fail "bunix ext enable took an extension there is none of"
 fi
+# nor is any of several names, when one of them is not an extension's
+if in_guest bunix ext enable llvm nothing-of-the-kind > "$work/ext-enable-unknown-of-two.log" 2>&1; then
+    fail "bunix ext enable took a list with an extension there is none of"
+fi
+if in_guest "test -e /etc/sysupdate.d/llvm.feature.d"; then
+    fail "bunix ext enable enabled llvm, though the name after it is no extension's"
+fi
 echo "  on, and its programs run: $(head -n 1 "$work/ext-enable-programs.log")"
 
 # devtools brings no Nix (#46): it is its makers' latest release
@@ -512,6 +521,20 @@ in_guest bunix tools > "$work/tools-list-nix.log" 2>&1 || fail "bunix tools fail
 grep -q -E "^ +nix +on, [0-9]" "$work/tools-list-nix.log" \
     || fail "bunix tools does not list nix as on; see $work/tools-list-nix.log"
 echo "  no Nix from devtools; bunix tools add nix installs it, and keeps its store: $(in_guest "nix --version")"
+
+# --builder: Nix as bunix's builds need it (docs/tools.md, "Building
+# bunix with it"): the seed's bash as /bin/sh, builds on the disk, and
+# bunix's cache.  Whether that /bin/sh is the one nix/bootstrap/sh.nix
+# makes is checked by tools/build.sh, which has a clone to build it from.
+in_guest bunix tools add nix --builder > "$work/tools-add-nix-builder.log" 2>&1 \
+    || fail "bunix tools add nix --builder failed; see $work/tools-add-nix-builder.log"
+in_guest "nix config show sandbox-paths" | grep -q -E "^/bin/sh=/nix/store/[a-z0-9]{32}-sh\?$" \
+    || fail "Nix's /bin/sh in a build is not the seed's bash after bunix tools add nix --builder"
+[ "$(in_guest "nix config show build-dir")" = /nix/var/nix/builds ] \
+    || fail "Nix does not build in /nix/var/nix/builds after bunix tools add nix --builder"
+in_guest "nix config show substituters" | grep -q -F https://bunix-cache.bunasys.com \
+    || fail "Nix does not download from bunix's cache after bunix tools add nix --builder"
+echo "  bunix tools add nix --builder: /bin/sh, build-dir and the cache, as Nix reads them"
 
 echo "4. the llvm extension builds software on $installed"
 # A program in C and one in C++ are compiled by the names a build asks
