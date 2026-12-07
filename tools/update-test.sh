@@ -15,10 +15,11 @@
 # that is not the one published with it, so it cannot start.  The Mac serves
 # their files, and the machine is told to look there.  Then:
 #
-#   1. the installed version takes the list of files bunix 0.4.0 was
-#      published with, as signed by the release key, by the certificate it
-#      comes with (downloaded from where releases are); and not that list
-#      with a byte changed
+#   1. the installed version takes the list of files the latest release
+#      was published with, as signed by the release key, by the
+#      certificate it comes with (downloaded from where releases are; the
+#      latest, as the older ones are deleted); and not that list with a
+#      byte changed
 #   2. it refuses the next version while the list of its files is not
 #      signed, is signed by a key the machine does not know, was changed
 #      after it was signed, or is past the day it says it is good until;
@@ -373,14 +374,14 @@ start_and_expect "$installed"
 # at a release if it were of this architecture and later than this
 # version.
 in_guest "cd /tmp && for file in SHA256SUMS SHA256SUMS.gpg; do
-    curl -sS -f -L -O https://github.com/bunasys/bunix/releases/download/v0.4.0/\$file || exit 1
-done" || fail "could not download the list of files of bunix 0.4.0 and its signature"
+    curl -sS -f -L -O https://github.com/bunasys/bunix/releases/latest/download/\$file || exit 1
+done" || fail "could not download the list of files of the latest release and its signature"
 check_published_list='gpg --keyring=/usr/lib/systemd/import-pubring.pgp --verify /tmp/SHA256SUMS.gpg - < /tmp/SHA256SUMS'
 in_guest "$check_published_list" > "$work/release-key.log" 2>&1 \
-    || fail "the list bunix 0.4.0 was published with was not taken; see $work/release-key.log"
+    || fail "the list the latest release was published with was not taken; see $work/release-key.log"
 in_guest "echo >> /tmp/SHA256SUMS"
 if in_guest "$check_published_list" > "$work/release-key-changed.log" 2>&1; then
-    fail "the list bunix 0.4.0 was published with was taken with a byte added"
+    fail "the list the latest release was published with was taken with a byte added"
 fi
 echo "  taken as published, refused with a byte added"
 
