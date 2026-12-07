@@ -44,8 +44,6 @@ const NIX_INSTALLER: &str = "https://nixos.org/nix/install";
 /// what `nix upgrade-nix` updates later
 const NIX_PROFILE: &str = "/nix/var/nix/profiles/default";
 const NIX_IN_PROFILE: &str = "/nix/var/nix/profiles/default/bin/nix";
-/// The devtools extension's own Nix, which goes in the next release
-const NIX_FROM_DEVTOOLS: &str = "/usr/bin/nix";
 const NIX: &str = "/nix";
 
 /// A file bunix writes in /etc for Nix, and bunix's copy of it.
@@ -60,8 +58,6 @@ const NIX_SOCKET: EtcFile =
 const NIX_SERVICE: EtcFile =
     EtcFile { path: "/etc/systemd/system/nix-daemon.service", text: include_str!("../files/nix/nix-daemon.service") };
 const NIX_ETC_FILES: [&EtcFile; 3] = [&NIX_CONF, &NIX_SOCKET, &NIX_SERVICE];
-/// (in /etc/systemd/system, they take the place of devtools' units of the
-/// same name in /usr)
 const NIX_UNITS: [&EtcFile; 2] = [&NIX_SOCKET, &NIX_SERVICE];
 /// Where the /etc files are looked at and written: this machine's /.  The
 /// tests give a directory of their own instead.
@@ -126,14 +122,7 @@ pub fn list() -> Result<(), String> {
     let longest_name = TOOLS.iter().map(|tool| tool.name.len()).max().unwrap_or(0);
     for tool in TOOLS {
         let state = (tool.state)();
-        // A state that is a notice (Nix from devtools) says all there is
-        // to say on its line.
-        let is_a_notice = state.len() > STATE_WIDTH;
-        if is_a_notice {
-            screen::say(&format!("  {:<longest_name$}  {state}", tool.name));
-        } else {
-            screen::say(&format!("  {:<longest_name$}  {state:<STATE_WIDTH$}  {}", tool.name, tool.description));
-        }
+        screen::say(&format!("  {:<longest_name$}  {state:<STATE_WIDTH$}  {}", tool.name, tool.description));
     }
     screen::aside("bunix tools add <name> installs one, and bunix tools remove <name> takes it away.");
     Ok(())
@@ -213,21 +202,6 @@ fn turn_on_what_it_needs(tool: &Tool) -> Result<(), String> {
         }
     }
     Ok(())
-}
-
-/// For `bunix update`: a machine whose Nix is the devtools extension's is
-/// told, before that Nix goes in the next release.  Goes with #46, which
-/// takes Nix out of devtools, with its call in update.rs.
-pub fn say_if_nix_from_devtools() {
-    if nix_from_devtools_only() {
-        screen::aside("Nix from devtools is going away in the next release: bunix tools add nix");
-    }
-}
-
-fn nix_from_devtools_only() -> bool {
-    let has_own_nix = Path::new(NIX_IN_PROFILE).exists();
-    let has_devtools_nix = Path::new(NIX_FROM_DEVTOOLS).exists();
-    has_devtools_nix && !has_own_nix
 }
 
 // ---- Homebrew --------------------------------------------------------------------
@@ -476,9 +450,6 @@ fn nix_state() -> String {
             None => "on".to_string(),
         };
     }
-    if nix_from_devtools_only() {
-        return "from devtools, going away: bunix tools add nix".to_string();
-    }
     "off".to_string()
 }
 
@@ -516,9 +487,6 @@ fn add_nix(_tool: &Tool) -> Result<(), String> {
     let release = read_nix_installer(&installer_text, std::env::consts::ARCH)?;
 
     screen::heading(&format!("Installing Nix {}", release.version));
-    if nix_from_devtools_only() {
-        screen::aside("It takes the place of devtools' Nix, and keeps the store that has in /nix.");
-    }
     screen::step("downloading it from releases.nixos.org");
     let tarball = cache.join(format!("nix-{}-{}-linux.tar.xz", release.version, std::env::consts::ARCH));
     install::download(&release.url, &tarball)?;
@@ -767,10 +735,7 @@ fn copy_store_paths(unpacked_store: &Path) -> Result<(), String> {
 fn start_nix_daemon() -> Result<(), String> {
     run(Command::new("systemctl").arg("daemon-reload")).map_err(|why| format!("systemd could not reload: {why}"))?;
     run(Command::new("systemctl").args(["enable", "--now", "nix-daemon.socket"]))
-        .map_err(|why| format!("nix-daemon.socket could not be enabled: {why}"))?;
-    // A daemon that runs already is devtools' Nix: this one takes over.
-    run(Command::new("systemctl").args(["try-restart", "nix-daemon.service"]))
-        .map_err(|why| format!("nix-daemon.service could not be restarted: {why}"))
+        .map_err(|why| format!("nix-daemon.socket could not be enabled: {why}"))
 }
 
 /// Reverses install_nix, and keeps the store unless it is purged.
@@ -784,7 +749,7 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
     for unit in NIX_UNITS {
         match etc_file_state(Path::new(THIS_MACHINE), unit) {
             EtcFileState::Missing => {}
-            EtcFileState::BunixCopy | EtcFileState::DevtoolsCopy => {
+            EtcFileState::BunixCopy => {
                 std::fs::remove_file(unit.path).map_err(|error| format!("Cannot remove {}: {error}.", unit.path))?;
             }
             EtcFileState::Changed => kept.push(unit.path),
@@ -792,20 +757,6 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
     }
     let _ = Command::new("systemctl").arg("daemon-reload").status();
     remove_default_profile()?;
-    // devtools' socket, which disable --now stopped with bunix's, is
-    // started by sockets.target, at a start only: started again here, or
-    // its nix has no daemon until then.  Not after --purge, which takes
-    // the store it serves; nor while a unit changed here is kept, which
-    // takes the place of devtools' and runs the nix-daemon just removed.
-    // Until #46 takes Nix out of devtools.
-    let has_devtools_nix = Path::new(NIX_FROM_DEVTOOLS).exists() && !purge;
-    let devtools_nix_stays = has_devtools_nix && kept.is_empty();
-    if devtools_nix_stays {
-        let restarted = Command::new("systemctl").args(["start", "nix-daemon.socket"]).status();
-        if !matches!(restarted, Ok(status) if status.success()) {
-            screen::aside("devtools' nix-daemon.socket did not start: devtools' nix has no daemon until a restart.");
-        }
-    }
 
     if purge {
         for directory in [NIX, "/etc/nix"] {
@@ -817,34 +768,15 @@ fn uninstall_nix(purge: bool) -> Result<(), String> {
             }
         }
         screen::done("Nix is removed, with /nix and /etc/nix.");
-        // Until #46 takes Nix out of devtools.
-        if Path::new(NIX_FROM_DEVTOOLS).exists() {
-            screen::aside(
-                "devtools still carries a Nix of its own: it makes /nix and /etc/nix again at the next start.",
-            );
-        }
     } else {
         let store = nix_store().display().to_string();
         screen::done(&format!("Nix is removed.  Its store stays, {} in {store}:", size_of(&store)));
         screen::aside(
             "bunix tools add nix takes up what is in it again.  To delete it:  bunix tools remove nix --purge",
         );
-        if devtools_nix_stays {
-            screen::aside("devtools' Nix, /usr/bin/nix, is the one that runs again.");
-        }
     }
     for path in &kept {
         screen::aside(&format!("{path} stays, stopped and disabled: it was changed here."));
-    }
-    let kept_unit_is_in_the_way = has_devtools_nix && !kept.is_empty();
-    if kept_unit_is_in_the_way {
-        screen::aside(
-            "devtools' Nix has no daemon while that stays: it takes the place of devtools' unit.  To have it:",
-        );
-        screen::aside(&format!(
-            "  run0 rm {}  then:  run0 systemctl daemon-reload; run0 systemctl start nix-daemon.socket",
-            kept.join(" ")
-        ));
     }
     screen::aside("People's ~/.nix-profile links point into what was removed.");
     Ok(())
@@ -875,10 +807,6 @@ fn remove_default_profile() -> Result<(), String> {
 enum EtcFileState {
     Missing,
     BunixCopy,
-    /// devtools' Nix's, copied from /usr/share/factory at a start
-    /// (devtools' tmpfiles.d/nix.conf): nobody chose it, and it goes when
-    /// bunix's is written.  Until #46 takes Nix out of devtools.
-    DevtoolsCopy,
     Changed,
 }
 
@@ -888,11 +816,6 @@ fn etc_file_state(root: &Path, file: &EtcFile) -> EtcFileState {
     };
     if bytes == file.text.as_bytes() {
         return EtcFileState::BunixCopy;
-    }
-    let devtools_copy = std::fs::read(under(root, &format!("/usr/share/factory{}", file.path)));
-    let is_devtools_copy = devtools_copy.is_ok_and(|devtools_bytes| devtools_bytes == bytes);
-    if is_devtools_copy {
-        return EtcFileState::DevtoolsCopy;
     }
     EtcFileState::Changed
 }
@@ -904,13 +827,9 @@ fn has_bunix_units(root: &Path) -> bool {
     NIX_UNITS.into_iter().any(|unit| matches!(etc_file_state(root, unit), EtcFileState::BunixCopy))
 }
 
-/// What write_etc_files writes: bunix's copy where there is none, or
-/// where devtools' is.
+/// What write_etc_files writes: bunix's copy where there is none.
 fn etc_files_to_write(root: &Path) -> Vec<&'static EtcFile> {
-    NIX_ETC_FILES
-        .into_iter()
-        .filter(|file| matches!(etc_file_state(root, file), EtcFileState::Missing | EtcFileState::DevtoolsCopy))
-        .collect()
+    NIX_ETC_FILES.into_iter().filter(|file| matches!(etc_file_state(root, file), EtcFileState::Missing)).collect()
 }
 
 /// For each file that is not bunix's copy: that it is kept, how it
@@ -941,8 +860,8 @@ fn show_difference(file: &EtcFile) {
 }
 
 /// Says whether it wrote any.  A file someone changed is never written:
-/// bunix's copy goes to a new file beside it (create_new), which then
-/// takes the place of what was missing or devtools' copy, at once.
+/// bunix's copy goes to a new file beside the missing one (create_new),
+/// which then takes its place, at once.
 fn write_etc_files(root: &Path) -> Result<bool, String> {
     let to_write = etc_files_to_write(root);
     for file in &to_write {
@@ -1169,7 +1088,6 @@ fi
         std::fs::read_to_string(under(root, path)).unwrap()
     }
 
-    const DEVTOOLS_NIX_CONF: &str = "substituters =\n";
     const CHANGED_NIX_CONF: &str = "max-jobs = 8\n";
 
     #[test]
@@ -1180,25 +1098,20 @@ fi
         put(&root, NIX_CONF.path, NIX_CONF.text);
         assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::BunixCopy));
 
-        put(&root, "/usr/share/factory/etc/nix/nix.conf", DEVTOOLS_NIX_CONF);
-        put(&root, NIX_CONF.path, DEVTOOLS_NIX_CONF);
-        assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::DevtoolsCopy));
-
         put(&root, NIX_CONF.path, CHANGED_NIX_CONF);
         assert!(matches!(etc_file_state(&root, &NIX_CONF), EtcFileState::Changed));
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
-    fn etc_files_take_the_place_of_missing_ones_and_devtools_copy_only() {
+    fn etc_files_take_the_place_of_missing_ones_only() {
         let root = new_root("write");
-        put(&root, "/usr/share/factory/etc/nix/nix.conf", DEVTOOLS_NIX_CONF);
-        put(&root, NIX_CONF.path, DEVTOOLS_NIX_CONF);
+        put(&root, NIX_CONF.path, CHANGED_NIX_CONF);
         put(&root, NIX_SERVICE.path, "[Service]\nExecStart=/somewhere/else\n");
 
         let wrote_any = write_etc_files(&root).unwrap();
         assert!(wrote_any);
-        assert_eq!(read(&root, NIX_CONF.path), NIX_CONF.text);
+        assert_eq!(read(&root, NIX_CONF.path), CHANGED_NIX_CONF);
         assert_eq!(read(&root, NIX_SOCKET.path), NIX_SOCKET.text);
         assert_eq!(read(&root, NIX_SERVICE.path), "[Service]\nExecStart=/somewhere/else\n");
 

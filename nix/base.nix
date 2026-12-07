@@ -725,20 +725,6 @@ let
 
   # ---- Programs built elsewhere ----------------------------------------------
 
-  # Nix, for the devtools extension: what bunix is built by, on a bunix.
-  # The one program, linked with all it needs, as the Nix project's own
-  # builds publish it for each architecture (sources.json: a build of
-  # their maintenance-2.35 jobs, by its number).  Not built here yet:
-  # that is Nix and ten libraries this system does not have.  With it,
-  # bunix's own: the daemon's units, and settings for /etc (files/nix/).
-  nix = mkSystemPackage {
-    name = "nix";
-    source = sources."nix-${system}";
-    script = ./base/nix.sh;
-    builtElsewhere = true;
-    env = { files = ../files/nix; };
-  };
-
   # Firecracker: microVMs on KVM (/dev/kvm), with jailer, which starts it
   # in a chroot, namespaces and cgroup of its own.  Upstream's own static
   # release build, not built here: its seccomp filters (the system calls
@@ -1240,6 +1226,6 @@ in
 {
   inherit readline zlib bzip2 elfutils zstd openssl libmnl libnftnl nftables expat libcap libxcrypt linux-pam shadow util-linux-login libffi pcre2 glib duktape attr acl popt json-c device-mapper dm-udev-rules lz4 ca-certificates;
   inherit util-linux cryptsetup erofs-utils curl kmod tpm2-tss systemd e2fsprogs dosfstools efivar efibootmgr procps-ng iproute2 iputils openssh dbus polkit iwd wireless-regdb rust rust-std-aarch64-none;
-  inherit strace file libarchive git nodejs gmp mpfr gdb nix firecracker pixman libslirp dtc qemu neovim;
+  inherit strace file libarchive git nodejs gmp mpfr gdb firecracker pixman libslirp dtc qemu neovim;
   inherit pkgconf flex bc perl ninja autoconf automake libtool gperf mtools python-markupsafe python-jinja2 python-pyelftools python-pefile python-packaging python-zlib python-bz2 python-ctypes meson gettext cmake llvm bindgen sqv fish bunix-command boot-picture c-utf8-locale tzdata ldd osslsigncode;
 }

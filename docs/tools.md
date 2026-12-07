@@ -124,20 +124,16 @@ was removed.
 
 ### Nix from devtools
 
-The devtools extension has had its own Nix (`/usr/bin/nix`).  It leaves
-devtools over two releases, so that nobody's `nix` goes in one update:
+Up to 0.5.5 the devtools extension had its own Nix (`/usr/bin/nix`).
+It has none since (#46).  On a machine that used it:
 
-- in this release, devtools keeps it.  `bunix tools` and `bunix update`
-  say it is going away.  `bunix tools add nix` installs Nix beside it:
-  the default profile is before `/usr/bin` on `PATH`, and the units in
-  `/etc/systemd/system` take the place of devtools' of the same name, so
-  it is that Nix that runs, with the store that is in `/nix` already.
-  A `nix.conf` that is devtools' copy, which devtools puts in `/etc` at
-  a start when there is none, is replaced by bunix's; one that was
-  changed is kept, and the diff shows the cache and flakes it does not
-  have.  `--purge` removes `/nix` and `/etc/nix`, which devtools makes
-  again at the next start while it carries Nix;
-- in the next release, devtools has no Nix (#46).
+- `nix` is not found after the update, unless `bunix tools add nix` was
+  run before: that Nix is the machine's, and stays;
+- `/nix` and its store stay.  `bunix tools add nix` takes up what is in
+  the store;
+- `/etc/nix/nix.conf`, which devtools put there, stays too, as any file
+  that is not bunix's copy does.  It has no cache and no flakes:
+  `tools add nix` shows the diff, and says how to take bunix's instead.
 
 ### Building bunix with it
 

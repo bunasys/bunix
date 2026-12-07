@@ -144,13 +144,9 @@ the Rust project publishes them, each archive pinned.  They are in
 `/usr/lib/rust`, where rustc finds its libraries beside itself, with
 links in `/usr/bin`.  Rust is not built from source here.
 
-Two more, both in the devtools extension only.  Nix: the one program,
-linked with all it needs, as the Nix project's own builds publish it;
-building it here is Nix and ten libraries this system does not have
-yet.  It is going away (#46): a machine's Nix is `bunix tools add
-nix`'s, upstream's latest release in `/nix` (`docs/tools.md`).  Its source is a build of their build server, named by its number,
-which that server may not keep for ever.  And Firecracker, for x86_64:
-its makers' release.
+One more, in the devtools extension only: Firecracker, for x86_64, its
+makers' release.  (Nix is not one of them: a machine's Nix is `bunix
+tools add nix`'s, upstream's latest release in `/nix`, `docs/tools.md`.)
 
 ## QEMU, for a machine with EFI
 
@@ -518,9 +514,8 @@ extension of its own version.  (A directory that root puts where
 extensions are looked for is merged as it is.)
 
 `images/devtools.nix` is the first: git, gdb, strace, file, libarchive's
-bsdtar and unzip; Node.js 24 with npm and corepack; Nix,
-with its daemon, for one more release (`bunix tools add nix` has taken
-its place, `docs/tools.md`); and on x86_64 Firecracker.
+bsdtar and unzip; Node.js 24 with npm and corepack; and on x86_64
+Firecracker.  (Nix is `bunix tools add nix`'s, `docs/tools.md`.)
 The image for arm64 is about 134 MiB, more than half of it Node.
 
 `/usr` is read-only, so what npm installs for everyone
