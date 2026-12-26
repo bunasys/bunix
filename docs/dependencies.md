@@ -1,8 +1,13 @@
 # Keeping bunix's dependencies up to date
 
-Status: step 1 runs: the check every day at 05:17 UTC
+Status: the check runs every day at 05:17 UTC
 (.github/workflows/dependencies.yml), its report in the issue labelled
-`dependencies`.  Steps 2–4 are design.  Agreed 2026-11-12.
+`dependencies`.  After the report the same workflow opens or updates a
+security pull request when a critical advisory has a fix bunix can take,
+and on Tuesday a maintenance pull request of patch and dated updates.
+A person merges, builds, signs, tests, and publishes (docs/release.md).
+The rest of steps 2–4 (signing-key pins, tarball-vs-tag, builder tests,
+auto-merge) is still design.  Agreed 2026-11-12; pull requests 2026-12-26.
 
 ## The goal
 
@@ -38,6 +43,11 @@ twice for the same input.
    It sorts what it finds into known vulnerabilities, patch releases (the
    newest of the series bunix is on), feature releases (a newer series),
    branches moved on, and sources of one project on different versions.
+   `tools/deps.py check report.md plan.json` also writes the same findings
+   as JSON: CVSS (NVD, else GHSA), CISA KEV, a takeable fix version, and
+   whether each update is same-series, newer-series, or newer-major.  The
+   tracking issue stays the human report; the pull requests read the JSON,
+   not the issue body.
    `tools/deps.py sbom` writes the same inventory as a CycloneDX SBOM for
    each release.
 
@@ -73,17 +83,40 @@ agent is given nothing that would make a mistake costly:
     the check that would have caught the xz backdoor;
   - no new prebuilt binaries;
   - two builders build the same output;
-- a cooldown: a release is taken five days after it is published, unless it
-  fixes a known vulnerability.  Most compromised or withdrawn releases were
+- a cooldown: a patch is taken five days after it is published, unless it
+  is a critical fix.  Most compromised or withdrawn releases were
   found within days.
 
 ## Who merges
 
-At first, a person merges every pull request.  Once the review reports have
-shown they can be trusted, pull requests for security fixes and patch
-releases that pass every check and the boot tests merge on their own.
-Feature releases always need a person.  Publishing a release of bunix stays
-a person's decision.
+A person merges every pull request.  Publishing a release of bunix stays
+a person's decision: the workflow does not merge, sign, tag, or
+`gh release create`.
+
+## Pull requests the daily check opens
+
+**Critical** means CVSS at least 9.0 (NVD, else GHSA), or CISA KEV, and a
+fix bunix can take: a newer same-series upstream release, or a crate
+version OSV names.  Debian urgency high is a hint in the plan, not the
+trigger.  A distribution's own patch of the same upstream release is not
+taken.
+
+A **security** pull request (`security/dependencies`) contains only the
+pins needed for those critical fixes, plus `part-of` siblings that must
+move with them, and bumps `nix/release-version` to the next 0.5.x.  The
+pull request body says it is a security update.  Critical fixes skip the
+five-day cooldown.  If a critical CVE has no takeable fix, the workflow
+comments on the tracking issue and opens no release pull request for it.
+
+**Tuesday**, after that day's check, a **maintenance** pull request
+(`maintenance/dependencies`) takes the checker's patch set plus dated
+data (firmware, microcode, tzdata), including when feature, major, or
+`follows:` updates are also pending.  Those stay on issue #7.  Other
+patches younger than five days wait.  Non-critical CVEs wait for this
+Tuesday set, and only if the fix is in the patch set.
+
+Neither pull request takes feature or major bumps, `follows:` branch
+moves, untracked pins, Go modules, or fonts.
 
 ## Batches
 
@@ -99,7 +132,8 @@ updates").
 1. `upstreams.yml`, `tools/deps.py` (inventory, check, SBOM), the daily
    check posting to a tracking issue.
 2. Pinned signing keys, the tarball-vs-tag check, the cooldown.
-3. The routine opening pull requests; the runner on a builder.
+3. The daily check opening security and Tuesday maintenance pull
+   requests; the runner on a builder.
 4. Merging security and patch updates on their own; weekly core batches.
 
 ## upstreams.yml
@@ -152,8 +186,9 @@ the distributions package from another project under the same name
 Running it needs PyYAML:
 
     uv run --with pyyaml tools/deps.py inventory
-    uv run --with pyyaml tools/deps.py check report.md
+    uv run --with pyyaml tools/deps.py check report.md plan.json
     uv run --with pyyaml tools/deps.py sbom bunix.cdx.json
+    python3 tools/deps-test.py
 
 `GITHUB_TOKEN` and `NVD_API_KEY` are used when set; without an NVD key a
 full check takes about ten minutes.
