@@ -14,6 +14,7 @@ Installed systems fetch it with systemd-sysupdate from
 | `llvm_<version>.<arch>.raw` | the llvm extension (`nix/images/llvm.nix`) |
 | `gcc_<version>.<arch>.raw` | the gcc extension (`nix/images/gcc.nix`) |
 | `desktop_<version>.<arch>.raw` | the desktop extension (`nix/images/desktop.nix`) |
+| `apple-intel_<version>.x86-64.raw` | x86-64 only: the board extension of Intel Macs (`nix/images/apple-intel.nix`) |
 | `bunix-x86-64-live.img` | x86-64 only: the live image, to write to a USB stick and install from (`nix/images/live.nix`) |
 
 and once, for all of them, `SHA256SUMS` and `SHA256SUMS.gpg`: the list of

@@ -140,7 +140,9 @@ stagedBuild {
     #   update files is taken, the release key's (docs/updates.md); and
     #   usr/bin/gpg, which systemd runs to check it: not GnuPG, but a
     #   script that hands the check to sqv.
-    bunix_files = ./system;
+    # - system-x86_64/, x86 only: the board extension of Intel Macs, as
+    #   sysupdate is told of it.
+    bunix_files = [ ./system ] ++ (if system == "x86_64-linux" then [ ./system-x86_64 ] else []);
     # passwd: a user changes their own password, in /etc/shadow, which
     # only root may write (PAM asks for the old one first).
     # chsh: the same for their shell, in /etc/passwd (system/usr/lib/pam.d/chsh).

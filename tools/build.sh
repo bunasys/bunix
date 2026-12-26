@@ -58,6 +58,8 @@ fi
 echo "== the disk" >&2
 nix-build --no-out-link "$images/disk.nix"
 # The extensions a release publishes (tools/publish.sh)
-for extension in devtools llvm gcc desktop; do
+extensions="devtools llvm gcc desktop"
+[ "$(uname -m)" != x86_64 ] || extensions="$extensions apple-intel"
+for extension in $extensions; do
     build_extension "$extension"
 done

@@ -1,0 +1,19 @@
+# The fans of an Intel MacBook, by the processor's temperature: left to
+# the Mac's own controller, they can stay slow while it gets hot.
+# Started by udev, once there are fans (90-mbpfan.rules).
+[Unit]
+Description=Fan control for an Intel MacBook
+# It ends if the processor's sensors (coretemp) are not there yet: tried
+# until they are, as a unit given up on is a failed one, and a new version
+# whose boot has one is gone back from (systemd-boot-check-no-failures).
+StartLimitIntervalSec=0
+
+[Service]
+# -f: stays in the foreground.  Its settings, if a machine has any, are
+# in /etc/mbpfan.conf; without them, full speed is at 86 C.
+ExecStart=/usr/bin/mbpfan -f
+Restart=always
+RestartSec=1
+# Killed, it leaves the fans at the speed they had, for good: give them
+# back to the Mac's controller (2: automatic).
+ExecStopPost=/usr/bin/bash -c 'for mode in /sys/devices/platform/applesmc.768/hwmon/hwmon*/pwm*_enable; do [ ! -e $$mode ] || echo 2 > $$mode; done'

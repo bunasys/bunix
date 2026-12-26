@@ -26,6 +26,8 @@
 #
 # and for x86-64 alone
 #
+#   apple-intel_<release>.x86-64.raw      the board extension of Intel Macs
+#                                         (nix/images/apple-intel.nix)
 #   bunix-x86-64-live.img                 the live image, written to a USB
 #                                         stick to install from
 #                                         (nix/images/live.nix): this
@@ -208,8 +210,12 @@ sign_for_secure_boot() {
 images=bunix-release/source/nix/images
 system_signature=bunix-release/system.signature
 # each has nix/images/<name>.nix, and a feature of its name in the system
-extensions="devtools llvm gcc desktop"
+extensions_of_both="devtools llvm gcc desktop"
 for architecture in $architectures; do
+    extensions=$extensions_of_both
+    if [ "$architecture" = x86_64 ]; then
+        extensions="$extensions apple-intel"
+    fi
     echo "$architecture: sending the source, as of commit $commit"
     git archive "$commit" | in_builder "$architecture" \
         "rm -rf bunix-release && mkdir -p bunix-release/source && tar -xf - -C bunix-release/source"

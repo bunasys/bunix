@@ -8,8 +8,9 @@ systemd-sysupdate, unified kernel images and system extensions
 (`docs/updates.md`). How a machine's owner signs their own kernel,
 modules or `/usr` is `docs/owner-signing.md`.
 
-Status: design, written 2026-12-15, `apple-intel` added 2026-12-26;
-nothing built.
+Status: design, written 2026-12-15, `apple-intel` added 2026-12-26.  Of
+it there is what "Steps" 2 names, and an `apple-intel` extension that
+only has the fans' service; no board is chosen or updated as one yet.
 
 Terms used here:
 
@@ -110,15 +111,22 @@ The battery's driver is what its ACPI tables point to, not yet tried.
   around the picture where the firmware is Apple's, and the picture is
   made for black.  The stub is in every kernel image, so the change
   (black everywhere) is a patch to the systemd every machine has.
+* **The fans** need more than their driver: left to the Mac's own
+  controller they can stay slow while the processor gets hot.  The
+  extension has `mbpfan`, a service that sets them by its temperature.
+* **As it is now.**  `bunix ext enable apple-intel` turns the extension
+  on, on x86-64 only.  It has `mbpfan` and no modules: `applesmc` is in
+  every PC's `/usr` until an extension can bring modules (step 3).
 * **Wi-Fi's firmware** is Broadcom's, and not bunix's to hand out.  The
   driver is in the extension; the file is the owner's to add.  How is
   open.
 
 ## How a machine gets and keeps its board
 
-* **Updates.**  Each board is a sysupdate feature (`board-rpi4.feature`)
+* **Updates.**  Each board is a sysupdate feature (`rpi4.feature`),
+  named as its extension, as `bunix ext` has it,
   with transfers for its kernel image and its extension;
-  `board-apple-intel.feature` has the extension's only, and `pc`'s stays
+  `apple-intel.feature` has the extension's only, and `pc`'s stays
   on beside it for the kernel image.  The architecture's first board
   (`pc`, `apple-silicon`) is the feature enabled by
   default, so a machine installed before boards keeps updating as it
