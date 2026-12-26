@@ -207,6 +207,17 @@ modules for bunix's kernel), or a configuration extension laid over
   `/var` or `/usr` needs cannot be in one: it is merged from the disk it
   would drive.  That takes layer 2.
 
+* **The first case.**  A MacBookPro10,1 without a battery: its power
+  controller holds the processor's PROCHOT line, and it stays at 1.2 GHz
+  of 3.4.  A module that has the processor ignore the line, under a limit
+  on its power, solves it, and is one machine's: a Mac with a battery is
+  safer without it.  So it is not in the `apple-intel` board
+  (`docs/boards.md`), but in an extension of the owner's.  Until this
+  layer is built, that machine runs a test build with the module in its
+  kernel (branch `pro13-prochot`, not for a release).  To find out there:
+  whether MokManager can enrol a key on a Mac of 2013, which starts shim
+  but has no Secure Boot.
+
 ### Layer 2: the owner's kernel
 
 * **Command.**  `bunix kernel build --config server.config` (or
