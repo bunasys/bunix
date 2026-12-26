@@ -35,6 +35,10 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
   sqv is), with SQLite for the certificates it keeps; there is no GnuPG.  In
   `/usr/lib/sequoia-gpg`, where GPGME alone looks for it: `/usr/bin/gpg`
   is the system's, which only checks an update's signature with sqv.
+  Sequoia's gpg reads `pubring.gpg` but keeps what it imports in
+  `pubring.cert.d`, and OSTree copied the first as a remote's keyring:
+  an empty one.  OSTree is patched to write what gpg exports
+  (`files/ostree/`).
 - **AppStream**, with libxmlb and libfyaml: applications' descriptions,
   for `flatpak search`.  **json-glib**, **libseccomp**, and
   **pyparsing** for Flatpak's build.
@@ -82,6 +86,16 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
   its exports to `XDG_DATA_DIRS` in a person's systemd session, where
   DMS's launcher looks.  Its `/etc/profile.d` script, which does the
   same for a login shell, is not in the extension.
+
+## "public key not found"
+
+Flathub added by bunix 0.5.6 or before has an empty keyring, and stays
+so after an update: nothing imports its key again.  This does:
+
+```
+sed -n 's/^GPGKey=//p' /usr/share/flatpak/remotes.d/flathub.flatpakrepo | base64 -d > /tmp/flathub.gpg
+flatpak remote-modify --gpg-import=/tmp/flathub.gpg flathub
+```
 
 ## Not tested yet
 

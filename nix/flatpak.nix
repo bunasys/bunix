@@ -158,13 +158,15 @@ let
 
   # OSTree: the repository Flatpak keeps applications and runtimes in
   # (/var/lib/flatpak/repo), and pulls them into over HTTPS with curl
-  # (flatpak/ostree.sh).
+  # (flatpak/ostree.sh).  The patch: a remote's keyring is what gpg
+  # exports, not a pubring.gpg that Sequoia's gpg does not write.
   ostree = mkSystemPackage {
     name = "ostree";
     source = sources.ostree;
     script = ./flatpak/ostree.sh;
     depends = [ glibc base.glib tools.xz base.zlib base.e2fsprogs base.curl gpgme libgpg-error base.libarchive base.openssl base.util-linux base.systemd ];
     buildDepends = [ pkgconf ];
+    env = { patches = [ ../files/ostree/remote-gpg-import-export-the-keyring.patch ]; };
   };
 
   # bubblewrap: the sandbox an application runs in, made of the user

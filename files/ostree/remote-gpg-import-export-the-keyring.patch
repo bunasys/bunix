@@ -1,0 +1,85 @@
+From: Khaled Ezzughayyar <kz@khaledez.net>
+Subject: [PATCH] repo: Write a remote's keyring from gpg's export
+
+ostree_repo_remote_gpg_import() has gpg import the keys in a temporary
+home, and then copies pubring.gpg from it to the remote's keyring.
+Sequoia's gpg (sequoia-chameleon-gnupg) reads pubring.gpg, but writes
+what it imports to pubring.cert.d beside it: the file copied is the
+empty one made before the import. The import is said to have worked,
+and every signature of the remote is refused after it, "public key not
+found".
+
+Ask gpg for the keys of that home instead, which gives those of both
+places, and fail if there are none. GnuPG gives the same keys as before.
+
+Assisted-by: LLM (Claude Code)
+---
+--- a/src/libostree/ostree-repo.c
++++ b/src/libostree/ostree-repo.c
+@@ -2196,6 +2196,9 @@
+   g_autoptr (GPtrArray) keys = NULL;
+   struct stat stbuf;
+   gpgme_error_t gpg_error;
++  char *keyring_data = NULL;
++  size_t keyring_len = 0;
++  guint n_imported = 0;
+   gboolean ret = FALSE;
+ 
+   g_return_val_if_fail (OSTREE_IS_REPO (self), FALSE);
+@@ -2385,14 +2388,41 @@
+         }
+     }
+ 
+-  /* Import successful; replace the remote's old keyring with the
+-   * updated keyring in the target context's temporary directory. */
+-  if (!glnx_file_copy_at (target_temp_fd, "pubring.gpg", NULL, self->repo_dir_fd, remote->keyring,
+-                          GLNX_FILE_COPY_NOXATTRS | GLNX_FILE_COPY_OVERWRITE, cancellable, error))
++  /* The export below invalidates import_result. */
++  n_imported = (guint)import_result->imported;
++
++  /* Import successful; replace the remote's old keyring with the keys of
++   * the target context.  Ask gpg for them instead of copying pubring.gpg:
++   * Sequoia's gpg reads that file, but writes to a store of its own. */
++  g_clear_pointer (&data_buffer, gpgme_data_release);
++  gpg_error = gpgme_data_new (&data_buffer);
++  if (gpg_error != GPG_ERR_NO_ERROR)
++    {
++      ot_gpgme_throw (gpg_error, error, "Unable to create data buffer");
++      goto out;
++    }
++
++  gpg_error = gpgme_op_export (target_context, NULL, 0, data_buffer);
++  if (gpg_error != GPG_ERR_NO_ERROR)
++    {
++      ot_gpgme_throw (gpg_error, error, "Unable to export the updated keyring");
++      goto out;
++    }
++
++  keyring_data = gpgme_data_release_and_get_mem (g_steal_pointer (&data_buffer), &keyring_len);
++  if (keyring_data == NULL || keyring_len == 0)
++    {
++      glnx_throw (error, "The updated keyring has no keys");
++      goto out;
++    }
++
++  if (!glnx_file_replace_contents_with_perms_at (
++          self->repo_dir_fd, remote->keyring, (const guint8 *)keyring_data, keyring_len, 0644,
++          (uid_t)-1, (gid_t)-1, 0, cancellable, error))
+     goto out;
+ 
+   if (out_imported != NULL)
+-    *out_imported = (guint)import_result->imported;
++    *out_imported = n_imported;
+ 
+   ret = TRUE;
+ 
+@@ -2400,6 +2430,9 @@
+   if (remote != NULL)
+     ostree_remote_unref (remote);
+ 
++  if (keyring_data != NULL)
++    gpgme_free (keyring_data);
++
+   if (source_tmp_dir != NULL)
+     {
+       ot_gpgme_kill_agent (source_tmp_dir);
