@@ -139,7 +139,8 @@ tools/desktop-test.sh               merge the desktop extension, bring up the lo
 - `docs/updates.md`: how a running system is updated and extended.
 - `docs/tools.md`: Homebrew and Nix, installed with `bunix tools`.
 - `docs/dependencies.md`: the daily check of every source for new
-  releases and known vulnerabilities.
+  releases and known vulnerabilities, and the security and Tuesday
+  maintenance pull requests it opens.
 
 Hudhud, the browser that was built here, has its own repository,
 [bunasys/hudhud](https://github.com/bunasys/hudhud): it is built with

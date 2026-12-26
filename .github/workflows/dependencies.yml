@@ -3,6 +3,13 @@
 # and the crates beside it; not the bootstrap's seed), posted to one
 # tracking issue, which each run replaces with its report.
 #
+# After the report: a security pull request when a critical advisory has a
+# fix bunix can take, and on Tuesday a maintenance pull request of patch
+# and dated updates.  Neither merges, signs, tags, or publishes: a person
+# builds, signs, tests, and publishes (docs/release.md).  They need the
+# setting "Allow GitHub Actions to create and approve pull requests", of
+# the organization and of the repository.
+#
 # On GitHub's default runners.
 # Runs only from main, on a schedule or by hand; never for pull requests.
 name: Dependencies
@@ -14,8 +21,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
+  pull-requests: write
 
 concurrency:
   group: dependencies
@@ -24,34 +32,42 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: bunix
+          fetch-depth: 0
 
       - name: PyYAML
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends python3-yaml
 
+      - name: Test deps.py
+        run: python3 bunix/tools/deps-test.py
+
       - name: Check
+        id: check
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # optional: without it NVD allows 5 requests in 30 seconds and the
           # check takes about ten minutes
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
-        run: python3 -I bunix/tools/deps.py check report.md
+        run: python3 -I bunix/tools/deps.py check report.md plan.json
 
       - name: Keep the report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependency-report
-          path: report.md
+          path: |
+            report.md
+            plan.json
           retention-days: 30
 
       - name: Post to the tracking issue
+        id: tracking
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -67,10 +83,64 @@ jobs:
           issue=$(curl -fsS -H "$auth" "$api/issues?labels=dependencies&state=open&creator=github-actions%5Bbot%5D" \
             | jq -r 'first(.[] | .number) // empty')
           if [ -z "$issue" ]; then
-            jq -n --rawfile body body.md \
+            created=$(jq -n --rawfile body body.md \
               '{title: "Dependency report", labels: ["dependencies"], body: $body}' \
-              | curl -fsS -H "$auth" -X POST "$api/issues" -d @- | jq -r .html_url
+              | curl -fsS -H "$auth" -X POST "$api/issues" -d @-)
+            echo "$created" | jq -r .html_url
+            issue=$(echo "$created" | jq -r .number)
           else
             jq -n --rawfile body body.md '{body: $body}' \
               | curl -fsS -H "$auth" -X PATCH "$api/issues/$issue" -d @- | jq -r .html_url
           fi
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+
+      # Each of the next three runs whatever became of the one before it: a
+      # security pull request that fails must not hold back the maintenance
+      # one, nor the comment.
+      - name: Security pull request
+        if: ${{ !cancelled() && steps.check.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bunix/tools/deps-pr.sh security plan.json security.json
+
+      - name: Is it Tuesday
+        id: day
+        if: ${{ !cancelled() }}
+        run: echo "name=$(date -u +%A)" >> "$GITHUB_OUTPUT"
+
+      - name: Maintenance pull request
+        if: ${{ !cancelled() && steps.check.outcome == 'success' && steps.day.outputs.name == 'Tuesday' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bunix/tools/deps-pr.sh maintenance plan.json maintenance.json
+
+      # One comment at a time.  When the list changes it is posted anew and
+      # the old one deleted, since GitHub notifies nobody of an edit.
+      - name: Comment on the critical advisories left to a person
+        if: ${{ !cancelled() && steps.tracking.outputs.issue != '' && hashFiles('security.json') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ steps.tracking.outputs.issue }}
+        run: |
+          heading='Critical advisories that no pull request fixes'
+          {
+            printf '%s: a person has to look.\n\n' "$heading"
+            jq -r '.unfixed[] | "- `\(.source)` `\(.id)`: \(.why)"' security.json
+          } | head -c 60000 > unfixed.md
+          count=$(jq '.unfixed | length' security.json)
+          comments=repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments
+          gh api --paginate "$comments?per_page=100" \
+            | jq --arg heading "$heading" '.[]
+                | select(.user.login == "github-actions[bot]" and (.body | startswith($heading)))' \
+            | jq -s . > posted.json
+          is_posted=$(jq --rawfile body unfixed.md \
+            'any(.[]; (.body | rtrimstr("\n")) == ($body | rtrimstr("\n")))' posted.json)
+          if [ "$count" -gt 0 ] && [ "$is_posted" = true ]; then
+            exit 0
+          fi
+          if [ "$count" -gt 0 ]; then
+            gh api "$comments" -F body=@unfixed.md --jq .html_url
+          fi
+          for old in $(jq '.[].id' posted.json); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$old"
+          done
