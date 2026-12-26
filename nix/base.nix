@@ -451,6 +451,7 @@ let
     depends = [ glibc libcap libxcrypt linux-pam util-linux openssl kmod acl zlib tools.xz tools.bash cryptsetup curl ]
       ++ (if system == "x86_64-linux" then [ tpm2-tss ] else [ ]);
     buildDepends = [ meson ninja gperf pkgconf python-jinja2 python-pyelftools python-ctypes ];
+    env = { patches = [ ../files/systemd/boot-picture-on-black.patch ]; };
   };
 
   # shadow: the tools that manage users and groups: useradd, usermod,

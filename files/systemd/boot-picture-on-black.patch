@@ -1,0 +1,22 @@
+The boot picture on black on every machine.
+
+systemd's stub fills the screen around the picture with light grey where
+the firmware is Apple's, as an Intel Mac's own boot screen is.  bunix's
+picture (files/branding/splash.bmp) is made for black, and was a black
+box on grey there until src/boot-picture drew it again.
+
+--- a/src/boot/splash.c
++++ b/src/boot/splash.c
+@@ -313,12 +313,6 @@
+                 return EFI_SUCCESS;
+ 
+         assert(content);
+-
+-        if (strcaseeq16(ST->FirmwareVendor, u"Apple")) {
+-                background.Red = 0xc0;
+-                background.Green = 0xc0;
+-                background.Blue = 0xc0;
+-        }
+ 
+         err = BS->LocateProtocol(MAKE_GUID_PTR(EFI_GRAPHICS_OUTPUT_PROTOCOL), NULL, (void **) &GraphicsOutput);
+         if (err != EFI_SUCCESS)
