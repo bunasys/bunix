@@ -8,10 +8,10 @@ is out of date or has known vulnerabilities (docs/dependencies.md).
                                     plan is the same findings as JSON, for the
                                     security and maintenance pull requests
     tools/deps.py sbom [out]        CycloneDX software bill of materials
-    tools/deps.py select security|maintenance plan [day]
-                                    which pins a pull request would take
-    tools/deps.py apply security|maintenance plan [day]
-                                    rewrite those pins, and nix/release-version
+    tools/deps.py apply security|maintenance plan
+                                    rewrite the pins such a pull request takes,
+                                    and nix/release-version; what was written
+                                    and what was not, as JSON
 
 Nix's sources are the database: nix/sources.json pins each one's version,
 URL and sha256, and a <source>-crates.json beside the package that uses
@@ -66,6 +66,7 @@ outside: version strings are checked against a strict pattern before they
 are written, and written as code.
 """
 
+import functools
 import hashlib
 import json
 import os
@@ -75,7 +76,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -114,10 +115,7 @@ CRITICAL_CVSS = 9.0
 # A patch is taken this many days after it is published, unless it is a
 # critical fix (docs/dependencies.md).
 COOLDOWN_DAYS = 5
-# Weekly maintenance runs on this weekday (Monday is 0).
-MAINTENANCE_WEEKDAY = 1
 RELEASE_VERSION = REPO / "nix" / "release-version"
-SKIP_TRACKING = ("follows", "untracked", "pinned-by")
 PYPI_PROJECT = {
     "python-markupsafe": "markupsafe",
     "python-jinja2": "jinja2",
@@ -259,62 +257,38 @@ def series(version):
     return match.group(0) if match else version
 
 
-def anitya_versions(project_id):
-    """Anitya's stable versions of a project, newest first, from its HTTP
-    API v2.  stable_versions is marked deprecated there in favour of
-    version_details, but only it has the versions with the project's tag
-    prefix taken off (1.4, not v1.4; 2.42, not glibc-2.42), as the
-    nix/sources.json has them."""
-    versions, _dates = anitya_versions_and_dates(project_id)
-    return versions
-
-
-_ANITYA_CACHE = {}
-
-
-def anitya_versions_and_dates(project_id):
-    """(stable versions newest first, {version: YYYY-MM-DD})."""
-    if project_id in _ANITYA_CACHE:
-        return _ANITYA_CACHE[project_id]
+def anitya_releases(project_id):
+    """(versions, {version: day published}) of a project's stable releases,
+    newest first, from Anitya's HTTP API v2.  stable_versions is marked
+    deprecated there in favour of version_details, but only it has the
+    versions with the project's tag prefix taken off (1.4, not v1.4; 2.42,
+    not glibc-2.42), as nix/sources.json has them.  The days are only in
+    version_details, by tag: a version's day is that of the tag it ends."""
     answer = http_json(f"https://release-monitoring.org/api/v2/versions/?project_id={project_id}")
     versions = answer.get("stable_versions") or []
-    dates = {}
-    for item in answer.get("version_details") or []:
-        raw = item.get("version") or ""
-        created = item.get("created_on")
-        if not created:
-            continue
-        day = str(created)[:10]
-        dates[raw] = day
-        dates[raw.removeprefix("v")] = day
-    _ANITYA_CACHE[project_id] = (versions, dates)
-    return versions, dates
+    published = {}
+    for tag in answer.get("version_details") or []:
+        for version in versions:
+            prefix = tag["version"].removesuffix(version)
+            # (11.4 is no tag of 1.4)
+            is_tag_of_version = prefix != tag["version"] and not re.search(r"[\d.]$", prefix)
+            if is_tag_of_version and tag.get("created_on"):
+                published[version] = tag["created_on"][:10]
+    return versions, published
 
 
-def github_versions(repo):
-    """A GitHub project's newest release, as a one-version list."""
-    versions, _dates = github_versions_and_dates(repo)
-    return versions
-
-
-def github_versions_and_dates(repo):
+def github_releases(repo):
+    """A GitHub project's newest release, as anitya_releases has them."""
     release = http_json(f"https://api.github.com/repos/{repo}/releases/latest", headers=github_headers())
     version = release["tag_name"].removeprefix("v")
-    published = (release.get("published_at") or "")[:10] or None
-    return [version], {version: published} if published else {}
+    return [version], {version: release["published_at"][:10]}
 
 
-def release_findings(name, version, versions):
-    """Findings for a source whose project released versions (newest
-    first): the newest release of our own series, a patch, and a newer
-    series, a feature release.  Both are reported: Go 1.26.11 is a fix
-    that should not wait behind Go 1.27."""
+def newer_releases(version, versions):
+    """Those of the project's versions (newest first) that are newer than
+    ours, or None when ours is not among them."""
     # Strings of another form are left out (Anitya's glibc has an old
-    # fedora/glibc-2.12.90-6); only the newest one being such needs a look,
-    # as it could hide a release
-    if versions and not SAFE_VERSION.fullmatch(versions[0]):
-        return [("failures", f"`{name}`: the newest version string is of an unexpected form; "
-                             "the project's data needs a look")]
+    # fedora/glibc-2.12.90-6)
     versions = [v for v in versions if SAFE_VERSION.fullmatch(v)]
     # a dated release may be written 2026-10-20 here and 20261020 there
     if version not in versions and version.replace("-", "") in versions:
@@ -325,9 +299,25 @@ def release_findings(name, version, versions):
     if version not in versions and with_its_day:
         version = with_its_day[0]
     if version not in versions:
+        return None
+    return versions[:versions.index(version)]
+
+
+def release_findings(name, version, versions):
+    """Findings for a source whose project released versions (newest
+    first): the newest release of our own series, a patch, and a newer
+    series, a feature release.  Both are reported: Go 1.26.11 is a fix
+    that should not wait behind Go 1.27."""
+    # Only the newest string being of another form needs a look, as it could
+    # hide a release
+    if versions and not SAFE_VERSION.fullmatch(versions[0]):
+        return [("failures", f"`{name}`: the newest version string is of an unexpected form; "
+                             "the project's data needs a look")]
+    newer = newer_releases(version, versions)
+    if newer is None:
+        newest = [v for v in versions if SAFE_VERSION.fullmatch(v)][:3]
         return [("unknown", f"`{name}` `{version}`: not among the project's versions "
-                            f"(newest `{'`, `'.join(versions[:3])}`): check the mapping")]
-    newer = versions[:versions.index(version)]
+                            f"(newest `{'`, `'.join(newest)}`): check the mapping")]
     if not newer:
         return []
     findings = []
@@ -377,75 +367,80 @@ def osv_advisories(crates):
 
 
 def osv_vulnerability(advisory_id):
-    """OSV's record of one advisory, or {}."""
-    try:
-        return http_json("https://api.osv.dev/v1/vulns/" + urllib.parse.quote(advisory_id))
-    except Exception:
-        return {}
+    """OSV's record of one advisory."""
+    return http_json("https://api.osv.dev/v1/vulns/" + urllib.parse.quote(advisory_id))
 
 
-def osv_cvss(record):
-    """A CVSS score from an OSV record: a numeric base score, or None.
-    GitHub's severity label is used only when no score is present:
-    CRITICAL is 9.0, which is the critical threshold."""
-    for item in record.get("severity") or []:
-        score = item.get("score")
-        if isinstance(score, (int, float)):
-            return float(score)
-        if isinstance(score, str):
-            match = re.search(r"(\d+\.\d+)", score)
-            if match:
-                return float(match.group(1))
-            try:
-                return float(score)
-            except ValueError:
-                pass
-    label = ((record.get("database_specific") or {}).get("severity") or "").upper()
-    return {"CRITICAL": 9.0, "HIGH": 7.0, "MODERATE": 5.0, "MEDIUM": 5.0, "LOW": 2.0}.get(label)
-
-
-def osv_fixed_version(record, crate_name):
-    """The crate version OSV names as the fix, or None."""
-    for affected in record.get("affected") or []:
-        package = affected.get("package") or {}
-        if package.get("name") and package.get("name") != crate_name:
-            continue
-        for range_ in affected.get("ranges") or []:
-            for event in range_.get("events") or []:
-                fixed = event.get("fixed")
-                if fixed and SAFE_VERSION.fullmatch(str(fixed)):
-                    return str(fixed)
-    return None
+def osv_fixed_versions(record, crate_name):
+    """The versions of the crate that OSV says fixed the flaw, one for each
+    range of versions that had it."""
+    events = [event for affected in record.get("affected") or []
+              if (affected.get("package") or {}).get("name") == crate_name
+              for affected_range in affected.get("ranges") or []
+              for event in affected_range.get("events") or []]
+    fixed = [event["fixed"] for event in events if "fixed" in event]
+    return [version for version in fixed if SAFE_VERSION.fullmatch(version)]
 
 
 def cisa_kev_ids():
     """CVE ids in CISA's Known Exploited Vulnerabilities catalog."""
-    try:
-        answer = http_json("https://www.cisa.gov/sites/default/files/feeds/"
-                           "known_exploited_vulnerabilities.json")
-    except Exception:
-        return set()
-    found = set()
-    for item in answer.get("vulnerabilities") or []:
-        cve_id = item.get("cveID") or ""
-        if CVE_ID.fullmatch(cve_id):
-            found.add(cve_id)
-    return found
+    catalog = http_json("https://www.cisa.gov/sites/default/files/feeds/"
+                        "known_exploited_vulnerabilities.json")
+    return {item["cveID"] for item in catalog["vulnerabilities"]}
 
 
 def nvd_cve(cve_id):
-    """NVD's record of one CVE, for a score the CPE query did not give."""
+    """NVD's record of one CVE, or None."""
     key = nvd_key()
-    headers = {"apiKey": key} if key else {}
     try:
         answer = http_json("https://services.nvd.nist.gov/rest/json/cves/2.0?cveId="
-                           + urllib.parse.quote(cve_id), headers=headers)
-    except Exception:
-        return None
+                           + urllib.parse.quote(cve_id), headers={"apiKey": key} if key else {})
     finally:
+        # as nvd_advisories waits
         time.sleep(2 if key else 6.5)
     items = answer.get("vulnerabilities") or []
-    return nvd_cvss(items[0]) if items else None
+    return items[0] if items else None
+
+
+def nvd_cve_cvss(cve_id):
+    item = nvd_cve(cve_id)
+    return nvd_cvss(item) if item else None
+
+
+def github_cvss(advisory_id):
+    """The CVSS score in GitHub's advisory database of a CVE or GHSA id, or
+    None.  An advisory with only a severity gets the lowest score of it
+    when that is critical: no other severity decides anything here."""
+    query = "cve_id" if CVE_ID.fullmatch(advisory_id) else "ghsa_id"
+    advisories = http_json(f"https://api.github.com/advisories?{query}={urllib.parse.quote(advisory_id)}",
+                           headers=github_headers())
+    if not advisories:
+        return None
+    scores = [(cvss or {}).get("score") for cvss in (advisories[0].get("cvss_severities") or {}).values()]
+    # (0.0 is how GitHub writes that there is none)
+    highest = max((score for score in scores if score), default=None)
+    if highest is None and advisories[0].get("severity") == "critical":
+        return CRITICAL_CVSS
+    return highest
+
+
+def advisory_cvss(ids):
+    """(CVSS score or None, [errors]) of an advisory by all of its ids:
+    NVD's score, else GitHub's."""
+    cve_ids = [advisory_id for advisory_id in ids if CVE_ID.fullmatch(advisory_id)]
+    ghsa_ids = [advisory_id for advisory_id in ids if advisory_id.startswith("GHSA-")]
+    lookups = [(nvd_cve_cvss, cve_id) for cve_id in cve_ids]
+    lookups += [(github_cvss, advisory_id) for advisory_id in cve_ids + ghsa_ids]
+    errors = []
+    for lookup, advisory_id in lookups:
+        try:
+            score = lookup(advisory_id)
+        except Exception as error:
+            errors.append(f"{advisory_id}: {str(error)[:120]}")
+            continue
+        if score is not None:
+            return score, []
+    return None, errors
 
 
 def nvd_key():
@@ -474,24 +469,48 @@ def nvd_refuses_key():
 def nvd_cvss(item):
     """The CVSS base score NVD published for this CVE, or None.  Prefers
     3.1, then 3.0, then 4.0, then 2."""
-    metrics = ((item or {}).get("cve") or {}).get("metrics") or {}
+    metrics = item["cve"].get("metrics") or {}
     for key in ("cvssMetricV31", "cvssMetricV30", "cvssMetricV40", "cvssMetricV2"):
-        entries = metrics.get(key) or []
-        if not entries:
-            continue
-        score = ((entries[0] or {}).get("cvssData") or {}).get("baseScore")
-        if isinstance(score, (int, float)):
-            return float(score)
+        if metrics.get(key):
+            return float(metrics[key][0]["cvssData"]["baseScore"])
     return None
 
 
+def nvd_vulnerable_ranges(item, cpe):
+    """[(first version or "", fixed release)] NVD has for this product.  It
+    has one for each series a project maintains: OpenSSL's 3.4.0 to 3.4.3,
+    and 3.5.0 to 3.5.4."""
+    matches = [match for configuration in item["cve"].get("configurations") or []
+               for node in configuration.get("nodes") or []
+               for match in node.get("cpeMatch") or []]
+    return [(match.get("versionStartIncluding") or "", match["versionEndExcluding"]) for match in matches
+            if match["vulnerable"] and match["criteria"].startswith(f"cpe:2.3:{cpe}:")
+            and "versionEndExcluding" in match]
+
+
+def nvd_fixed_release(item, cpe, version):
+    """The release that ends the vulnerable range ours is in, or None."""
+    for first, fixed_release in nvd_vulnerable_ranges(item, cpe):
+        if compare_versions(first, version) <= 0 and compare_versions(version, fixed_release) < 0:
+            return fixed_release
+    return None
+
+
+def nvd_says_fixed(item, cpe, version):
+    """Whether NVD names a release of our own series as the fix, and ours is
+    that one or later.  A distribution on a newer series cannot tell: its
+    package was fixed with OpenSSL 3.6.2, and 3.5.6 had the fix too."""
+    return any(series(fixed_release) == series(version) and compare_versions(version, fixed_release) >= 0
+               for _, fixed_release in nvd_vulnerable_ranges(item, cpe))
+
+
 def nvd_advisories(cpe, version):
-    """{CVE id: CVSS or None} for the CVEs NVD says affect this version of
-    this product.  As NVD's CVE API documents it: cpeName names the version,
-    and isVulnerable keeps the CVEs where it is the vulnerable product, not
-    only what that runs on (Django on Python, Apache with OpenSSL).  Unlike
-    a virtualMatchString, it also matches the CVEs NVD files against every
-    version of the product."""
+    """{CVE id: (CVSS or None, fixed release or None)} for the CVEs NVD says
+    affect this version of this product.  As NVD's CVE API documents it:
+    cpeName names the version, and isVulnerable keeps the CVEs where it is
+    the vulnerable product, not only what that runs on (Django on Python,
+    Apache with OpenSSL).  Unlike a virtualMatchString, it also matches the
+    CVEs NVD files against every version of the product."""
     key = nvd_key()
     headers = {"apiKey": key} if key else {}
     cpe_name = urllib.parse.quote(f"cpe:2.3:{cpe}:{version}")
@@ -508,7 +527,7 @@ def nvd_advisories(cpe, version):
         for item in answer.get("vulnerabilities", []):
             cve_id = item["cve"]["id"]
             if CVE_ID.fullmatch(cve_id):
-                found[cve_id] = nvd_cvss(item)
+                found[cve_id] = (nvd_cvss(item), nvd_fixed_release(item, cpe, version))
         start += answer["resultsPerPage"]
         if answer["resultsPerPage"] == 0 or start >= answer["totalResults"]:
             break
@@ -558,6 +577,16 @@ def comparable_release(version):
     return re.sub(r"-(\d{8}|RELEASE)$", "", version)
 
 
+def upstream_fix(release, fixed_release, fixed_by_patch):
+    """The project's release that has the fix, as a distribution's package
+    shows it, or None: a package with a patch of its own says nothing about
+    the release it patches, and one of a snapshot (ncurses' 6.6+20251231)
+    or a bundle (nodejs' 24.22.3+~cs24.19.2) is no release of the project."""
+    is_release_of_project = "+" not in fixed_release and SAFE_VERSION.fullmatch(fixed_release)
+    is_newer = compare_versions(release, fixed_release) < 0
+    return fixed_release if is_release_of_project and is_newer and not fixed_by_patch else None
+
+
 def fixed_note(distribution_version):
     """Where a distribution fixed a CVE, for the report: its package version
     says whether the fix came with a release or as its own patch, and in
@@ -582,8 +611,8 @@ def debian_release(debian_version):
 
 
 def debian_advisories(cves, release):
-    """[(CVE id, note)] from Debian's security tracker entries for one
-    source package, by Debian's unstable release.  An open CVE is listed
+    """[(CVE id, note, upstream_fix)] from Debian's security tracker entries
+    for one source package, by Debian's unstable release.  An open CVE is listed
     whatever our version: Debian may be behind us (glibc 2.43 to our 2.44)
     with the flaw in both."""
     found = []
@@ -595,7 +624,7 @@ def debian_advisories(cves, release):
         if unstable.get("status") in ("open", "undetermined"):
             debian_has = next(iter((unstable.get("repositories") or {}).values()), "")
             has_readable_version = DISTRIBUTION_VERSION.fullmatch(debian_has)
-            found.append((cve_id, f"open in {debian_has}" if has_readable_version else "open"))
+            found.append((cve_id, f"open in {debian_has}" if has_readable_version else "open", None))
             continue
         fixed_version = unstable.get("fixed_version") or ""
         # "0": Debian's package never had the flaw
@@ -604,7 +633,8 @@ def debian_advisories(cves, release):
         fixed_release, revision = debian_release(fixed_version)
         fixed_by_patch = not DEBIAN_FIRST_REVISION.fullmatch(revision)
         if still_affected(release, fixed_release, fixed_by_patch):
-            found.append((cve_id, fixed_note(fixed_version)))
+            found.append((cve_id, fixed_note(fixed_version),
+                          upstream_fix(release, fixed_release, fixed_by_patch)))
     return found
 
 
@@ -621,8 +651,8 @@ def alpine_release(alpine_version):
 
 
 def alpine_advisories(secfixes, release):
-    """[(CVE id, note)] from Alpine's security database entry for one
-    package: the CVEs each of its package versions fixed.  Its release 1 or
+    """[(CVE id, note, upstream_fix)] from Alpine's security database entry
+    for one package: the CVEs each of its package versions fixed.  Its release 1 or
     later of a project's release is its own patch to it."""
     found = []
     for fixed_version, entries in secfixes.items():
@@ -630,10 +660,12 @@ def alpine_advisories(secfixes, release):
         if fixed_version == "0" or not isinstance(entries, list):
             continue
         fixed_release, package_release = alpine_release(fixed_version)
-        if not still_affected(release, fixed_release, package_release > 0):
+        fixed_by_patch = package_release > 0
+        if not still_affected(release, fixed_release, fixed_by_patch):
             continue
+        fix = upstream_fix(release, fixed_release, fixed_by_patch)
         for text in entries:
-            found += [(cve_id, fixed_note(fixed_version)) for cve_id in CVE_ID.findall(str(text))]
+            found += [(cve_id, fixed_note(fixed_version), fix) for cve_id in CVE_ID.findall(str(text))]
     return found
 
 
@@ -658,15 +690,19 @@ def year_and_number(cve_id):
 
 
 def advisory_findings(name, version, entry, feeds):
-    """[(section, line)]: the known vulnerabilities every database the
-    entry names lists, merged by CVE, each with what the databases say
-    about it.  feeds holds the distributions' data that could be read, by
-    key."""
+    """([(section, line)], {CVE id: {"cvss", "fixed_releases"}}): the known
+    vulnerabilities every database the entry names lists, merged by CVE,
+    each with what the databases say about it.  feeds holds the
+    distributions' data that could be read, by key."""
     findings = []
+    cves = {}
     listed_by = {}  # CVE id: ["NVD", "Debian: fixed in 1.3.2-4", ...]
 
     def add(database, found):
-        for cve_id, note in found:
+        for cve_id, note, fixed_release in found:
+            cve = cves.setdefault(cve_id, {"cvss": None, "fixed_releases": []})
+            if fixed_release:
+                cve["fixed_releases"].append(fixed_release)
             listed_by.setdefault(cve_id, []).append(f"{database}: {note}" if note else database)
 
     def failed(database, error):
@@ -675,8 +711,9 @@ def advisory_findings(name, version, entry, feeds):
     for cpe in entry.get("cpe", []):
         try:
             nvd_found = nvd_advisories(cpe, version)
-            feeds.setdefault("nvd_scores", {}).update(nvd_found)
-            add("NVD", [(cve_id, "") for cve_id in nvd_found])
+            add("NVD", [(cve_id, "", fixed_release) for cve_id, (_, fixed_release) in nvd_found.items()])
+            for cve_id, (cvss, _) in nvd_found.items():
+                cves[cve_id]["cvss"] = cvss
         except Exception as error:
             failed("NVD", error)
 
@@ -707,22 +744,12 @@ def advisory_findings(name, version, entry, feeds):
         findings.append(("no-advisories", f"`{name}`: {' and '.join(unlisted)} never had one"))
 
     if not listed_by:
-        return findings
-    cves = sorted(listed_by, key=year_and_number, reverse=True)
-    listed = [f"{cve_id} ({'; '.join(sorted(listed_by[cve_id]))})" for cve_id in cves[:10]]
-    more_note = f" and {len(cves) - 10} more" if len(cves) > 10 else ""
+        return findings, cves
+    newest_first = sorted(listed_by, key=year_and_number, reverse=True)
+    listed = [f"{cve_id} ({'; '.join(sorted(listed_by[cve_id]))})" for cve_id in newest_first[:10]]
+    more_note = f" and {len(newest_first) - 10} more" if len(newest_first) > 10 else ""
     findings.append(("security", f"`{name}` `{version}`: {', '.join(listed)}{more_note}"))
-    records = feeds.setdefault("records", [])
-    scores = feeds.setdefault("nvd_scores", {})
-    for cve_id in cves:
-        records.append({
-            "source": name,
-            "from": version,
-            "id": cve_id,
-            "notes": listed_by[cve_id],
-            "cvss": scores.get(cve_id),
-        })
-    return findings
+    return findings, cves
 
 
 # --- Classification and pull-request selection -----------------------------
@@ -733,138 +760,107 @@ def series_kind(current, candidate):
     newer series whose first number is larger."""
     if series(current) == series(candidate):
         return "same-series"
+    if series(current) == "dated":
+        return "newer-series"
     current_major = re.match(r"\d+", current)
     candidate_major = re.match(r"\d+", candidate)
-    if (current_major and candidate_major
-            and int(candidate_major.group(0)) > int(current_major.group(0))
-            and series(current) != "dated"):
-        return "newer-major"
-    return "newer-series"
+    if not current_major or not candidate_major:
+        return "newer-series"
+    is_newer_major = int(candidate_major.group(0)) > int(current_major.group(0))
+    return "newer-major" if is_newer_major else "newer-series"
 
 
-def is_critical(item):
+def is_critical(advisory):
     """CVSS >= 9.0, or CISA KEV.  Debian urgency is a hint only."""
-    if item.get("kev"):
-        return True
-    score = item.get("cvss")
-    return isinstance(score, (int, float)) and score >= CRITICAL_CVSS
+    has_critical_score = advisory["cvss"] is not None and advisory["cvss"] >= CRITICAL_CVSS
+    return advisory["kev"] or has_critical_score
 
 
-def has_takeable_fix(item):
-    """A fix bunix can take automatically: a same-series upstream release,
-    or a crate version OSV names.  Feature, major, and distribution-only
-    patches are left for a person."""
-    if item.get("distro_patch"):
-        return False
-    if item.get("crate_fix"):
-        return True
-    return item.get("fix_kind") == "same-series" and bool(item.get("fix"))
+def takeable_fix(version, fixed_releases, newer):
+    """(release, None), or (None, why a person has to look): the oldest of
+    the project's newer releases, in our series, that every database which
+    names a fix in our series agrees has it.  A newer release that no
+    database names is not taken for a fix: the flaw may be open in it."""
+    if not fixed_releases:
+        return None, "no database names a release that fixes it"
+    in_our_series = [fixed for fixed in fixed_releases if series(fixed) == series(version)]
+    if not in_our_series:
+        return None, f"fixed in another series: {', '.join(sorted(set(fixed_releases)))}"
+    with_fix = [release for release in newer
+                if series(release) == series(version)
+                and all(compare_versions(release, fixed) >= 0 for fixed in in_our_series)]
+    if not with_fix:
+        return None, f"fixed in {', '.join(sorted(set(in_our_series)))}, not among the project's releases"
+    return with_fix[-1], None
 
 
-def tracking_kind(entry):
-    for key in TRACKING_KEYS:
-        if key in (entry or {}):
-            return key
+def by_hand_reason(name, source, upstreams):
+    """Why no pull request takes this source's updates, or None."""
+    entry = upstreams[name]
+    if source["crates"]:
+        return "its list of crates has to follow its new Cargo.lock"
+    if "follows" in entry:
+        return "follows a branch"
+    if "pinned-by" in entry:
+        return f"pinned by {entry['pinned-by']}"
+    if "untracked" in entry:
+        return "replaced by hand"
+    if any(other.get("pinned-by") == name for other in upstreams.values()):
+        return "pins other sources, which have to move with it"
     return None
 
 
-def skip_source(name, plan):
-    tracking = (plan.get("tracking") or {}).get(name)
-    return tracking in SKIP_TRACKING
-
-
 def with_part_of(pins, plan):
-    """The pins, plus every part-of sibling of a source already taken."""
-    taken = {pin["source"]: pin for pin in pins}
-    parts = plan.get("part_of") or {}
-    updates = {item["source"]: item for item in plan.get("updates") or []}
-    for sibling, main in parts.items():
-        if main in taken and sibling not in taken:
-            source_update = updates.get(sibling) or updates.get(main)
-            if not source_update:
-                continue
-            taken[sibling] = {
-                "source": sibling,
-                "from": source_update.get("from"),
-                "to": taken[main]["to"],
-                "kind": "same-series",
-            }
-    return [taken[name] for name in sorted(taken)]
-
-
-def published_day(value):
-    if not value:
-        return None
-    try:
-        return date.fromisoformat(str(value)[:10])
-    except ValueError:
-        return None
+    """The pins, and every source that is part of one of them: they are
+    files of the same release."""
+    target = {pin["source"]: pin["to"] for pin in pins}
+    parts = [{"source": part, "to": target[main], "part_of": main}
+             for part, main in plan["part_of"].items() if main in target and part not in target]
+    return pins + parts
 
 
 def past_cooldown(published, today):
-    day = published_day(published)
-    if day is None:
-        return False
-    return today - day >= timedelta(days=COOLDOWN_DAYS)
+    return today - date.fromisoformat(published) >= timedelta(days=COOLDOWN_DAYS)
 
 
-def select_security(plan, today):
-    """Pins and crate bumps for a security pull request, and critical
-    advisories that have no takeable fix."""
-    pins, crates, unfixed = [], [], []
-    updates = {item["source"]: item for item in plan.get("updates") or []}
-    taken_sources = set()
-    for item in plan.get("advisories") or []:
-        if not is_critical(item):
+def select_security(plan):
+    """The pins of a security pull request, and the critical advisories
+    that are left to a person.  Critical fixes do not wait for the
+    cooldown."""
+    fixed_by_source, unfixed = {}, []
+    for advisory in plan["advisories"]:
+        if not is_critical(advisory):
             continue
-        source = item["source"]
-        if skip_source(source, plan) or not has_takeable_fix(item):
-            unfixed.append(item)
+        why = advisory["why_no_fix"] or plan["by_hand"].get(advisory["source"])
+        if why:
+            unfixed.append({"source": advisory["source"], "id": advisory["id"], "why": why})
             continue
-        if item.get("crate_fix"):
-            crates.append({
-                "source": source,
-                "crate": item["crate"],
-                "from": item.get("crate_version"),
-                "to": item["crate_fix"],
-                "id": item["id"],
-            })
-            continue
-        if source in taken_sources:
-            continue
-        update = updates.get(source) or {}
-        pins.append({
-            "source": source,
-            "from": item.get("from") or update.get("from"),
-            "to": item["fix"],
-            "kind": "same-series",
-            "id": item["id"],
-        })
-        taken_sources.add(source)
-    return {"pins": with_part_of(pins, plan), "crates": crates, "unfixed": unfixed}
+        fixed_by_source.setdefault(advisory["source"], []).append(advisory)
+    pins = []
+    for source, advisories in fixed_by_source.items():
+        fixes = [advisory["fix"] for advisory in advisories]
+        pins.append({"source": source,
+                     "to": max(fixes, key=functools.cmp_to_key(compare_versions)),
+                     "ids": [advisory["id"] for advisory in advisories]})
+    return {"pins": with_part_of(pins, plan), "left": [], "unfixed": unfixed}
 
 
 def select_maintenance(plan, today):
-    """Patch and dated pins for Tuesday's maintenance pull request.
-    Feature, major, follows, and untracked stay on the tracking issue.
-    Other patches younger than five days wait."""
-    if today.weekday() != MAINTENANCE_WEEKDAY:
-        return {"run": False, "pins": [], "crates": []}
-    pins = []
-    for item in plan.get("updates") or []:
-        if item.get("kind") != "same-series":
+    """The pins of a maintenance pull request: patch releases past the
+    cooldown.  Those of sources updated by hand are left to a person."""
+    pins, left = [], []
+    for update in plan["updates"]:
+        if update["kind"] != "same-series":
             continue
-        if item.get("tracking") in SKIP_TRACKING or skip_source(item["source"], plan):
+        source, release, published = update["source"], update["to"], update["published"]
+        if published and not past_cooldown(published, today):
             continue
-        if not past_cooldown(item.get("published"), today):
+        why_left = plan["by_hand"].get(source) or (None if published else "the day it was published is not known")
+        if why_left:
+            left.append({"source": source, "to": release, "why": why_left})
             continue
-        pins.append({
-            "source": item["source"],
-            "from": item["from"],
-            "to": item["to"],
-            "kind": "same-series",
-        })
-    return {"run": True, "pins": with_part_of(pins, plan), "crates": []}
+        pins.append({"source": source, "to": release})
+    return {"pins": with_part_of(pins, plan), "left": left, "unfixed": []}
 
 
 def next_bunix_version(current):
@@ -883,36 +879,25 @@ def sqlite_autoconf_id(version):
     return f"{major}{minor:02d}{patch:02d}00"
 
 
-def rewrite_url(url, old, new):
-    """The same URL with the old version replaced by the new, or None
-    when the version is not in the URL (a commit pin, sqlite aside)."""
+def rewritten_urls(url, old, new, year):
+    """Where the new version's archive may be: the same URL with the new
+    version in place of the old.  Empty when the version is not in it."""
     if "sqlite-autoconf-" in url:
-        old_id, new_id = sqlite_autoconf_id(old), sqlite_autoconf_id(new)
-        if old_id not in url:
-            return None
-        rewritten = url.replace(old_id, new_id)
-        year = re.search(r"/(20\d\d)/", url)
-        # sqlite.org files each year's archives under that year; a later
-        # year is tried by the download if this path is missing
-        return rewritten if not year else rewritten
-    if old not in url:
-        return None
-    return url.replace(old, new)
+        rewritten = url.replace(sqlite_autoconf_id(old), sqlite_autoconf_id(new))
+        # sqlite.org keeps an archive under the year it was released in
+        in_this_year = re.sub(r"/20\d\d/", f"/{year}/", rewritten)
+        return list(dict.fromkeys([rewritten, in_this_year])) if rewritten != url else []
+    return [url.replace(old, new)] if old in url else []
 
 
 def pypi_sdist(project, version):
-    """(url, sha256) of a PyPI project's source archive."""
+    """(url, sha256) of a PyPI project's source archive: its URL has a
+    hash in it, so the old one does not lead to it."""
     answer = http_json(f"https://pypi.org/pypi/{project}/{version}/json")
     for file in answer.get("urls") or []:
         if file.get("packagetype") == "sdist":
-            digest = (file.get("digests") or {}).get("sha256")
-            return file.get("url"), digest
-    return None, None
-
-
-def crate_sha256(name, version):
-    answer = http_json(f"https://crates.io/api/v1/crates/{name}/{version}")
-    return ((answer.get("version") or {}).get("checksum"))
+            return file["url"], file["digests"]["sha256"]
+    raise ValueError(f"no source archive of {project} {version} at PyPI")
 
 
 def download_sha256(url):
@@ -928,33 +913,10 @@ def download_sha256(url):
 
 
 def debian_urgency_of(feeds, entry, cve_id):
-    package = (entry or {}).get("debian")
-    if not package or "debian" not in feeds:
-        return None
-    cve = ((feeds["debian"].get(package) or {}).get(cve_id) or {})
-    return ((cve.get("releases") or {}).get("sid") or {}).get("urgency")
-
-
-def named_fix_from_note(note, current):
-    """The upstream release a distribution's 'fixed in' names, when that
-    is a newer release of the project rather than a distro patch."""
-    match = re.match(r"fixed in (\S+)", note or "")
-    if not match:
-        return None, False
-    distro = match.group(1)
-    if not DISTRIBUTION_VERSION.fullmatch(distro):
-        return None, False
-    if re.search(r"-r\d+$", distro):
-        release, revision = alpine_release(distro)
-        distro_patch = revision > 0
-    else:
-        release, revision = debian_release(distro)
-        distro_patch = bool(revision) and not DEBIAN_FIRST_REVISION.fullmatch(revision)
-    if distro_patch and compare_versions(comparable_release(current), release) == 0:
-        return None, True
-    if SAFE_VERSION.fullmatch(release) and compare_versions(comparable_release(current), release) < 0:
-        return release, False
-    return None, distro_patch
+    """Debian's own word for how urgent a CVE is, a hint in the plan."""
+    package_cves = feeds.get("debian", {}).get(entry.get("debian")) or {}
+    releases = package_cves.get(cve_id, {}).get("releases") or {}
+    return releases.get("sid", {}).get("urgency")
 
 
 # --- check -----------------------------------------------------------------
@@ -972,49 +934,78 @@ REPORT_SECTIONS = {
 
 
 def check_source(name, source, entry, sources, feeds):
-    """[(section, line)] for one source.  Each check runs on its own, so
-    one service failing leaves the others' findings."""
+    """([(section, line)], updates, advisories) for one source: the
+    report's lines, and the same releases and CVEs for the plan.  Each
+    check runs on its own, so one service failing leaves the others'
+    findings."""
     version = source["version"]
-    findings = []
+    findings, updates, cves = [], [], {}
 
     main = entry.get("part-of")
     main_version = sources[main]["version"] if main else None
     if main and version != main_version:
         findings.append(("drifted", f"`{name}` `{version}`, but `{main}` is `{main_version}`"))
 
-    def run(label, check):
-        try:
-            findings.extend(check())
-        except Exception as error:
-            findings.append(("failures", f"`{name}`: {label}: {str(error)[:120]}"))
+    newer, published = [], {}
+    try:
+        if "follows" in entry:
+            findings += branch_findings(name, entry["follows"], source["commit"])
+        elif "anitya" in entry or "github" in entry:
+            versions, published = (anitya_releases(entry["anitya"]) if "anitya" in entry
+                                   else github_releases(entry["github"]))
+            findings += release_findings(name, version, versions)
+            newer = newer_releases(version, versions) or []
+    except Exception as error:
+        findings.append(("failures", f"`{name}`: new releases: {str(error)[:120]}"))
 
-    if "anitya" in entry:
-        run("Anitya", lambda: release_findings(name, version, anitya_versions(entry["anitya"])))
-    elif "github" in entry:
-        run("GitHub release", lambda: release_findings(name, version, github_versions(entry["github"])))
-    elif "follows" in entry:
-        run("GitHub branch", lambda: branch_findings(name, entry["follows"], source["commit"]))
+    newest_patch = next((v for v in newer if series(v) == series(version)), None)
+    newest = newer[0] if newer else None
+    for release in dict.fromkeys([newest_patch, newest]):
+        if release:
+            updates.append({"source": name, "from": version, "to": release,
+                            "kind": series_kind(version, release),
+                            "published": published.get(release)})
 
     is_tracked = any(key in entry for key in ("anitya", "github", "follows"))
     has_advisory_database = any(key in entry for key in ADVISORY_KEYS)
     if has_advisory_database and version:
-        findings += advisory_findings(name, version, entry, feeds)
+        advisory_lines, cves = advisory_findings(name, version, entry, feeds)
+        findings += advisory_lines
     elif is_tracked and not source["crates"]:
         findings.append(("no-advisories", f"`{name}`"))
-    return findings
+
+    advisories = []
+    for cve_id, cve in cves.items():
+        fix, why_no_fix = takeable_fix(version, cve["fixed_releases"], newer)
+        advisories.append({"source": name, "id": cve_id, "ids": [cve_id], "cvss": cve["cvss"],
+                           "debian_urgency": debian_urgency_of(feeds, entry, cve_id),
+                           "fix": fix, "why_no_fix": why_no_fix})
+    return findings, updates, advisories
+
+
+def crate_advisory(source_name, crate, advisory_id):
+    """The plan's record of an advisory on a crate.  Its fix is never taken
+    on its own: cargo builds with --locked, so the crate's version is the
+    one in the Cargo.lock of the source."""
+    crate_name, crate_version = crate
+    record = osv_vulnerability(advisory_id)
+    fixed = ", ".join(osv_fixed_versions(record, crate_name)) or "no version OSV names"
+    return {"source": source_name, "id": advisory_id, "ids": [advisory_id] + (record.get("aliases") or []),
+            "cvss": None, "debian_urgency": None, "fix": None,
+            "why_no_fix": f"in its crate {crate_name} {crate_version}, fixed in {fixed}"}
 
 
 def check(sources, upstreams):
-    """(Markdown report, plan dict).  The report is for people; the plan
-    is the same findings with severity, KEV, a takeable fix, and whether
-    each update is same-series, newer-series, or newer-major."""
+    """(Markdown report, plan).  The report is for people; the plan is the
+    same releases and advisories for apply, with each advisory's severity
+    and the release that fixes it."""
     findings = []
     plan = {
         "generated": time.strftime("%Y-%m-%d"),
         "updates": [],
         "advisories": [],
-        "part_of": {},
-        "tracking": {},
+        "part_of": {name: entry["part-of"] for name, entry in upstreams.items() if "part-of" in entry},
+        "by_hand": {},
     }
     if nvd_refuses_key():
         findings.append(("failures", "NVD refuses NVD_API_KEY (mistyped, or not activated from "
@@ -1032,133 +1023,66 @@ def check(sources, upstreams):
         feeds["alpine"] = alpine_secdb()
     except Exception as error:
         findings.append(("failures", f"Alpine's security database, for every source: {str(error)[:120]}"))
-    kev = cisa_kev_ids()
+    exploited = set()
+    try:
+        exploited = cisa_kev_ids()
+    except Exception as error:
+        findings.append(("failures", f"CISA's exploited vulnerabilities, for every CVE: {str(error)[:120]}"))
     crates = [crate for source in sources.values() for crate in source["crates"]]
     try:
         crate_advisories = osv_advisories(crates)
     except Exception as error:
         crate_advisories = {}
         findings.append(("failures", f"OSV, for every crate: {str(error)[:120]}"))
-    osv_cache = {}
-    nvd_scores = {}
     for name, source in sources.items():
         print(f"{name} ...", file=sys.stderr)
         entry = upstreams[name]
-        plan["tracking"][name] = tracking_kind(entry)
-        if "part-of" in entry:
-            plan["part_of"][name] = entry["part-of"]
-        source_findings, updates, advisories, scores = check_source_plan(
-            name, source, entry, sources, feeds)
+        why_by_hand = by_hand_reason(name, source, upstreams)
+        if why_by_hand:
+            plan["by_hand"][name] = why_by_hand
+        source_findings, updates, advisories = check_source(name, source, entry, sources, feeds)
         findings += source_findings
-        plan["updates"].extend(updates)
-        nvd_scores.update(scores)
-        for item in advisories:
-            item["kev"] = item["id"] in kev
-            if item.get("cvss") is None and CVE_ID.fullmatch(item["id"]):
-                if item["id"] not in nvd_scores:
-                    nvd_scores[item["id"]] = nvd_cve(item["id"])
-                item["cvss"] = nvd_scores.get(item["id"])
-            item["debian_urgency"] = debian_urgency_of(feeds, entry, item["id"])
-            plan["advisories"].append(item)
+        plan["updates"] += updates
+        plan["advisories"] += advisories
         for crate in source["crates"]:
             if crate not in crate_advisories:
                 continue
             crate_name, crate_version = crate
-            ids = crate_advisories[crate]
             findings.append(("security", f"`{name}` is built with the crate `{crate_name}` "
-                                         f"`{crate_version}`: {', '.join(ids)}"))
-            for advisory_id in ids:
-                if advisory_id not in osv_cache:
-                    osv_cache[advisory_id] = osv_vulnerability(advisory_id)
-                record = osv_cache[advisory_id]
-                plan["advisories"].append({
-                    "source": name,
-                    "from": source["version"],
-                    "id": advisory_id,
-                    "cvss": osv_cvss(record),
-                    "kev": advisory_id in kev,
-                    "debian_urgency": None,
-                    "fix": None,
-                    "fix_kind": None,
-                    "crate": crate_name,
-                    "crate_version": crate_version,
-                    "crate_fix": osv_fixed_version(record, crate_name),
-                    "distro_patch": False,
-                })
-    return report(findings, len(sources), len(set(crates))), plan
+                                         f"`{crate_version}`: {', '.join(crate_advisories[crate])}"))
+            for advisory_id in crate_advisories[crate]:
+                try:
+                    plan["advisories"].append(crate_advisory(name, crate, advisory_id))
+                except Exception as error:
+                    findings.append(("failures", f"`{name}`: OSV's {advisory_id}: {str(error)[:120]}"))
 
-
-def check_source_plan(name, source, entry, sources, feeds):
-    """Findings for the report, plus structured updates and advisories."""
-    findings = check_source(name, source, entry, sources, feeds)
-    updates, advisories, scores = [], [], dict(feeds.get("nvd_scores") or {})
-    version = source["version"]
-    tracking = tracking_kind(entry)
-    dates = {}
-    versions = []
-    cache = feeds.setdefault("versions", {})
-    try:
-        if "anitya" in entry:
-            key = ("anitya", entry["anitya"])
-            if key not in cache:
-                cache[key] = anitya_versions_and_dates(entry["anitya"])
-            versions, dates = cache[key]
-        elif "github" in entry:
-            key = ("github", entry["github"])
-            if key not in cache:
-                cache[key] = github_versions_and_dates(entry["github"])
-            versions, dates = cache[key]
-    except Exception:
-        versions, dates = [], {}
-    if versions and version:
-        try:
-            release_kinds = release_findings(name, version, versions)
-        except Exception:
-            release_kinds = []
-        for kind, line in release_kinds:
-            if kind not in ("patch", "feature"):
-                continue
-            match = re.search(r"\*\*`([^`]+)`\*\*", line)
-            if not match:
-                continue
-            candidate = match.group(1)
-            updates.append({
-                "source": name,
-                "from": version,
-                "to": candidate,
-                "kind": series_kind(version, candidate),
-                "published": dates.get(candidate) or dates.get("v" + candidate),
-                "tracking": tracking,
-            })
-    patch_to = next((item["to"] for item in updates if item["kind"] == "same-series"), None)
-    for record in feeds.get("records") or []:
-        if record["source"] != name:
+    # The same advisory may be on several sources: its score is asked for once
+    scores = {}
+    for advisory in plan["advisories"]:
+        advisory_id = advisory["id"]
+        advisory["kev"] = not exploited.isdisjoint(advisory["ids"])
+        if advisory["cvss"] is not None:
             continue
-        fix, distro_patch = None, False
-        for note in record.get("notes") or []:
-            named, only_distro = named_fix_from_note(
-                note.split(": ", 1)[-1] if ": " in note else note, version)
-            if only_distro:
-                distro_patch = True
-            if named:
-                fix = named
-        if not fix and patch_to and not distro_patch:
-            fix = patch_to
-        advisories.append({
-            "source": name,
-            "from": version,
-            "id": record["id"],
-            "cvss": record.get("cvss") if record.get("cvss") is not None else scores.get(record["id"]),
-            "kev": False,
-            "debian_urgency": None,
-            "fix": fix,
-            "fix_kind": series_kind(version, fix) if fix else None,
-            "crate": None,
-            "crate_fix": None,
-            "distro_patch": distro_patch and not fix,
-        })
-    feeds["records"] = [record for record in feeds.get("records") or [] if record["source"] != name]
-    return findings, updates, advisories, scores
+        if advisory_id not in scores:
+            scores[advisory_id], errors = advisory_cvss(advisory["ids"])
+            findings += [("failures", f"the severity of {error}") for error in errors]
+        advisory["cvss"] = scores[advisory_id]
+
+    # Only the critical ones alert a person, so only they are looked up
+    for advisory in filter(is_critical, plan["advisories"]):
+        name, advisory_id = advisory["source"], advisory["id"]
+        cpes = upstreams[name].get("cpe", [])
+        if advisory["fix"] or not cpes or not CVE_ID.fullmatch(advisory_id):
+            continue
+        try:
+            item = nvd_cve(advisory_id)
+        except Exception as error:
+            findings.append(("failures", f"`{name}`: NVD's {advisory_id}: {str(error)[:120]}"))
+            continue
+        advisory["already_fixed"] = item is not None and any(
+            nvd_says_fixed(item, cpe, sources[name]["version"]) for cpe in cpes)
+    plan["advisories"] = [advisory for advisory in plan["advisories"] if not advisory.get("already_fixed")]
+    return report(findings, len(sources), len(set(crates))), plan
 
 
 def report(findings, source_count, crate_count):
@@ -1221,131 +1145,88 @@ def sbom(sources, upstreams):
                        "components": components}, indent=2)
 
 
-def crates_json_path(source):
-    matches = list((REPO / "nix").rglob(source + CRATES_SUFFIX))
-    return matches[0] if matches else None
+# --- apply -----------------------------------------------------------------
+
+def new_pin(name, pin, release):
+    """The entry of nix/sources.json for a source's new release."""
+    old = pin["version"]
+    if name in PYPI_PROJECT:
+        url, sha256 = pypi_sdist(PYPI_PROJECT[name], release)
+    else:
+        urls = rewritten_urls(pin["url"], old, release, date.today().year)
+        if not urls:
+            raise ValueError("its URL does not contain the version")
+        url, sha256 = first_download(urls)
+    updated = {**pin, "version": release, "url": url, "sha256": sha256}
+    # the archive's name in the store, for a source whose URL does not end in one
+    if "name" in pin:
+        updated["name"] = pin["name"].replace(old, release)
+    return updated
 
 
-def apply_pins(pins, crates):
-    """Rewrite nix/sources.json and crate lists.  Returns the pins that
-    were written, and those that could not be (URL or download failed)."""
-    document = json.loads(SOURCES.read_text())
-    written, failed = [], []
-    for pin in pins:
-        name, new = pin["source"], pin["to"]
-        if name not in document:
-            failed.append({**pin, "why": "no source"})
-            continue
-        current = document[name]
-        old = current["version"]
-        if name in PYPI_PROJECT:
-            url, sha256 = pypi_sdist(PYPI_PROJECT[name], new)
-        else:
-            url = rewrite_url(current["url"], old, new)
-            sha256 = None
-        if not url:
-            failed.append({**pin, "why": "URL does not contain the version"})
-            continue
+def first_download(urls):
+    """(url, sha256) of the first of the URLs that is there."""
+    for url in urls[:-1]:
         try:
-            sha256 = sha256 or download_sha256(url)
-        except Exception as error:
-            # sqlite.org files each year's archives under that year
-            retried = None
-            if "sqlite-autoconf-" in (url or ""):
-                year = date.today().year
-                retried = re.sub(r"/20\d\d/", f"/{year}/", url)
-                if retried != url:
-                    try:
-                        sha256 = download_sha256(retried)
-                        url = retried
-                        error = None
-                    except Exception as retry_error:
-                        error = retry_error
-            if error is not None:
-                failed.append({**pin, "why": f"{type(error).__name__}: {error}"[:120]})
-                continue
-        if not SHA256.fullmatch(sha256 or ""):
-            failed.append({**pin, "why": "no sha256"})
+            return url, download_sha256(url)
+        except urllib.error.HTTPError:
             continue
-        document[name] = {"version": new, "url": url, "sha256": sha256}
-        written.append({**pin, "url": url, "sha256": sha256})
+    return urls[-1], download_sha256(urls[-1])
+
+
+def apply_pins(pins):
+    """Rewrite nix/sources.json; (written, failed).  A source and the parts
+    of it are written together or not at all: a rustc of one release does
+    not build with the cargo of another."""
+    document = json.loads(SOURCES.read_text())
+    updated, failed = {}, []
+    for pin in pins:
+        name = pin["source"]
+        try:
+            updated[name] = new_pin(name, document[name], pin["to"])
+        except Exception as error:
+            failed.append({**pin, "why": f"{type(error).__name__}: {str(error)[:120]}"})
+    failed_projects = {pin.get("part_of", pin["source"]) for pin in failed}
+    written = []
+    for pin in pins:
+        name = pin["source"]
+        if name not in updated:
+            continue
+        project = pin.get("part_of", name)
+        if project in failed_projects:
+            failed.append({**pin, "why": f"another file of {project} could not be updated"})
+            continue
+        written.append({**pin, "from": document[name]["version"]})
+        document[name] = updated[name]
     if written:
         SOURCES.write_text(json.dumps(document, indent=2) + "\n")
-    crate_written, crate_failed = [], []
-    for crate in crates:
-        path = crates_json_path(crate["source"])
-        if path is None:
-            crate_failed.append({**crate, "why": "no crates.json"})
-            continue
-        try:
-            sha256 = crate_sha256(crate["crate"], crate["to"])
-        except Exception as error:
-            crate_failed.append({**crate, "why": str(error)[:120]})
-            continue
-        if not sha256 or not SHA256.fullmatch(sha256):
-            crate_failed.append({**crate, "why": "no crate sha256"})
-            continue
-        listing = json.loads(path.read_text())
-        found = False
-        for item in listing:
-            if item["name"] == crate["crate"] and (
-                    not crate.get("from") or item["version"] == crate["from"]):
-                item["version"] = crate["to"]
-                item["sha256"] = sha256
-                found = True
-        if not found:
-            crate_failed.append({**crate, "why": "crate not in the list"})
-            continue
-        path.write_text(json.dumps(listing, indent=1) + "\n")
-        crate_written.append(crate)
-    return written, failed, crate_written, crate_failed
+    return written, failed
 
 
-def parse_day(text):
-    return date.fromisoformat(text) if text else date.today()
-
-
-def run_select(kind, plan_path, day_text):
+def apply(kind, plan_path):
+    """Rewrite the pins a pull request of this kind takes, and the release
+    version; what was done, as JSON for tools/deps-pr.sh."""
     plan = json.loads(Path(plan_path).read_text())
-    today = parse_day(day_text)
-    chosen = select_security(plan, today) if kind == "security" else select_maintenance(plan, today)
-    return json.dumps(chosen, indent=2)
-
-
-def run_apply(kind, plan_path, day_text):
-    plan = json.loads(Path(plan_path).read_text())
-    today = parse_day(day_text)
-    chosen = select_security(plan, today) if kind == "security" else select_maintenance(plan, today)
-    if kind == "maintenance" and not chosen.get("run"):
-        return json.dumps(chosen, indent=2)
-    written, failed, crate_written, crate_failed = apply_pins(
-        chosen.get("pins") or [], chosen.get("crates") or [])
+    chosen = select_security(plan) if kind == "security" else select_maintenance(plan, date.today())
+    written, failed = apply_pins(chosen["pins"])
     version = None
-    if written or crate_written:
+    if written:
         version = next_bunix_version(RELEASE_VERSION.read_text())
         RELEASE_VERSION.write_text(version + "\n")
-    result = {
-        "kind": kind,
-        "version": version,
-        "written": written,
-        "failed": failed,
-        "crates": crate_written,
-        "crate_failed": crate_failed,
-        "unfixed": chosen.get("unfixed") or [],
-    }
-    return json.dumps(result, indent=2)
+    # a critical fix that could not be written still needs a person
+    unwritten = [{"source": pin["source"], "id": advisory_id, "why": f"{pin['to']} fixes it: {pin['why']}"}
+                 for pin in failed for advisory_id in pin.get("ids", [])]
+    return json.dumps({"version": version, "written": written, "left": chosen["left"] + failed,
+                       "unfixed": chosen["unfixed"] + unwritten}, indent=2)
 
 
 def main():
     commands = {"inventory": inventory, "sbom": sbom}
     command = sys.argv[1] if len(sys.argv) > 1 else ""
-    if command in ("select", "apply"):
-        if len(sys.argv) < 4 or sys.argv[2] not in ("security", "maintenance"):
+    if command == "apply":
+        if len(sys.argv) != 4 or sys.argv[2] not in ("security", "maintenance"):
             sys.exit(__doc__)
-        day_text = sys.argv[4] if len(sys.argv) > 4 else ""
-        text = (run_select if command == "select" else run_apply)(
-            sys.argv[2], sys.argv[3], day_text)
-        print(text)
+        print(apply(sys.argv[2], sys.argv[3]))
         return
     if command != "check" and command not in commands:
         sys.exit(__doc__)

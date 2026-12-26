@@ -6,7 +6,9 @@
 # After the report: a security pull request when a critical advisory has a
 # fix bunix can take, and on Tuesday a maintenance pull request of patch
 # and dated updates.  Neither merges, signs, tags, or publishes: a person
-# builds, signs, tests, and publishes (docs/release.md).
+# builds, signs, tests, and publishes (docs/release.md).  They need the
+# setting "Allow GitHub Actions to create and approve pull requests", of
+# the organization and of the repository.
 #
 # On GitHub's default runners.
 # Runs only from main, on a schedule or by hand; never for pull requests.
@@ -43,10 +45,11 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends python3-yaml
 
-      - name: Test the classifier
+      - name: Test deps.py
         run: python3 bunix/tools/deps-test.py
 
       - name: Check
+        id: check
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # optional: without it NVD allows 5 requests in 30 seconds and the
@@ -64,6 +67,7 @@ jobs:
           retention-days: 30
 
       - name: Post to the tracking issue
+        id: tracking
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -88,108 +92,55 @@ jobs:
             jq -n --rawfile body body.md '{body: $body}' \
               | curl -fsS -H "$auth" -X PATCH "$api/issues/$issue" -d @- | jq -r .html_url
           fi
-          echo "issue=$issue" >> "$GITHUB_ENV"
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
 
-      - name: Security and maintenance pull requests
+      # Each of the next three runs whatever became of the one before it: a
+      # security pull request that fails must not hold back the maintenance
+      # one, nor the comment.
+      - name: Security pull request
+        if: ${{ !cancelled() && steps.check.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          GITHUB_TOKEN: ${{ github.token }}
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: bunix/tools/deps-pr.sh security plan.json security.json
+
+      - name: Is it Tuesday
+        id: day
+        if: ${{ !cancelled() }}
+        run: echo "name=$(date -u +%A)" >> "$GITHUB_OUTPUT"
+
+      - name: Maintenance pull request
+        if: ${{ !cancelled() && steps.check.outcome == 'success' && steps.day.outputs.name == 'Tuesday' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bunix/tools/deps-pr.sh maintenance plan.json maintenance.json
+
+      # One comment at a time.  When the list changes it is posted anew and
+      # the old one deleted, since GitHub notifies nobody of an edit.
+      - name: Comment on the critical advisories left to a person
+        if: ${{ !cancelled() && steps.tracking.outputs.issue != '' && hashFiles('security.json') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ steps.tracking.outputs.issue }}
         run: |
-          set -euo pipefail
-          api=https://api.github.com/repos/$GITHUB_REPOSITORY
-          auth="Authorization: Bearer $GH_TOKEN"
-          day=$(date -u +%F)
-          weekday=$(date -u +%u)
-
-          comment_unfixed() {
-            python3 -I bunix/tools/deps.py select security plan.json "$day" > security.json
-            count=$(jq '.unfixed | length' security.json)
-            [ "$count" -gt 0 ] || return 0
-            [ -n "${issue:-}" ] || return 0
-            {
-              printf 'Critical advisories with no takeable fix, %s. No security pull request for these; they stay here for a person.\n\n' "$day"
-              jq -r '.unfixed[] | "- `\(.source)` `\(.id)`"' security.json
-            } > unfixed.md
-            marker='Critical advisories with no takeable fix'
-            existing=$(curl -fsS -H "$auth" "$api/issues/$issue/comments?per_page=100" \
-              | jq -r --arg m "$marker" 'first(.[] | select(.body | startswith($m)) | .id) // empty')
-            if [ -z "$existing" ]; then
-              jq -n --rawfile body unfixed.md '{body: $body}' \
-                | curl -fsS -H "$auth" -X POST "$api/issues/$issue/comments" -d @- > /dev/null
-            else
-              jq -n --rawfile body unfixed.md '{body: $body}' \
-                | curl -fsS -H "$auth" -X PATCH "$api/issues/comments/$existing" -d @- > /dev/null
-            fi
-          }
-
-          open_pr() {
-            kind=$1
-            branch=$2
-            title=$3
-            python3 -I bunix/tools/deps.py select "$kind" plan.json "$day" > chosen.json
-            if [ "$kind" = maintenance ]; then
-              run=$(jq -r '.run' chosen.json)
-              [ "$run" = true ] || { echo "maintenance: not Tuesday"; return 0; }
-            fi
-            pins=$(jq '.pins | length' chosen.json)
-            crates=$(jq '.crates | length' chosen.json)
-            if [ "$pins" -eq 0 ] && [ "$crates" -eq 0 ]; then
-              echo "$kind: nothing to take"
-              return 0
-            fi
-            git -C bunix fetch origin main
-            git -C bunix checkout -B "$branch" origin/main
-            python3 -I bunix/tools/deps.py apply "$kind" "$PWD/plan.json" "$day" > applied.json
-            written=$(jq '.written | length' applied.json)
-            crates_written=$(jq '.crates | length' applied.json)
-            if [ "$written" -eq 0 ] && [ "$crates_written" -eq 0 ]; then
-              echo "$kind: pins could not be rewritten"
-              jq . applied.json
-              git -C bunix checkout -- .
-              git -C bunix checkout main
-              return 0
-            fi
-            version=$(jq -r '.version' applied.json)
-            git -C bunix config user.name "github-actions[bot]"
-            git -C bunix config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git -C bunix add nix
-            if git -C bunix diff --cached --quiet; then
-              echo "$kind: no file changed"
-              return 0
-            fi
-            git -C bunix commit -m "$title"
-            git -C bunix push -f origin "$branch"
-            {
-              printf '%s\n\n' "$title"
-              printf 'This is a **%s** update. The version is the next 0.5.x (`%s`); security or maintenance is named here, not in the version string.\n\n' "$kind" "$version"
-              printf 'A person builds, signs, tests, and publishes with docs/release.md. This workflow does not merge, sign, tag, or create a release.\n\n'
-              printf 'Pins:\n'
-              jq -r '.written[] | "- `\(.source)` `\(.from)` → `\(.to)`"' applied.json
-              jq -r '.crates[] | "- crate `\(.crate)` of `\(.source)` → `\(.to)` (`\(.id)`)"' applied.json
-              failed=$(jq '.failed | length' applied.json)
-              if [ "$failed" -gt 0 ]; then
-                printf '\nCould not rewrite:\n'
-                jq -r '.failed[] | "- `\(.source)`: \(.why)"' applied.json
-              fi
-            } > pr.md
-            owner=${GITHUB_REPOSITORY%/*}
-            existing=$(curl -fsS -H "$auth" \
-              "$api/pulls?state=open&head=$owner:$branch" | jq -r 'first(.[].number) // empty')
-            if [ -z "$existing" ]; then
-              jq -n --arg title "$title" --arg head "$branch" --rawfile body pr.md \
-                '{title: $title, head: $head, base: "main", body: $body}' \
-                | curl -fsS -H "$auth" -X POST "$api/pulls" -d @- | jq -r .html_url
-            else
-              jq -n --arg title "$title" --rawfile body pr.md '{title: $title, body: $body}' \
-                | curl -fsS -H "$auth" -X PATCH "$api/pulls/$existing" -d @- | jq -r .html_url
-            fi
-            git -C bunix checkout main
-          }
-
-          comment_unfixed
-          open_pr security security/dependencies "Security updates from the dependency check"
-          # Tuesday is 2. After that day's check, as docs/dependencies.md says.
-          if [ "$weekday" -eq 2 ]; then
-            open_pr maintenance maintenance/dependencies "Maintenance updates from the dependency check"
+          heading='Critical advisories that no pull request fixes'
+          {
+            printf '%s: a person has to look.\n\n' "$heading"
+            jq -r '.unfixed[] | "- `\(.source)` `\(.id)`: \(.why)"' security.json
+          } | head -c 60000 > unfixed.md
+          count=$(jq '.unfixed | length' security.json)
+          comments=repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments
+          gh api --paginate "$comments?per_page=100" \
+            | jq --arg heading "$heading" '.[]
+                | select(.user.login == "github-actions[bot]" and (.body | startswith($heading)))' \
+            | jq -s . > posted.json
+          is_posted=$(jq --rawfile body unfixed.md \
+            'any(.[]; (.body | rtrimstr("\n")) == ($body | rtrimstr("\n")))' posted.json)
+          if [ "$count" -gt 0 ] && [ "$is_posted" = true ]; then
+            exit 0
           fi
+          if [ "$count" -gt 0 ]; then
+            gh api "$comments" -F body=@unfixed.md --jq .html_url
+          fi
+          for old in $(jq '.[].id' posted.json); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$old"
+          done
