@@ -1,4 +1,7 @@
 unpack $src
+for fix in $patches; do
+    patch --fuzz=0 -p1 -i $fix
+done
 # The tarball has its own copy of ell, the
 # library iwd is written on; the manual pages would need rst2man.
 ./configure $configure_for_usr --libexecdir=/usr/lib/iwd \

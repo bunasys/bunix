@@ -54,8 +54,12 @@ packages to while the builder works on others (`/etc/nix/machines`, Nix's
 a helper is trusted as much as the builder.  Give it no signing key: what
 came back signed would be taken for downloaded, and not uploaded.  A
 package of bunix copied to the builder by hand, unsigned, is taken for
-built, and signed.  Nix sends to the helper first: a build that needs the
-builder's memory (LLVM) says `nix-build --builders ''`.
+built, and signed.
+
+Nix sends a package to the helper first.  One that takes much memory to
+build (LLVM, Node.js, the kernel) asks for the feature `big-parallel`: it
+stays on the builder if the helper's line in `/etc/nix/machines` does not
+list that.  `nix-build --builders ''` keeps every package there.
 
 The aarch64 builder (`tools/nix-builder/lima.yaml`) is not set up this
 way yet: Debian's Nix cannot write to S3.
