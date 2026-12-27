@@ -100,16 +100,14 @@ program_on_console() {
 [ "$(program_on_console)" = bash ] || fail "the console runs $(program_on_console), not root's shell"
 echo "root:$password" | chpasswd
 systemctl restart $console_unit
-# the unit's script takes a moment to become the program (about ten seconds)
-for try in $(seq 10); do
-    [ "$(program_on_console)" != login ] || break
-    sleep 1
-done
-[ "$(program_on_console)" = login ] || fail "root has a password, and the console runs $(program_on_console)"
-# and it stays: a login that ends at once is started again, over and over
-login_process=$(systemctl show -p MainPID --value $console_unit)
-sleep 2
-[ "$(systemctl show -p MainPID --value $console_unit)" = "$login_process" ] \
+# The unit's script asks for the name itself, and becomes login once it has
+# one (tools/desktop-test.sh types one).  It waits longer than login would,
+# which gives up after a minute (LOGIN_TIMEOUT in /etc/login.defs).
+login_timeout=60
+prompt_process=$(systemctl show -p MainPID --value $console_unit)
+sleep $((login_timeout + 5))
+[ "$(program_on_console)" = console-shell ] || fail "root has a password, and the console runs $(program_on_console)"
+[ "$(systemctl show -p MainPID --value $console_unit)" = "$prompt_process" ] \
     || fail "the login prompt on the console does not stay"
 
 echo "accounts.sh: passed"
