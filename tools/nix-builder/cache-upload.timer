@@ -1,0 +1,10 @@
+# Often enough that what a build made can be signed soon after it.
+[Unit]
+Description=Upload what this machine built to bunix's cache, every ten minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+
+[Install]
+WantedBy=timers.target
