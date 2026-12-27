@@ -1,0 +1,12 @@
+# tools/cache-upload.sh on a builder, started by cache-upload.timer
+# (docs/cache.md).  A user's unit: it is their ~/.aws that has the key
+# pair of the cache's storage.
+[Unit]
+Description=Upload what this machine built to bunix's cache
+
+[Service]
+Type=oneshot
+# Nix writes each compressed path here before it sends it, and /tmp is in
+# memory
+Environment=TMPDIR=/var/tmp
+ExecStart=%h/.local/bin/cache-upload.sh

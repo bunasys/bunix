@@ -151,7 +151,8 @@ which bunix's `nix.conf` reads (`!include bunix-builder.conf`), makes
 
 - bunix's cache, https://bunix-cache.bunasys.com, and the key it is
   signed with: what the builders have built is downloaded, not built
-  again.  Nix takes only what is signed;
+  again.  Nix takes only what is signed (`docs/cache.md` says how
+  it is filled);
 - `/bin/sh` in a build: the seed's bash, not Nix's BusyBox ash, as
   bunix's builds run scripts with bash syntax through `/bin/sh`.
   Without it, stage 2's util-linux fails with `./tools/all_errnos: line

@@ -9,8 +9,8 @@
 # lists what it uploaded.  A path is signed only if all a signature covers
 # (its contents, their size, the paths it needs) is in the cache as it is
 # in the builder's own store: whoever else can write to the cache does not
-# get their files signed.  One that differs stops the script before
-# anything is signed.
+# get their files signed.  One that differs is named and left out, and the
+# script fails.
 #
 #   BUNIX_BUILDER_STORE  the builder's store, if it is not in /nix there
 #   BUNIX_CACHE          the cache, for reading and writing; default the
@@ -28,6 +28,7 @@ if [ $# != 1 ]; then
 fi
 builder=$1
 builder_store=${BUNIX_BUILDER_STORE:-auto}
+# (as in tools/cache-upload.sh, but for how what is uploaded is compressed)
 cache=${BUNIX_CACHE:-"s3://bunix-cache?endpoint=https://db80ec22fc16e117c1371b76a521b198.r2.cloudflarestorage.com&region=auto&profile=bunix-cache"}
 export NIX_CONFIG="extra-experimental-features = nix-command"
 
@@ -71,14 +72,14 @@ jq -r --slurpfile cached "$work/cached.json" '
     | "\(.) \($path)"
 ' "$work/built.json" > "$work/verdicts"
 
-if grep '^different ' "$work/verdicts" >&2; then
-    echo "cache-sign.sh: the paths above are not in the cache as $builder built them; nothing is signed" >&2
-    exit 1
-fi
-left_out=no
-if grep -E '^(gone|missing) ' "$work/verdicts" >&2; then
-    left_out=yes
-    echo "cache-sign.sh: not signed: the paths above are gone from $builder, or missing in the cache" >&2
+# (What needs a path that is left out can be signed all the same: a
+# machine that fetches it refuses the one that is not signed.)
+some_left_out=no
+if grep -v '^sign ' "$work/verdicts" >&2; then
+    some_left_out=yes
+    echo "cache-sign.sh: NOT signed, the paths above (docs/cache.md, \"What is not signed\"):" >&2
+    echo "  different: the cache has it, but not as $builder built it" >&2
+    echo "  missing: the cache does not have it.  gone: $builder does not" >&2
 fi
 sed -n 's/^sign //p' "$work/verdicts" > "$work/to-sign"
 count=$(grep -c . "$work/to-sign" || true)
@@ -96,4 +97,6 @@ if [ "$count" -gt 0 ]; then
     nix store sign --store "$cache" --key-file <(read_key) --stdin < "$work/to-sign"
     echo "Signed $count paths."
 fi
-[ $left_out = no ]
+if [ $some_left_out = yes ]; then
+    exit 1
+fi
