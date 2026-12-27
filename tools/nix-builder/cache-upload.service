@@ -1,6 +1,6 @@
 # tools/cache-upload.sh on a builder, started by cache-upload.timer
-# (docs/cache.md).  A user's unit: it is their ~/.aws that has the key
-# pair of the cache's storage.
+# (docs/cache.md).  A user's unit: it is their home that has the key pair of
+# the cache's storage, and the key that signs.
 [Unit]
 Description=Upload what this machine built to bunix's cache
 

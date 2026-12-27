@@ -1,4 +1,4 @@
-# Often enough that what a build made can be signed soon after it.
+# Often enough that the next machine finds what a build made.
 [Unit]
 Description=Upload what this machine built to bunix's cache, every ten minutes
 
