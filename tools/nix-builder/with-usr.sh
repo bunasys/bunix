@@ -20,11 +20,7 @@
 # cut off with its ssh session can leave its root's directory behind,
 # empty, in /tmp (bunix-usr.*).
 #
-#   BUNIX_STORE  where the store's /nix is on this machine; default
-#                ~/nix-root if there is one (a store under a home
-#                directory, home-store/nix.conf), or nothing: /nix itself
-#
-# Needs: nix-store, as home-store/nix.conf or ../nix.conf sets it up.
+# Needs: nix-store.
 set -euo pipefail
 
 die() {
@@ -38,9 +34,8 @@ die() {
 # root's directory and found what goes into it.
 make_root_and_run() {
     root=$1
-    store=$2
-    staged=$3
-    shift 3
+    staged=$2
+    shift 2
     here=$PWD
 
     cd "$root"
@@ -56,12 +51,11 @@ make_root_and_run() {
     # copied (as stage.sh has it, where the mount's options are explained).
     layer_options=(-o lowerdir+=nothing)
     for package in $staged; do
-        [ -d "$store$package" ] || die "$store$package is not there: is BUNIX_STORE right?"
-        if [ -d "$store$package/usr" ]; then
-            layer_options+=(-o "lowerdir+=$store$package/usr")
+        if [ -d "$package/usr" ]; then
+            layer_options+=(-o "lowerdir+=$package/usr")
         fi
-        if [ -d "$store$package/etc" ]; then
-            cp -r --no-preserve=mode,ownership "$store$package/etc/." etc/
+        if [ -d "$package/etc" ]; then
+            cp -r --no-preserve=mode,ownership "$package/etc/." etc/
         fi
     done
     mount -t overlay overlay -o userxattr "${layer_options[@]}" usr
@@ -103,16 +97,6 @@ if [ ${#packages[@]} = 0 ] || [ $# -lt 2 ]; then
 fi
 shift
 
-default_store=
-if [ -d "$HOME/nix-root/nix/store" ]; then
-    default_store=$HOME/nix-root
-fi
-store=${BUNIX_STORE-$default_store}
-case $store in
-    ''|/*) ;;
-    *) die "BUNIX_STORE is a path from /, not $store" ;;
-esac
-
 # The directory the program starts in is the builder's, at its own path
 # in the root; under a path the root has of its own it would be mounted
 # over it, or hidden by it.
@@ -128,4 +112,4 @@ staged=$(nix-store --query --requisites "${packages[@]}")
 # is mounted in it any more.
 root=$(mktemp -d "${TMPDIR:-/tmp}/bunix-usr.XXXXXX")
 trap 'rm -rf "$root"' EXIT
-unshare -U -r -m "$BASH" "$0" in-namespace "$root" "$store" "$staged" "$@"
+unshare -U -r -m "$BASH" "$0" in-namespace "$root" "$staged" "$@"

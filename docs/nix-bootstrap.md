@@ -6,7 +6,8 @@ built with it, the system in `/usr`, is in `docs/nix-usr-system.md`.
 
 ## The principles
 
-- **Everything from source, ours.**  No nixpkgs, no binary cache.  The
+- **Everything from source, ours.**  No nixpkgs, and no binary cache but
+  bunix's own, of what its builders built (`docs/tools.md`).  The
   only programs that enter the store without being built in it are the
   seed's, once; everything after is built from source by derivations in
   this repository.
@@ -15,14 +16,12 @@ built with it, the system in `/usr`, is in `docs/nix-usr-system.md`.
   build fails if the seed's store path is in what they need.  Nothing of
   the system depends on it.
 - **Pinned and fixed-output.**  Every download is a fixed-output
-  derivation with its sha256 (`nix/fetch.nix`, `nix/sources.json`).  No
-  substituters: the store fills only from our own builds.
+  derivation with its sha256 (`nix/fetch.nix`, `nix/sources.json`).
 - **Nix is the builder's.**  The builders run a Nix they did not build:
   Debian's package in the aarch64 VM (`tools/nix-builder/lima.yaml`), and
-  upstream's static `nix` on the x86_64 machine
-  (`tools/nix-builder/home-store/nix.conf`).  Nothing of it enters the
-  store.  On a bunix machine it is `bunix tools add nix`'s, with the two
-  settings `docs/tools.md` gives ("Building bunix with it").
+  `bunix tools add nix`'s on the x86_64 machine, which runs bunix
+  (`docs/tools.md`, "Building bunix with it").  Nothing of it enters the
+  store.
 
 ## The shape
 

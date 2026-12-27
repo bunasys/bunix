@@ -49,16 +49,18 @@
 # (tools/sign-list.sh).
 #
 # What a signature here vouches for is what the builders made of the
-# commit: a builder says what the hash of its image is.  Each hash is
-# shown before it is signed, and of what a builder sends back only its
-# own architecture's files are taken.
+# commit: a builder says what the hash of its image is.  The x86_64 one
+# takes from bunix's cache what is signed there, and builds the rest.  Each
+# hash is shown before it is signed, and of what a builder sends back only
+# its own architecture's files are taken.
 #
 # Nothing is uploaded here.  tools/release-test.sh tries the directory in
 # a virtual machine first.  A run that fails leaves no <release>.
 #
 #   BUNIX_ARCHITECTURES  what to build for; default "aarch64 x86_64"
 #   BUNIX_X86_BUILDER    where x86_64 is built, for ssh; default
-#                        enas-asus.home.arpa
+#                        reenas-bunix.local.  A bunix machine set up with
+#                        `bunix tools add nix --builder` (docs/tools.md)
 #   BUNIX_AARCH64_BUILDER
 #                        the Mac that has the builder of
 #                        tools/nix-builder/lima.yaml, where aarch64 is
@@ -82,7 +84,7 @@ cd "$(dirname "$0")/.."
 
 out=${1:?usage: tools/publish.sh <output directory>}
 architectures=${BUNIX_ARCHITECTURES:-aarch64 x86_64}
-x86_builder=${BUNIX_X86_BUILDER:-enas-asus.home.arpa}
+x86_builder=${BUNIX_X86_BUILDER:-reenas-bunix.local}
 aarch64_builders_mac=${BUNIX_AARCH64_BUILDER:-}
 days=${BUNIX_MANIFEST_DAYS:-30}
 signed_by=${BUNIX_SIGNED_BY:-release}
@@ -150,10 +152,9 @@ trap 'rm -rf "$unfinished" "$signed_here"' EXIT
 # The commands are to have no single quote in them: what goes to ssh
 # goes inside a pair of them.
 #
-# The x86_64 builder's own shell is not bash, and its Nix is one
-# installed for its user alone (tools/nix-builder/home-store/nix.conf),
-# which is found by these two variables.
-x86_nix='export NIX_CONF_DIR=$HOME/nix-tool PATH=$HOME/nix-tool/bin:$PATH'
+# The x86_64 builder's own shell is not bash, and what ssh runs there does
+# not have Nix in its PATH.
+x86_nix='export PATH=/nix/var/nix/profiles/default/bin:$PATH'
 in_builder() {
     case $1 in
         aarch64)
@@ -167,9 +168,7 @@ in_builder() {
     esac
 }
 # build <architecture> <nix-build's arguments>: prints where the builder
-# has what was built, and nothing else, on its standard output.  That is
-# the store path nix-build prints, but for x86_64: its store is under its
-# user's home directory, and /nix/store/... is no path there.
+# has what was built, and nothing else, on its standard output.
 #
 # Called inside $(...), where bash leaves set -e off: a build that fails
 # returns so, or it would print an empty store path, and what is sent
@@ -180,10 +179,7 @@ build() {
     shift
     store_path=$(in_builder "$built_for" "nix-build $* --no-out-link") || return 1
     [ -n "$store_path" ] || return 1
-    case $built_for in
-        x86_64) echo "nix-root$store_path" ;;
-        *) echo "$store_path" ;;
-    esac
+    echo "$store_path"
 }
 # leave_signature <architecture> <root hash> <file at the builder>: signs
 # the hash here, where the password manager is, and leaves the signature

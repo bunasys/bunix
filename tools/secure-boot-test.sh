@@ -199,7 +199,7 @@ secure_boot_is_on() {
 
 echo "4. a firmware with no keys starts the live stick: shim, then systemd-boot gives it the keys"
 # the firmware's variables as a new machine has them: none
-in_machine_directory "cp $builder_store$qemu_package/usr/share/qemu/edk2-i386-vars.fd efi-variables.fd && chmod u+w efi-variables.fd"
+in_machine_directory "cp $qemu_package/usr/share/qemu/edk2-i386-vars.fd efi-variables.fd && chmod u+w efi-variables.fd"
 start_with "$stick_and_disk"
 ends_within 120 || fail "the machine did not restart after it was to be given the keys"
 this_start_said "keys successfully enrolled" \
