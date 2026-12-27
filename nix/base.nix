@@ -451,6 +451,7 @@ let
     depends = [ glibc libcap libxcrypt linux-pam util-linux openssl kmod acl zlib tools.xz tools.bash cryptsetup curl ]
       ++ (if system == "x86_64-linux" then [ tpm2-tss ] else [ ]);
     buildDepends = [ meson ninja gperf pkgconf python-jinja2 python-pyelftools python-ctypes ];
+    env = { patches = [ ../files/systemd/boot-picture-on-black.patch ]; };
   };
 
   # shadow: the tools that manage users and groups: useradd, usermod,
@@ -524,6 +525,16 @@ let
     depends = [ glibc efivar popt ];
     # bzip2: the archive is compressed with it
     buildDepends = [ pkgconf bzip2 ];
+  };
+
+  # mbpfan: the fans of an Intel MacBook, faster as the processor gets
+  # hot.  For the apple-intel board (docs/boards.md), not in /usr.
+  mbpfan = mkSystemPackage {
+    name = "mbpfan";
+    source = sources.mbpfan;
+    script = ./base/mbpfan.sh;
+    depends = [ glibc ];
+    env = { service = ../files/mbpfan/mbpfan.service; udev_rules = ../files/mbpfan/90-mbpfan.rules; };
   };
 
   # ps, top, free, pgrep and pkill, pidof, sysctl, uptime, vmstat, watch,
@@ -1225,7 +1236,7 @@ let
 in
 {
   inherit readline zlib bzip2 elfutils zstd openssl libmnl libnftnl nftables expat libcap libxcrypt linux-pam shadow util-linux-login libffi pcre2 glib duktape attr acl popt json-c device-mapper dm-udev-rules lz4 ca-certificates;
-  inherit util-linux cryptsetup erofs-utils curl kmod tpm2-tss systemd e2fsprogs dosfstools efivar efibootmgr procps-ng iproute2 iputils openssh dbus polkit iwd wireless-regdb rust rust-std-aarch64-none;
+  inherit mbpfan util-linux cryptsetup erofs-utils curl kmod tpm2-tss systemd e2fsprogs dosfstools efivar efibootmgr procps-ng iproute2 iputils openssh dbus polkit iwd wireless-regdb rust rust-std-aarch64-none;
   inherit strace file libarchive git nodejs gmp mpfr gdb firecracker pixman libslirp dtc qemu neovim;
   inherit pkgconf flex bc perl ninja autoconf automake libtool gperf mtools python-markupsafe python-jinja2 python-pyelftools python-pefile python-packaging python-zlib python-bz2 python-ctypes meson gettext cmake llvm bindgen sqv fish bunix-command boot-picture c-utf8-locale tzdata ldd osslsigncode;
 }

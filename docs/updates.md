@@ -62,8 +62,8 @@ bunix_<v>.usr-<arch>-verity-sig.<id>.raw    root hash
 bunix_<v>.<arch>.efi       Unified Kernel Image: kernel + initrd + command line
                            (which carries the /usr root hash), Secure Boot
                            signed on x86-64
-<name>_<v>.<arch>.raw      an extension: devtools, llvm, gcc, desktop (sysext
-                           DDI, signed verity)
+<name>_<v>.<arch>.raw      an extension: devtools, llvm, gcc, desktop, and on
+                           x86-64 apple-intel (sysext DDI, signed verity)
 SHA256SUMS                 hashes of all of the above, with BEST-BEFORE-<date>
 SHA256SUMS.gpg             OpenPGP signature over SHA256SUMS (Ed25519,
                            made with Sequoia's sq, not GnuPG)

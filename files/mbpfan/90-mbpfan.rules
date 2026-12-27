@@ -1,0 +1,4 @@
+# mbpfan is started when the driver of a Mac's fans has found them.  A Mac
+# without fans has the driver's sensors, and no pwm1_enable: mbpfan would
+# only fail there.
+ACTION!="remove", SUBSYSTEM=="hwmon", ATTR{name}=="applesmc", ATTR{pwm1_enable}=="?*", TAG+="systemd", ENV{SYSTEMD_WANTS}="mbpfan.service"

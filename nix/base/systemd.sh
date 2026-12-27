@@ -1,4 +1,7 @@
 unpack $src
+for fix in $patches; do
+    patch -p1 < $fix
+done
 version=$(cat meson.version)
 # Built with meson, with more steps than ../meson.sh has; the arguments
 # for UAPI.9's places are as there.

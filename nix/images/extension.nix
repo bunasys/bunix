@@ -33,8 +33,8 @@
 #           as images/update.nix takes them
 { system ? builtins.currentSystem, signature ? null, version ? import ../release.nix }:
 
-# name      what the extension is called: of small letters and digits,
-#           since sysext takes a file's name up to the first "_" for it
+# name      what the extension is called: of small letters, digits
+#           and "-", since sysext takes a file's name up to the first "_" for it
 # contents  the packages it brings.  What they need to run comes with
 #           them, but for what the system has already.
 # without   paths under usr/ that it is not to have, files or
@@ -58,7 +58,7 @@
 #           extension's (extension-parts.sh)
 { name, contents, without ? [], keep ? [], links ? [], set_user_id ? [], gsettings_schemas ? false }:
 
-assert builtins.match "[a-z0-9]+" name != null;
+assert builtins.match "[a-z0-9][a-z0-9-]*" name != null;
 
 let
   tools = import ../tools.nix { inherit system; };

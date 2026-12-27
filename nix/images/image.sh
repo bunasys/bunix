@@ -5,7 +5,8 @@
 #   $contents_packages   the store path of every package the image has
 #                        (stage.nix).  The archive gets their files; it
 #                        never names where they came from.
-#   $bunix_files         bunix's own configuration, a tree laid over them
+#   $bunix_files         bunix's own configuration, trees laid over them,
+#                        a later one over those before it
 #   $usr_partition       set for an image that is also to be installed on
 #                        a disk: its /usr is made into the images of a
 #                        /usr partition as well ("/usr as a partition",
@@ -65,9 +66,11 @@ chmod -R u+w $root
 
 # ---- bunix's own configuration, over them -----------------------------------
 
-cp -a --no-preserve=ownership $bunix_files/. $root/
-# a copy out of the store is read-only, as the store is
-chmod -R u+w $root
+for tree in $bunix_files; do
+    cp -a --no-preserve=ownership $tree/. $root/
+    # read-only as the store is, and the next tree may have files there
+    chmod -R u+w $root
+done
 
 # ---- Set-user-id: the list --------------------------------------------------
 
