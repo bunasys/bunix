@@ -558,6 +558,16 @@ expect_installed() {
     echo "  started: bunix $running, systemd $state, $user logged in"
 }
 
+# expect_boot_partition <user> <partition>: it is at /boot, where updates
+# put kernel images, and systemd takes it for the boot partition.  (ls:
+# an automount mounts it only when somebody looks.)
+expect_boot_partition() {
+    at_boot=$(as "$1" "ls /boot > /dev/null 2>&1; findmnt -n -o SOURCE /boot | tail -1")
+    [ "$at_boot" = "$(as "$1" "readlink -f $2")" ] \
+        || fail "what is at /boot is not $2, and no update would work: $at_boot"
+    [ "$(as "$1" bootctl --print-boot-path)" = /boot ] || fail "systemd does not take $2 for the boot partition"
+}
+
 echo "3. the whole disk starts, and Sara logs in to fish"
 # On a PC with the live stick still in, after the whole disk in the
 # firmware's order: the stick's /usr is the same version's, and the
@@ -569,9 +579,7 @@ fi
 # shellcheck disable=SC2086
 start_qemu $machine_on_real_processor $efi_firmware $whole_disk $the_stick_too
 expect_installed sara "Sara of the Whole Disk" /usr/bin/fish whole-disk Asia/Amman "$work/whole-partitions"
-# systemd found the boot partition, where updates put kernel images
-as sara systemctl is-active -q boot.automount \
-    || fail "the installed system has no boot partition at /boot: no update would work"
+expect_boot_partition sara /dev/disk/by-partlabel/ESP
 # The editor the system has: Neovim, with a parser of its own loaded
 editor_said=$(as sara "nvim --headless -c 'lua vim.treesitter.language.add(\"lua\"); io.stdout:write(\"parsed\")' -c qa" 2>&1)
 [ "$editor_said" = parsed ] || fail "Neovim did not start, or loaded no parser: $editor_said"
@@ -604,6 +612,8 @@ echo "4. the Mac's disk starts, and Adam logs in to bash"
 # shellcheck disable=SC2086
 start_qemu $machine_on_real_processor $efi_firmware $mac_disk
 expect_installed adam "Adam of the Mac" /usr/bin/bash mac-laptop UTC "$work/mac-partitions"
+# not the disk's first ESP, which systemd would look at
+expect_boot_partition adam "/dev/disk/by-partuuid/$bunix_esp_id"
 # (said, not an exit status: an SSH that fails would pass for "no")
 has_the_desktop=$(as adam "test -e /usr/lib/extension-release.d/extension-release.desktop && echo yes || echo no")
 [ "$has_the_desktop" = no ] || fail "the console install has the desktop: $has_the_desktop"
@@ -737,11 +747,7 @@ $windows"
     # shellcheck disable=SC2086
     start_qemu $machine_on_real_processor $efi_firmware $windows_disk
     expect_installed wendy "Wendy of the PC" /usr/bin/bash windows-pc America/New_York "$work/windows-partitions"
-    # /boot is mounted when it is first looked at (an automount): looked at
-    # first, and then its partition asked for
-    boot_device=$(as wendy "ls /boot > /dev/null 2>&1; findmnt -n -o SOURCE /boot | tail -1")
-    [ "$boot_device" = "$(as wendy "readlink -f /dev/disk/by-partlabel/bunix-boot")" ] \
-        || fail "the XBOOTLDR partition is not the one at /boot, where updates put kernel images: $boot_device"
+    expect_boot_partition wendy /dev/disk/by-partlabel/bunix-boot
     as wendy sync
     pull_the_plug
     # (the stick in again, for the system in memory to look with)

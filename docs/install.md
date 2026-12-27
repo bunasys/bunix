@@ -180,6 +180,28 @@ done
 )
 ```
 
+The same message comes on a disk with several EFI system partitions, if
+bunix's is not the first: systemd looks at the first alone.  Later
+installers write bunix's into `/etc/fstab`.  On an installed system this
+does it, in a root shell (`run0 bash`), before a restart:
+
+```
+(
+set -eu
+if grep -qs '[[:space:]]/boot[[:space:]]' /etc/fstab; then echo "/etc/fstab has a /boot already"; exit 1; fi
+# the ESP bunix was started from, as systemd-boot told the system
+started_from=$(tail -c +5 /sys/firmware/efi/efivars/LoaderDevicePartUUID-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f | tr -d '\0' | tr A-F a-f)
+esp=/dev/disk/by-partuuid/$started_from
+[ -b "$esp" ]
+# kernel images are on a partition named bunix-boot, if the disk has one
+disk=/dev/$(lsblk -ndo PKNAME "$esp")
+boot=$(lsblk -nro PARTUUID,PARTLABEL "$disk" | awk '$2 == "bunix-boot" { print $1 }')
+options=umask=0077,nosuid,nodev,noexec,nofail,x-systemd.automount,x-systemd.idle-timeout=2min
+echo "PARTUUID=${boot:-$started_from} /boot vfat $options 0 0" >> /etc/fstab
+[ -z "$boot" ] || echo "PARTUUID=$started_from /efi vfat $options 0 0" >> /etc/fstab
+)
+```
+
 ## Tests
 
 ```

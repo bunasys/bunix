@@ -1137,6 +1137,25 @@ echo "$host_name" > "$WORK"/root/etc/hostname
 # name is read back from
 ln -s ../usr/share/zoneinfo/"$time_zone" "$WORK"/root/etc/localtime
 
+# systemd finds the boot partitions by itself, but looks at the disk's
+# first ESP alone.  If bunix was started from another, it mounts none, and
+# no update finds where kernel images go.  So on a disk with other systems,
+# which have an ESP of their own or may get one, it is told.
+if [ "$kind" != disk ]; then
+  boot_partition_line() {
+    echo "PARTUUID=$(lsblk -ndo PARTUUID "$1") $2 vfat umask=0077,nosuid,nodev,noexec,nofail,x-systemd.automount,x-systemd.idle-timeout=2min 0 0"
+  }
+  {
+    echo "# bunix's boot partitions: systemd would look at the disk's first ESP"
+    if [ "$needs_xbootldr" = yes ]; then
+      boot_partition_line "$xbootldr" /boot
+      boot_partition_line "$esp" /efi
+    else
+      boot_partition_line "$esp" /boot
+    fi
+  } > "$WORK"/root/etc/fstab
+fi
+
 echo "Creating your account..."
 # The system's own accounts first, so that wheel exists to join: made as
 # the first boot would make them, from /usr's sysusers.d.  The new root
