@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Uploads the packages of bunix this builder has built to bunix's Nix cache
-# (bunix-cache.bunasys.com), so that the next machine to build the same
-# downloads it instead.  Run on the builder: cache-upload.timer does,
-# every ten minutes (docs/cache.md).
+# Uploads the packages of bunix this builder has built, or a helper has
+# built for it, to bunix's Nix cache (bunix-cache.bunasys.com), so that the
+# next machine to build the same downloads it instead.  Run on the builder:
+# cache-upload.timer does, every ten minutes (docs/cache.md).
 #
 #   tools/cache-upload.sh
 #
@@ -31,11 +31,13 @@ trap 'rm -rf "$work"' EXIT
 # what was deleted there is uploaded again.
 export XDG_CACHE_HOME=$work/nix-cache
 
-# What this machine built, and did not download: "ultimate" is Nix's word
-# for it.
+# What was built, not downloaded: Nix takes from a cache only what is
+# signed, so a path with no signature was built, here or by a helper.
+# (Nix's own mark, "ultimate", is on what was built here alone.)
+# A signature is <key's name>:<base64>, after the path.
 nix path-info --all --sigs > "$work/store"
 awk '{ print $1 }' "$work/store" | sort > "$work/here"
-awk '/[[:space:]]ultimate([[:space:]]|$)/ { print $1 }' "$work/store" | sort > "$work/built"
+awk '!/[[:space:]][^[:space:]:]+:[A-Za-z0-9+\/]+=*([[:space:]]|$)/ { print $1 }' "$work/store" | sort > "$work/built"
 
 # What the garbage collector took since is off the list: if it is built
 # again, and the cache has lost it, it goes up again.
