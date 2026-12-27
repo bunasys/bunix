@@ -7,6 +7,9 @@
 # curl for HTTPS, GPGME for the signatures; no libsoup, composefs,
 # SELinux, Avahi or rofiles-fuse.
 unpack $src
+for fix in $patches; do
+    patch --fuzz=0 -p1 -i $fix
+done
 ./configure $configure_for_usr --disable-static \
     --with-curl --without-soup --without-soup3 --with-gpgme --with-libarchive \
     --with-crypto=openssl --with-openssl --with-libmount --with-libsystemd \

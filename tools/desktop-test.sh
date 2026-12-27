@@ -656,6 +656,12 @@ in_guest "flatpak remotes --system --columns=name,url" > "$work/flatpak-remotes.
     || fail "flatpak could not list its remotes; see $work/flatpak-remotes.log"
 grep -q "^flathub[[:space:]]*https://dl.flathub.org/repo/" "$work/flatpak-remotes.log" \
     || fail "Flathub is not the system installation's remote; see $work/flatpak-remotes.log"
+# Flathub's key is in the remote's keyring, where OSTree looks for it when
+# it checks a signature: an empty one refuses everything from Flathub.
+in_guest "ostree --repo=/var/lib/flatpak/repo remote gpg-list-keys flathub" > "$work/flatpak-key.log" 2>&1 \
+    || fail "OSTree could not list the keys of Flathub's remote; see $work/flatpak-key.log"
+grep -q 'UID: Flathub Repo Signing Key' "$work/flatpak-key.log" \
+    || fail "Flathub's key is not in its remote's keyring; see $work/flatpak-key.log"
 # The system helper, which installs for the whole machine, is started by
 # the system bus when a program asks for its name, and has its user.
 in_guest "busctl call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus StartServiceByName su org.freedesktop.Flatpak.SystemHelper 0 &&
