@@ -90,8 +90,8 @@ extension by a file in `/etc` (`docs/nix-usr-system.md`).
 
 Builds run on Linux: for arm64 in a virtual machine on an Apple Silicon
 Mac (`tools/nix-builder/lima.yaml` sets it up, with the repository at
-`/bunix`), for x86-64 on a PC with Nix in a home directory
-(`tools/nix-builder/home-store/nix.conf`).  In the Mac's builder (on the
+`/bunix`), for x86-64 on a PC with bunix, set up with `bunix tools add nix
+--builder` (`docs/tools.md`).  In the Mac's builder (on the
 PC, with the checkout's path in place of `/bunix`):
 
 ```

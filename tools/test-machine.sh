@@ -7,7 +7,7 @@
 #       and run here, by this Mac's QEMU on its own processor
 #   BUNIX_ARCHITECTURE=x86_64
 #       built on the x86_64 builder (BUNIX_X86_BUILDER, for ssh; default
-#       enas-asus.home.arpa), and run there on its processor (KVM), by
+#       reenas-bunix.local), and run there on its processor (KVM), by
 #       the QEMU that is a package of bunix's (nix/base.nix), which
 #       tools/nix-builder/with-usr.sh starts.  The builder is sent the
 #       working tree first, and builds QEMU.
@@ -145,20 +145,18 @@ x86_64)
     console=ttyS0
     machine_on_real_processor="-M q35 -accel kvm -cpu host"
 
-    builder_host=${BUNIX_X86_BUILDER:-enas-asus.home.arpa}
+    builder_host=${BUNIX_X86_BUILDER:-reenas-bunix.local}
     # in_builder <shell commands>: runs them on the builder, in its
     # user's home.  No single quote in them: they go inside a pair.  The
-    # builder's own shell is not bash, and its Nix is one installed for
-    # its user alone (tools/nix-builder/home-store/nix.conf), found by
-    # these two variables; its store is under the home directory too.
-    builder_nix='export NIX_CONF_DIR=$HOME/nix-tool PATH=$HOME/nix-tool/bin:$PATH'
+    # builder's own shell is not bash, and what ssh runs there does not
+    # have Nix (docs/tools.md, "Building bunix with it") in its PATH.
+    builder_nix='export PATH=/nix/var/nix/profiles/default/bin:$PATH'
     in_builder() {
         ssh "$builder_host" "bash -c '$builder_nix && $1'"
     }
 
     prepare_place() {
         builder_home=$(in_builder 'echo $HOME')
-        builder_store=$builder_home/nix-root
         # the tool's own, so that two tools at once do not take each
         # other's
         source=$builder_home/bunix-test/$tool/source
@@ -186,7 +184,7 @@ x86_64)
             tar -xf - -C $source" < "$work/source.tar"
         rm "$work/source.tar" "$work/source-files"
         qemu_package=$(build "$source/nix/base.nix" -A qemu)
-        in_builder "cp $builder_store$qemu_package/usr/share/qemu/edk2-i386-vars.fd $machine_directory/efi-variables.fd &&
+        in_builder "cp $qemu_package/usr/share/qemu/edk2-i386-vars.fd $machine_directory/efi-variables.fd &&
             chmod u+w $machine_directory/efi-variables.fd"
     }
     build() {
@@ -196,19 +194,19 @@ x86_64)
         in_builder "nix-instantiate --eval $1"
     }
     copy_built_file() {
-        in_builder "set -- $builder_store$1 && [ \$# = 1 ] && cat \"\$1\"" > "$2"
+        in_builder "set -- $1 && [ \$# = 1 ] && cat \"\$1\"" > "$2"
     }
     # Through a file, not a pipe: a copy that fails on the builder has to
     # stop the script.
     copy_built_directory() {
         mkdir -p "$2"
-        in_builder "tar -C $builder_store$1 -cf - ." > "$work/built.tar"
+        in_builder "tar -C $1 -cf - ." > "$work/built.tar"
         tar -xf "$work/built.tar" -C "$2"
         rm "$work/built.tar"
         chmod -R u+w "$2"
     }
     copy_built_file_to_machine() {
-        in_builder "cp --sparse=always $builder_store$1 $machine_directory/$2 && chmod u+w $machine_directory/$2"
+        in_builder "cp --sparse=always $1 $machine_directory/$2 && chmod u+w $machine_directory/$2"
     }
     send_to_machine() {
         in_builder "cat > $machine_directory/$1" < "$work/$1"
