@@ -48,6 +48,15 @@ not pushed yet goes up too, signed**, a security fix under embargo for
 one.  Stop the timer for that.  `journalctl --user -u cache-upload` says
 what it did.
 
+A builder can have a **helper**, another x86_64 machine that Nix sends
+packages to while the builder works on others (`/etc/nix/machines`, Nix's
+"remote builds").  What it built is uploaded and signed with the rest, so
+a helper is trusted as much as the builder.  Give it no signing key: what
+came back signed would be taken for downloaded, and not uploaded.  A
+package of bunix copied to the builder by hand, unsigned, is taken for
+built, and signed.  Nix sends to the helper first: a build that needs the
+builder's memory (LLVM) says `nix-build --builders ''`.
+
 The aarch64 builder (`tools/nix-builder/lima.yaml`) is not set up this
 way yet: Debian's Nix cannot write to S3.
 
