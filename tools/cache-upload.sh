@@ -6,18 +6,20 @@
 #
 #   tools/cache-upload.sh
 #
-# The paths go up unsigned, and no machine takes them until
-# tools/cache-sign.sh has signed them: a builder never has the cache's
-# key.  ~/cache-uploads lists what went up, for that.  A path it lists
-# is not uploaded again.
+# Nix signs each path as it uploads it.  What is in the cache already is
+# neither replaced nor signed: if that has no signature, it is named, and
+# the script fails.  ~/cache-uploads lists what is there and signed, and is
+# not uploaded again.
 #
-#   BUNIX_CACHE  the cache; default the real one, with the R2 key pair of
-#                the profile bunix-cache in ~/.aws/credentials
+#   BUNIX_CACHE  the cache, with secret-key=<file> for the key to sign with;
+#                default the real one, with the R2 key pair of the profile
+#                bunix-cache in ~/.aws/credentials
 #
 # Needs: nix (with S3 in it).
 set -euo pipefail
 
-cache=${BUNIX_CACHE:-"s3://bunix-cache?endpoint=https://db80ec22fc16e117c1371b76a521b198.r2.cloudflarestorage.com&region=auto&profile=bunix-cache&compression=zstd"}
+signing_key=$HOME/.config/bunix/cache-signing-key
+cache=${BUNIX_CACHE:-"s3://bunix-cache?endpoint=https://db80ec22fc16e117c1371b76a521b198.r2.cloudflarestorage.com&region=auto&profile=bunix-cache&compression=zstd&secret-key=$signing_key"}
 uploads=$HOME/cache-uploads
 export PATH=/nix/var/nix/profiles/default/bin:$PATH
 export NIX_CONFIG="extra-experimental-features = nix-command"
@@ -35,8 +37,8 @@ nix path-info --all --sigs > "$work/store"
 awk '{ print $1 }' "$work/store" | sort > "$work/here"
 awk '/[[:space:]]ultimate([[:space:]]|$)/ { print $1 }' "$work/store" | sort > "$work/built"
 
-# What the garbage collector took since is off the list: it cannot be
-# compared with the cache any more, which is what signing asks for.
+# What the garbage collector took since is off the list: if it is built
+# again, and the cache has lost it, it goes up again.
 touch "$uploads"
 sort -u "$uploads" | comm -12 - "$work/here" > "$work/uploaded"
 replace_list() {
@@ -65,10 +67,19 @@ if [ ! -s "$work/new" ]; then
     exit 0
 fi
 
-# Everything a path needs goes up with it, and has to be signed with it: a
-# machine refuses a path if one it needs is not.
+# Everything a path needs goes up with it, signed too: a machine refuses a
+# path if one it needs is not.
 nix copy --to "$cache" --stdin < "$work/new"
-nix path-info --recursive --stdin < "$work/new" > "$work/needed"
-sort -u "$work/uploaded" "$work/needed" > "$work/list"
+nix path-info --recursive --stdin < "$work/new" | sort -u > "$work/needed"
+nix path-info --store "$cache" --sigs --stdin < "$work/needed" |
+    awk '/[[:space:]]bunix-cache-1:/ { print $1 }' | sort > "$work/signed"
+sort -u "$work/uploaded" "$work/signed" > "$work/list"
 replace_list "$work/list"
-echo "cache-upload.sh: uploaded $(grep -c . "$work/new") paths, for tools/cache-sign.sh to sign"
+
+comm -23 "$work/needed" "$work/signed" > "$work/unsigned"
+if [ -s "$work/unsigned" ]; then
+    cat "$work/unsigned" >&2
+    echo "cache-upload.sh: the cache has the above without bunix's signature (docs/cache.md)" >&2
+    exit 1
+fi
+echo "cache-upload.sh: uploaded and signed: $(grep -c . "$work/new")"
