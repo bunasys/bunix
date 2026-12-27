@@ -19,8 +19,10 @@
 # the same files; the stick is not to be offered as a disk.  It installs
 # twice:
 #
-#   1. onto a whole, empty disk, with the desktop; the machine's flash
-#      chip is not to be offered as one
+#   1. onto a whole disk that was used before, with the desktop: it is
+#      full of random data where the installer puts all but the root
+#      partition, as an encrypted disk would be; the machine's flash chip
+#      is not to be offered as a disk
 #   2. onto a disk laid out as a Mac's is, with sectors of 4096 bytes as
 #      a Mac's has: Apple's partitions before and after, and between them
 #      another system's ESP, an ESP for bunix, a root partition of an
@@ -36,8 +38,8 @@
 #      its hash, the account is as asked, the machine's firmware is
 #      there and the kernel told of it, the kernel found the wireless
 #      regulatory database, and the first boot left the partitions where
-#      they were; and the desktop extension is laid over /usr, and its
-#      login screen started
+#      they were, and the boot partition is there for updates; and the
+#      desktop extension is laid over /usr, and its login screen started
 #   4. the same of the second disk, which has no desktop; and Apple's
 #      partitions and the other system's ESP are then what they were
 #      before the installer ran, byte for byte
@@ -131,9 +133,12 @@ if [ $like_an_apple_silicon_mac = yes ]; then
     copy_built_file_to_machine "$u_boot/usr/lib/u-boot/qemu/u-boot-nodtb.bin" u-boot.bin
 fi
 
-# Empty, and as large as they are only in name: what is written of them
-# is all that is kept.
-in_machine_directory "truncate -s 16G whole.raw && truncate -s 24G mac.raw && truncate -s 24G windows.raw"
+# As large as they are only in name: what is written of them is all that
+# is kept.  The first was used before, as far as the installer puts what
+# is not the root partition.
+used_before_mib=5200
+in_machine_directory "truncate -s 16G whole.raw && truncate -s 24G mac.raw && truncate -s 24G windows.raw &&
+    dd if=/dev/urandom of=whole.raw bs=1048576 count=$used_before_mib conv=notrunc 2> /dev/null"
 
 # ---- Machines --------------------------------------------------------------------
 
@@ -325,7 +330,7 @@ partitions_of() {
     as "$1" "lsblk -b -nro TYPE,START,SIZE $2 | grep '^part '"
 }
 
-echo "1. onto a whole, empty disk, with the desktop"
+echo "1. onto a whole disk that was used before, with the desktop"
 # The whole disk (1), then the desktop (1)
 run_installer whole "$(number_of "$whole")
 1
@@ -344,6 +349,16 @@ fi
 if [ $starts_from_live_image = yes ] && grep -q "/dev/sd" "$work/install-whole.log"; then
     fail "the live stick the files are on was offered as a disk to install to"
 fi
+# Slot B's signature partition, where an update writes no more than the
+# signature: what the installer left there stays
+empty_signature=$(as root "lsblk -nrpo NAME,PARTLABEL,PARTTYPE $whole |
+    awk -v type=\$(systemd-id128 -u show --value usr-verity-sig) '\$2 == \"_empty\" && \$3 == type { print \$1 }'")
+[ -n "$empty_signature" ] || fail "the installer made no signature partition for the second slot"
+signature_starts_at=$(as root "lsblk -bndo START $empty_signature")
+[ $((signature_starts_at / 2048)) -lt $used_before_mib ] \
+    || fail "the test's random data ends before the second slot's signature partition: raise used_before_mib"
+as root "cmp -n \$(blockdev --getsize64 $empty_signature) $empty_signature /dev/zero" \
+    || fail "the second slot's signature partition has data of the disk's earlier use"
 expect_root_locked "$whole"
 give_key_to "$whole" sara
 partitions_of root "$whole" > "$work/whole-partitions"
@@ -554,6 +569,9 @@ fi
 # shellcheck disable=SC2086
 start_qemu $machine_on_real_processor $efi_firmware $whole_disk $the_stick_too
 expect_installed sara "Sara of the Whole Disk" /usr/bin/fish whole-disk Asia/Amman "$work/whole-partitions"
+# systemd found the boot partition, where updates put kernel images
+as sara systemctl is-active -q boot.automount \
+    || fail "the installed system has no boot partition at /boot: no update would work"
 # The editor the system has: Neovim, with a parser of its own loaded
 editor_said=$(as sara "nvim --headless -c 'lua vim.treesitter.language.add(\"lua\"); io.stdout:write(\"parsed\")' -c qa" 2>&1)
 [ "$editor_said" = parsed ] || fail "Neovim did not start, or loaded no parser: $editor_said"
