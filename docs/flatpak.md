@@ -90,12 +90,16 @@ packages; `tools/desktop-test.sh`, step 5, has what is tested.
 ## "public key not found"
 
 Flathub added by bunix 0.5.6 or before has an empty keyring, and stays
-so after an update: nothing imports its key again.  This does:
+so after an update: nothing imports its key again.  Update first (0.5.6
+itself writes an empty one again), and then:
 
 ```
-sed -n 's/^GPGKey=//p' /usr/share/flatpak/remotes.d/flathub.flatpakrepo | base64 -d > /tmp/flathub.gpg
-flatpak remote-modify --gpg-import=/tmp/flathub.gpg flathub
+sed -n 's/^GPGKey=//p' /usr/share/flatpak/remotes.d/flathub.flatpakrepo | base64 -d |
+    flatpak remote-modify --system --gpg-import=- flathub
 ```
+
+Where Flathub was added with `--user` too, the same again with `--user`
+for `--system`.
 
 ## Not tested yet
 
