@@ -12,10 +12,30 @@
 # '!unprovisioned') is none; a locked one ('!' before a hash, `passwd -l
 # root`) is one, and gets the login prompt, as does an /etc/shadow that
 # cannot be read.
-[ -r /etc/shadow ] || exec /usr/bin/login
+
+# The name is asked for here, for as long as it takes.  login would ask
+# too, but gives up after a minute (LOGIN_TIMEOUT), and a prompt nobody is
+# at would start again every minute.  From the name on, that minute is
+# login's to count.
+ask_who_logs_in() {
+    # systemd gives a console up that ends five times in ten seconds: so
+    # Ctrl+C does not end this, and after Ctrl+D, or on a line that is
+    # gone, it takes its time
+    trap : INT QUIT
+    name=
+    while [ -z "$name" ]; do
+        if ! read -r -p "$HOSTNAME login: " name; then
+            sleep 3
+            exit
+        fi
+    done
+    exec /usr/bin/login -- "$name"
+}
+
+[ -r /etc/shadow ] || ask_who_logs_in
 accounts_with_a_password=$(awk -F: '$2 ~ /\$/ { print $1 }' /etc/shadow)
 if [ -n "$accounts_with_a_password" ]; then
-    exec /usr/bin/login
+    ask_who_logs_in
 fi
 # Started from the live stick (images/live.nix), whose kernel image's
 # command line mounts it: where the person is to point the installer.
