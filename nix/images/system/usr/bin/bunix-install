@@ -984,7 +984,8 @@ add_partition $USR_SIGNATURE_SIZE $TYPE_USR_VERITY_SIG "bunix_${release}_verity_
 # Slot B: "_empty" is where sysupdate writes the next release
 add_partition $USR_SIZE $TYPE_USR "_empty" "$(new_uuid)"
 add_partition $USR_VERITY_SIZE $TYPE_USR_VERITY "_empty" "$(new_uuid)"
-add_partition $USR_SIGNATURE_SIZE $TYPE_USR_VERITY_SIG "_empty" "$(new_uuid)"
+empty_signature_id=$(new_uuid)
+add_partition $USR_SIGNATURE_SIZE $TYPE_USR_VERITY_SIG "_empty" "$empty_signature_id"
 root_size=$(( place_end - position ))
 [ "$root_size" -ge "$ROOT_MIN_SIZE" ] || die "not enough space: root would get $root_size MiB, it needs $ROOT_MIN_SIZE"
 # With no size said, sfdisk gives it all up to the next partition: the
@@ -1007,6 +1008,13 @@ udevadm settle
 echo "Writing /usr ($release)..."
 dd if="$usr_image" of="$(device_of_partuuid "$usr_id")" bs=4M conv=fsync status=none
 dd if="$verity_image" of="$(device_of_partuuid "$verity_id")" bs=4M conv=fsync status=none
+# systemd takes a signature partition only if all after the signature is
+# zeros; with an earlier system's data there it mounts no boot partition,
+# and no update finds one.  Slot B's too: an update writes the signature
+# alone, and leaves the rest as it is.
+for id in "$signature_id" "$empty_signature_id"; do
+  dd if=/dev/zero of="$(device_of_partuuid "$id")" bs=1M count=$USR_SIGNATURE_SIZE conv=fsync status=none
+done
 dd if="$signature_image" of="$(device_of_partuuid "$signature_id")" bs=4M conv=fsync status=none
 # Read back through dm-verity, against the hash the kernel image names: a
 # stick or a file that is not what it was made as (a worn stick) fails

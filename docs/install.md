@@ -156,6 +156,30 @@ beside itself.  So systemd-boot is there under that name.
 - **Clock.** Windows keeps the hardware clock in local time, bunix in UTC;
   `timedatectl set-local-rtc 1` in bunix makes them agree.
 
+## `Failed to resolve $BOOT: Required key not available`
+
+`bunix update` fails with this after an installer up to 0.5.6's put
+bunix onto a used disk: it left the disk's old data behind the 4 KiB
+signature of `/usr`, and systemd then mounts no boot partition.  The
+system starts all the same.
+
+This fills what follows the signature with zeros, in the signature
+partitions of the disk bunix runs from.  Paste it into a root shell
+(`run0 bash`), and restart after it:
+
+```
+(
+set -eu
+disk=/dev/$(lsblk -ndo PKNAME "$(findmnt -no SOURCE /)")
+type=$(systemd-id128 -u show --value usr-verity-sig)
+for partition in $(lsblk -nrpo NAME,PARTTYPE "$disk" | awk -v type="$type" '$2 == type { print $1 }'); do
+  blocks=$(($(blockdev --getsize64 "$partition") / 4096))
+  # from the second block on: the first is the signature
+  dd if=/dev/zero of="$partition" bs=4096 seek=1 count=$((blocks - 1)) conv=fsync
+done
+)
+```
+
 ## Tests
 
 ```
@@ -166,7 +190,7 @@ tools/secure-boot-test.sh
 
 `tools/install-test.sh` installs in a virtual machine, from memory on
 the Mac and from the live stick on the x86_64 builder
-(`tools/test-machine.sh`): onto a whole empty disk with the desktop, and
+(`tools/test-machine.sh`): onto a whole used disk with the desktop, and
 onto a disk laid out as a Mac's, with 4096-byte sectors, replacing an
 earlier Linux; on x86_64 also onto a disk laid out as a PC's with Windows
 and bunix 0.4.0, whose earlier bunix it replaces.  Then it starts each
