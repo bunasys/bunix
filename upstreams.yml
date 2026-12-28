@@ -560,6 +560,9 @@ make:
   cpe: 'a:gnu:make'
   debian: make-dfsg
   alpine: make
+mbpfan:
+  anitya: 115980
+  debian: mbpfan
 mesa:
   anitya: 1970
   cpe: 'a:mesa3d:mesa'

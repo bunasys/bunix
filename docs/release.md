@@ -76,7 +76,7 @@ days, `BUNIX_MANIFEST_DAYS`) and has it signed with the release key
 (`tools/sign-list.sh`).  1Password asks for the image key once an image
 (the system and each extension of `extensions` in `tools/publish.sh`,
 for each architecture), three times for the Secure Boot key, and once
-for the release key: fourteen in all.  It says what in
+for the release key: fifteen in all.  It says what in
 the working tree is not in the commit, and so not in the release, and
 ends with the line that tags the commit it built.
 

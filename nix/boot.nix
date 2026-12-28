@@ -48,6 +48,7 @@ let
       # lists them for what loads them.
       ++ (if system == "x86_64-linux" then [ base.elfutils base.pkgconf base.zstd base.kmod ] else []);
     env = {
+      requiredSystemFeatures = [ "big-parallel" ];
       options_directory = ./boot/linux;
       # whose signature on an image's hash the kernel takes: public
       verity_certificate = ../keys/verity.crt;

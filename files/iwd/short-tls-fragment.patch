@@ -1,0 +1,21 @@
+CVE-2026-156847: a rogue access point or authentication server could write
+past the end of a buffer, before anything is authenticated.  A fragment
+with the L flag starts with four bytes of length, which are taken off its
+size.  Only the first fragment is checked for having them
+(eap_tls_init_request_assembly returns before the check for a later one).
+The size of a shorter one became a huge number, with which the check of
+the buffer's capacity overflowed.  This is bunix's own fix: no release has
+one yet (3.12 is the newest, 2026-12-27).  It goes when one does.
+
+--- i/src/eap-tls-common.c
++++ w/src/eap-tls-common.c
+@@ -597,6 +597,9 @@ static int eap_tls_handle_fragmented_request(struct eap_state *eap,
+ 	int r = 0;
+ 
+ 	if (flags_version & EAP_TLS_FLAG_L) {
++		if (len < 4)
++			return -EINVAL;
++
+ 		r = eap_tls_init_request_assembly(eap, pkt, len, flags_version);
+ 		if (r && r != -EAGAIN)
+ 			return r;

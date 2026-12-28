@@ -5,12 +5,12 @@ unpack $linux_firmware linux-firmware
 # Intel's intel-ucode-with-caveats/ is left out: its files need a kernel
 # option to load and are known to cause trouble on some machines.  So are
 # the data-centre-only Xeons -- Ice Lake-SP (06-6a, 06-6c), Emerald Rapids
-# (06-cf), Granite Rapids (06-ad, 06-ae), Sierra Forest (06-af) -- 7.5 MB
-# of 17: the firmware reads the whole kernel image before Linux starts, at
-# about 10 MB/s on a test machine.  (Sapphire Rapids, 06-8f, stays: Xeon W
-# workstations.)
+# (06-cf), Granite Rapids (06-ad, 06-ae), Sierra Forest (06-af),
+# Clearwater Forest (06-dd) -- 9.5 MB of 19: the firmware reads the whole
+# kernel image before Linux starts, at about 10 MB/s on a test machine.
+# (Sapphire Rapids, 06-8f, stays: Xeon W workstations.)
 cd intel/intel-ucode
-rm -f 06-6a-* 06-6c-* 06-cf-* 06-ad-* 06-ae-* 06-af-*
+rm -f 06-6a-* 06-6c-* 06-cf-* 06-ad-* 06-ae-* 06-af-* 06-dd-*
 cat * > /build/GenuineIntel.bin
 cd /build
 cat linux-firmware/amd-ucode/microcode_amd*.bin > AuthenticAMD.bin

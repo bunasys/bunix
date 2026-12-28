@@ -14,7 +14,9 @@
 #            package has them too.
 #   buildDepends
 #            the system packages only its build needs.
-#   env      more environment variables for the script.
+#   env      more environment variables for the script.  Nix itself reads
+#            requiredSystemFeatures: "big-parallel" is for a package that
+#            takes much memory to build (docs/cache.md).
 #   builtElsewhere
 #            true for a program published as a program, not as source.
 #            It is shipped as it was published, and not held to what

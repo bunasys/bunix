@@ -608,6 +608,7 @@ let
     name = "iwd";
     source = sources.iwd;
     script = ./base/iwd.sh;
+    env = { patches = [ ../files/iwd/short-tls-fragment.patch ]; };
     depends = [ glibc readline ncurses dbus ];
     buildDepends = [ pkgconf ];
   };
@@ -684,6 +685,7 @@ let
     # python-zlib: a build script compresses with it the description of
     # what a debugger can ask of Node.
     buildDepends = [ ninja python-bz2 python-ctypes python-zlib ];
+    env = { requiredSystemFeatures = [ "big-parallel" ]; };
   };
 
   # GMP: arbitrary-precision arithmetic (gdb evaluates expressions with
@@ -1019,6 +1021,7 @@ let
     script = ./base/llvm.sh;
     depends = [ glibc toolchain.gccLibraries zlib zstd ];
     buildDepends = [ cmake ninja ];
+    env = { requiredSystemFeatures = [ "big-parallel" ]; };
   };
 
   # Makes Rust declarations from C headers; the kernel's Rust code calls
