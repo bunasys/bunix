@@ -40,9 +40,9 @@
     "sha256": "bfd19cb06cc71f3352d567e90284d8cdac02ac89774bbeadf0b533b0c11432fd"
   },
   "flex": {
-    "version": "2.6.4",
-    "url": "https://github.com/westes/flex/releases/download/v2.6.4/flex-2.6.4.tar.gz",
-    "sha256": "e87aae032bf07c26f85ac0ed3250998c37621d95f8bd748b31f15b33c45ee995"
+    "version": "2.6.17",
+    "url": "https://github.com/westes/flex/releases/download/v2.6.17/flex-2.6.17.tar.gz",
+    "sha256": "03380904da4c3e8125b0f745ad2f18091a8674ea9b28b2425f397515f4649a35"
   },
   "gawk": {
     "version": "5.4.2",
@@ -125,9 +125,9 @@
     "sha256": "505cf43912e9480495c344c70260452e32aa2a73c546a026b3f100053b23ce91"
   },
   "pkgconf": {
-    "version": "3.0.10",
-    "url": "https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.10.tar.xz",
-    "sha256": "9371b2f6372da574d4c6dc96fe9b1463037bcf6afcb6671c1555afde7b17e2de"
+    "version": "3.0.11",
+    "url": "https://distfiles.ariadne.space/pkgconf/pkgconf-3.0.11.tar.xz",
+    "sha256": "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4"
   },
   "python": {
     "version": "3.15.3",
@@ -160,9 +160,9 @@
     "sha256": "fbd62a100ab7bb8746ba0661255c3c48185b1e9021507c624da01fbc696330ec"
   },
   "xz": {
-    "version": "5.8.4",
-    "url": "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.xz",
-    "sha256": "4ce24038fd4221e0d13bc1a2de7a4db56e90b92b3bf75321f6c14be73f65de4b"
+    "version": "5.8.5",
+    "url": "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.xz",
+    "sha256": "753b33d20371fc0765e202763ef7771000b255fcb0b73951cf8c2baa86be47d2"
   },
   "zlib": {
     "version": "1.4",
@@ -210,9 +210,9 @@
     "sha256": "974d6b2f4eeefa25625d34da3cb36bdcebe7fbce40f4c16ac0835fd1c0cbae17"
   },
   "cmake": {
-    "version": "4.4.5",
-    "url": "https://github.com/Kitware/CMake/releases/download/v4.4.5/cmake-4.4.5.tar.gz",
-    "sha256": "a0c54c88abb8078dd8eccadb717fc6bb194bf18e7d44c86309910288886e04e2"
+    "version": "4.4.6",
+    "url": "https://github.com/Kitware/CMake/releases/download/v4.4.6/cmake-4.4.6.tar.gz",
+    "sha256": "814609883f3d57633ab53defef863f2fcee85ecf6a5f8fe09017dbabe24e102d"
   },
   "elfutils": {
     "version": "0.196",
@@ -225,9 +225,9 @@
     "sha256": "2ba599ae2a257976278e7e71e998433a387bfd18aa7b78678229fd5d84f5e9b8"
   },
   "llvm": {
-    "version": "23.1.5",
-    "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.5/llvm-project-23.1.5.src.tar.xz",
-    "sha256": "fb50b1eac93ddeb3aa8dab4cfe324dff74f4a9c2bdee6160c9e36188f8d06a6e"
+    "version": "23.1.8",
+    "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/llvm-project-23.1.8.src.tar.xz",
+    "sha256": "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433"
   },
   "rustc-aarch64-linux": {
     "version": "1.99.1",
@@ -275,9 +275,9 @@
     "sha256": "e485a88c45db546b73571df7bebfcb4454ba4fb552c492e25fc5b00eeb5bf22d"
   },
   "linux-pam": {
-    "version": "1.7.3",
-    "url": "https://github.com/linux-pam/linux-pam/releases/download/v1.7.3/Linux-PAM-1.7.3.tar.xz",
-    "sha256": "2ce4765fd49df6693771ef2941f81e33d8ee14b94a81a5c7b369aa3b137b85a5"
+    "version": "1.7.4",
+    "url": "https://github.com/linux-pam/linux-pam/releases/download/v1.7.4/Linux-PAM-1.7.4.tar.xz",
+    "sha256": "c343f85891c6fbdd039599612a63144a4c6ebc1b74cad7cfd1e49315d67c0ab2"
   },
   "shadow": {
     "version": "4.20.5",
@@ -315,9 +315,9 @@
     "sha256": "b6fd473d43aa9a62f04c3c4560ae75c42ab86906ad833b439077eb5f80d1a5e2"
   },
   "procps-ng": {
-    "version": "4.0.7",
-    "url": "https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-4.0.7.tar.xz",
-    "sha256": "9d2021f47a4501c667862c9942a92d1953694b21d11bcd1702e83eb594e3d67d"
+    "version": "4.0.8",
+    "url": "https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-4.0.8.tar.xz",
+    "sha256": "a809a371a568a35d7d827ab585061e0cea344b2967c3af864cfd3d3ba3c2d0b3"
   },
   "iputils": {
     "version": "20250605",
@@ -450,9 +450,9 @@
     "sha256": "f3a58e6cfc2634b03c240442548e3b00103692357afc28e1e7104744dd6478b5"
   },
   "libffi": {
-    "version": "3.8.0",
-    "url": "https://github.com/libffi/libffi/releases/download/v3.8.0/libffi-3.8.0.tar.gz",
-    "sha256": "7da3e2d9a171eb0a038f592ecad3ff2bb2550f3496d87b3b29ad0cf4430c0db4"
+    "version": "3.8.3",
+    "url": "https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz",
+    "sha256": "ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2"
   },
   "expat": {
     "version": "2.11.0",
@@ -535,9 +535,9 @@
     "sha256": "529634c40910895a9a1f3c5c1e65da2ca9ed72fb158dfc4bcc89efdf05e39b72"
   },
   "libarchive": {
-    "version": "3.8.11",
-    "url": "https://www.libarchive.org/downloads/libarchive-3.8.11.tar.xz",
-    "sha256": "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2"
+    "version": "3.8.12",
+    "url": "https://www.libarchive.org/downloads/libarchive-3.8.12.tar.xz",
+    "sha256": "eee4c0cd98fd69ca77fa1d8aaca8fc5ecbb93551f3f577ab4fa81cee86faa950"
   },
   "git": {
     "version": "2.56.1",
@@ -560,9 +560,9 @@
     "sha256": "d09c44ebc3bd5bee7021c79f922fe8fb2fb57f7320f55e97ff9914d2346a591c"
   },
   "libslirp": {
-    "version": "4.9.7",
-    "url": "https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.7/libslirp-v4.9.7.tar.gz",
-    "sha256": "d2567fa06a6357c7755d61c67293b2c0bf069b3f2173bde6b76cf768529a1938"
+    "version": "4.9.9",
+    "url": "https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.9/libslirp-v4.9.9.tar.gz",
+    "sha256": "687025a9920bbb2ac22359b7fba0a29f445d2707d40e3177b1c4609f5cadf2e3"
   },
   "dtc": {
     "version": "1.8.1",
@@ -610,9 +610,9 @@
     "sha256": "cd6537fe88d5fec315c55c2f8529bc4ce7a9a352ad7db3eeaa6a66e2dd4ec37a"
   },
   "python-pyyaml": {
-    "version": "6.0.3",
-    "url": "https://files.pythonhosted.org/packages/05/8e/961c0007c59b8dd7729d542c61a4d537767a59645b82a0b521206e1e25c2/pyyaml-6.0.3.tar.gz",
-    "sha256": "d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f"
+    "version": "6.0.5",
+    "url": "https://files.pythonhosted.org/packages/e8/84/61687654a726c5a28b92f74c70745ee9bf769167e0222135399fe183abbe/pyyaml-6.0.5.tar.gz",
+    "sha256": "0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4"
   },
   "spirv-headers": {
     "version": "cb42dec3830d3ac67fa449ecdc0c0f73d5e74498",
@@ -645,9 +645,9 @@
     "sha256": "4460c20cfcf68b994a5ee206ed15fc19ad312f16c96075186e83b0e3f4aa48a5"
   },
   "mesa": {
-    "version": "26.3.1",
-    "url": "https://archive.mesa3d.org/mesa-26.3.1.tar.xz",
-    "sha256": "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961"
+    "version": "26.3.3",
+    "url": "https://archive.mesa3d.org/mesa-26.3.3.tar.xz",
+    "sha256": "36d5dd6f96244ceb3ab27e93cd20da63c8c57800151d032955d4d7adc81df025"
   },
   "libevdev": {
     "version": "1.14.0",
@@ -675,9 +675,9 @@
     "sha256": "b77041324f0109f77161ee43743fe04baa485866af8460d31e476ad3f7648fd5"
   },
   "libxkbcommon": {
-    "version": "1.13.2",
-    "url": "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.2.tar.gz",
-    "sha256": "acc4d5f7c3cbba5f9f8d08d8bdbeede84ecede46792f47929aa9321873385528"
+    "version": "1.13.3",
+    "url": "https://github.com/xkbcommon/libxkbcommon/archive/refs/tags/xkbcommon-1.13.3.tar.gz",
+    "sha256": "b50339154ec5351fe985cfa874cd3367e1e656b2688a1f23f3ed856fbb94d6f2"
   },
   "libpng": {
     "version": "1.6.59",
@@ -690,9 +690,9 @@
     "sha256": "93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5"
   },
   "fontconfig": {
-    "version": "2.18.3",
-    "url": "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.3/fontconfig-2.18.3.tar.xz",
-    "sha256": "4f7b554a38cdf78c033f666c8871f3749e14a094f65a07f630c91ed0b43d35e3"
+    "version": "2.18.4",
+    "url": "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.4/fontconfig-2.18.4.tar.xz",
+    "sha256": "95013637eff5f81d4871dd16cd098c273264c16d0f9f0b27cc43b81b2794bee3"
   },
   "harfbuzz": {
     "version": "15.0.0",
@@ -745,34 +745,34 @@
     "sha256": "fdf30859132aba2d446f7cb3d061cf1513bc044f087ed01f7195d930e3011215"
   },
   "vulkan-headers": {
-    "version": "1.4.368",
-    "url": "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.368.tar.gz",
-    "sha256": "5c5c6f64fcce28a24cc934143a048707af036a858e4ed11d7f71fe016006ecda"
+    "version": "1.4.372",
+    "url": "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.372.tar.gz",
+    "sha256": "836b7b577972bbc7b263a0f42471dae3763f73b1c9936c07995abf53daaaa182"
   },
   "libjpeg-turbo": {
-    "version": "3.2.1",
-    "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz",
-    "sha256": "c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f"
+    "version": "3.2.2",
+    "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz",
+    "sha256": "6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a"
   },
   "qt6-base": {
-    "version": "6.12.0",
-    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtbase-everywhere-src-6.12.0.tar.xz",
-    "sha256": "a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307"
+    "version": "6.12.1",
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtbase-everywhere-src-6.12.1.tar.xz",
+    "sha256": "cd837bb9fd631e20439a04eaa0c2f252f19ad92fdf5adf10229d0fbc2fab2d53"
   },
   "qt6-shadertools": {
-    "version": "6.12.0",
-    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtshadertools-everywhere-src-6.12.0.tar.xz",
-    "sha256": "c7d84f436e1aaef39fdcadebf2bd71bdf24dc69497e13f2e0198873cbbfea2ab"
+    "version": "6.12.1",
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtshadertools-everywhere-src-6.12.1.tar.xz",
+    "sha256": "f8c5b9c91eca0927198918c537d1b4d515f96dc9a3b178a88a1ff1d2f85c7877"
   },
   "qt6-svg": {
-    "version": "6.12.0",
-    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtsvg-everywhere-src-6.12.0.tar.xz",
-    "sha256": "e4ab39534ec97987b1b9b60ef7f4d3253d5912a69f8c713a01753174a4029331"
+    "version": "6.12.1",
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtsvg-everywhere-src-6.12.1.tar.xz",
+    "sha256": "6a7157a9a0556a129ae6582c7fbe57a0d6c0b83083cfcbd38d5d4a93b30c46e1"
   },
   "qt6-declarative": {
-    "version": "6.12.0",
-    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtdeclarative-everywhere-src-6.12.0.tar.xz",
-    "sha256": "311f3a2603e1973bb59baef9dfa740a376de713157d4782ee043681e889c9260"
+    "version": "6.12.1",
+    "url": "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtdeclarative-everywhere-src-6.12.1.tar.xz",
+    "sha256": "91853e52d7ba958bfd85ea46b5efcf4a3b28b02e7bcd0e7c97a7b797ed6d1ecc"
   },
   "cli11": {
     "version": "2.7.2",
@@ -850,9 +850,9 @@
     "sha256": "1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"
   },
   "wireplumber": {
-    "version": "0.5.19",
-    "url": "https://gitlab.freedesktop.org/pipewire/wireplumber/-/archive/0.5.19/wireplumber-0.5.19.tar.bz2",
-    "sha256": "e743070200e3788b8a46b5cd35438170dea4458302cfa3bb04ab4a9495ad14a4"
+    "version": "0.5.21",
+    "url": "https://gitlab.freedesktop.org/pipewire/wireplumber/-/archive/0.5.21/wireplumber-0.5.21.tar.bz2",
+    "sha256": "b5da3bbcd2c4f5cbb2527533718403b4414fd4c3e7a334cc2e4f5f5da3ee97aa"
   },
   "alsa-utils": {
     "version": "1.2.16",
@@ -880,9 +880,9 @@
     "sha256": "61266ab1afc9d73dbc60a8b2af73e99d2fdff47d99544d085760e4fa667b5dd1"
   },
   "upower": {
-    "version": "1.91.5",
-    "url": "https://gitlab.freedesktop.org/upower/upower/-/archive/v1.91.5/upower-v1.91.5.tar.gz",
-    "sha256": "d900f175e39fbc0dfd8632f7c70606e10f79903ee4171d199aa777dfa3a396e2"
+    "version": "1.91.6",
+    "url": "https://gitlab.freedesktop.org/upower/upower/-/archive/v1.91.6/upower-v1.91.6.tar.gz",
+    "sha256": "a8c255b28c0995606d3a72f9602305691a5c2e6c0b33a2c59ed7d3972318a08c"
   },
   "efivar": {
     "version": "39",
@@ -1045,9 +1045,9 @@
     "sha256": "8dcb70adb5cf072335115a6b091f4113710bdc73abaadaa3f9e9c1e55957b149"
   },
   "lsp-plugins": {
-    "version": "1.2.37",
-    "url": "https://github.com/lsp-plugins/lsp-plugins/releases/download/1.2.37/lsp-plugins-src-1.2.37.tar.gz",
-    "sha256": "ae7f22b249b41a37db965229ae2ab7237330f83279369f9961277d8bf10d2df4"
+    "version": "1.2.38",
+    "url": "https://github.com/lsp-plugins/lsp-plugins/releases/download/1.2.38/lsp-plugins-src-1.2.38.tar.gz",
+    "sha256": "85f1e6784b3f417551723f92eb03a0f8f3e697f990c8ca93bf9a0427bbe3b22c"
   },
   "bankstown": {
     "version": "8e6f96f06d0e51c2a1dc513cf2fdf57ab32a2a64",
@@ -1137,14 +1137,14 @@
     "sha256": "2cb894b873aac5fc9e9b6228d4e795f7236d16e429ed2de8f95179a131be3a68"
   },
   "appstream": {
-    "version": "1.2.3",
-    "url": "https://www.freedesktop.org/software/appstream/releases/AppStream-1.2.3.tar.xz",
-    "sha256": "8daa01a4d66c73f036aa92af9bf76abfe8408eaa76fcda6ca54fa8ef5b93ed17"
+    "version": "1.2.4",
+    "url": "https://www.freedesktop.org/software/appstream/releases/AppStream-1.2.4.tar.xz",
+    "sha256": "2c47e781e9c51962bb4b37e5f016aa975f39be016d880878c5778215a737e551"
   },
   "ostree": {
-    "version": "2026.7",
-    "url": "https://github.com/ostreedev/ostree/releases/download/v2026.7/libostree-2026.7.tar.xz",
-    "sha256": "43e0295e869927edfd41e7cb9cdf5ca8f8515a6f1460af4b381f1f701168494c"
+    "version": "2026.8",
+    "url": "https://github.com/ostreedev/ostree/releases/download/v2026.8/libostree-2026.8.tar.xz",
+    "sha256": "d21add5ffaabfdbacfe267be3d6dfefb739935f07ae8e105ff0d3c1c32c6efb9"
   },
   "bubblewrap": {
     "version": "0.13.1",
@@ -1157,9 +1157,9 @@
     "sha256": "5450dda586ec3bb3ca709d311e845487883faa3b09cf562608d7e84f4311dced"
   },
   "python-pyparsing": {
-    "version": "3.3.3",
-    "url": "https://files.pythonhosted.org/packages/source/p/pyparsing/pyparsing-3.3.3.tar.gz",
-    "sha256": "928ae7e20211f3b6f3915a72f06a0cfd29ab9d24279dd6346b6b1a7146397d36"
+    "version": "3.3.4",
+    "url": "https://files.pythonhosted.org/packages/c7/e0/19c8f1e51bdf2c0d288cf7a626aaec489fe1f523510b9a2844bbbc36b74e/pyparsing-3.3.4.tar.gz",
+    "sha256": "dc235457bb2f8ec8dd7c902195634c4287a65c7a8cd616570a530538299fc260"
   },
   "flatpak": {
     "version": "1.18.6",
@@ -1177,9 +1177,9 @@
     "sha256": "b8794b37bf24ab961444a32e4584d80718ef46f6172b5894a1cff472703520ab"
   },
   "xdg-desktop-portal": {
-    "version": "1.22.1",
-    "url": "https://github.com/flatpak/xdg-desktop-portal/releases/download/1.22.1/xdg-desktop-portal-1.22.1.tar.xz",
-    "sha256": "d4879ddb3d65ff1a8f19187497e6f13dc5d267bcac404a5d501218be355753d3"
+    "version": "1.22.2",
+    "url": "https://github.com/flatpak/xdg-desktop-portal/releases/download/1.22.2/xdg-desktop-portal-1.22.2.tar.xz",
+    "sha256": "f2e13b816eccca84d3986fc4cd7fd64234fdd2a2d13b45f76e6ccde30a257473"
   },
   "libepoxy": {
     "version": "1.5.10",
