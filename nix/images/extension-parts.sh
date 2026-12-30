@@ -36,6 +36,17 @@ if [ -n "$in_two_packages" ]; then
     echo "extension-parts.sh: the paths above are in more than one package" >&2
     exit 1
 fi
+# A package of kernel modules says which kernel they are of
+# (boot/apple-intel-modules.sh).  A store can have the modules of one build
+# and a system with another's, whose kernel would refuse each of them.
+kernel_of_system=$(sha256sum < $system_image/usr-partition/vmlinuz)
+for package in $contents_packages; do
+    [ -e $package/of-kernel ] || continue
+    if [ "$(cat $package/of-kernel)" != "$kernel_of_system" ]; then
+        echo "extension-parts.sh: the modules in $package are of another build of the kernel than the system's" >&2
+        exit 1
+    fi
+done
 for package in $contents_packages; do
     # --no-preserve=ownership: a build is one user, and cannot give a
     # file to the store's

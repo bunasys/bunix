@@ -92,6 +92,33 @@ if [ $install_modules = yes ]; then
         echo "linux.sh: the modules above are not compressed" >&2
         exit 1
     fi
+
+    # The modules of a board's extension go beside /usr, for the package
+    # the extension takes them from (boot.nix: apple-intel-modules).
+    # After depmod: /usr's index names them too, so once the extension
+    # is laid over /usr they are found, and no index is made on the
+    # machine.  Without the extension, loading one says that its file is
+    # not there.
+    modules=usr/lib/modules/$release
+    for module in $apple_intel_modules; do
+        file=$(cd $out && find $modules/kernel -name "$module.ko.zst")
+        if [ ! -f "$out/$file" ]; then
+            echo "linux.sh: there is not one module $module: '$file'" >&2
+            exit 1
+        fi
+        install -d "$out/apple-intel/$(dirname "$file")"
+        mv "$out/$file" "$out/apple-intel/$file"
+    done
+    # What stays in /usr is to work without the extension
+    while IFS=: read -r module needs; do
+        [ -e "$out/$modules/$module" ] || continue
+        for needed in $needs; do
+            if [ ! -e "$out/$modules/$needed" ]; then
+                echo "linux.sh: $module stays in /usr, and needs $needed, which does not" >&2
+                exit 1
+            fi
+        done
+    done < $out/$modules/modules.dep
 fi
 
 if [ -n "$device_trees" ]; then

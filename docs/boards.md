@@ -9,8 +9,9 @@ systemd-sysupdate, unified kernel images and system extensions
 modules or `/usr` is `docs/owner-signing.md`.
 
 Status: design, written 2026-12-15, `apple-intel` added 2026-12-26.  Of
-it there is what "Steps" 2 names, and an `apple-intel` extension that
-only has the fans' service; no board is chosen or updated as one yet.
+it there is what "Steps" 2 names, and an `apple-intel` extension with
+the fans' service and the Wi-Fi's driver; no board is chosen or updated
+as one yet.
 
 Terms used here:
 
@@ -115,11 +116,32 @@ The battery's driver is what its ACPI tables point to, not yet tried.
   controller they can stay slow while the processor gets hot.  The
   extension has `mbpfan`, a service that sets them by its temperature.
 * **As it is now.**  `bunix ext enable apple-intel` turns the extension
-  on, on x86-64 only.  It has `mbpfan` and no modules: `applesmc` is in
-  every PC's `/usr` until an extension can bring modules (step 3).
-* **Wi-Fi's firmware** is Broadcom's, and not bunix's to hand out.  The
-  driver is in the extension; the file is the owner's to add.  How is
-  open.
+  on, on x86-64 only.  It has `mbpfan`, and one driver, the Wi-Fi's
+  (`apple_intel_modules` in `nix/boot.nix` is the list).  `applesmc` is
+  still in every PC's `/usr`.
+* **Wi-Fi's driver** is `b43`, the kernel's own.  Broadcom's `wl` is
+  said to be faster and steadier on this chip.  But it is closed code of
+  2015 that bunix would have to sign for its kernel, and it has flaws an
+  access point can use that nobody fixes (CVE-2019-9501, CVE-2019-9502).
+  `b43` has no 5 GHz on this chip: the Mac sees 2.4 GHz networks only.
+* **Wi-Fi's firmware** is Broadcom's, and not bunix's to hand out.  Its
+  owner puts it in `/var/lib/vendorfw/b43`, once ("The Wi-Fi's firmware",
+  below).
+
+### The Wi-Fi's firmware
+
+On the Mac, with a cable for the network, and Nix (`bunix tools add nix`).
+Broadcom's files are downloaded and taken apart on the machine:
+
+```
+NIXPKGS_ALLOW_UNFREE=1 nix build --impure --out-link b43-firmware nixpkgs#b43Firmware_6_30_163_46
+run0 mkdir -p /var/lib/vendorfw
+run0 cp -rL --no-preserve=mode $PWD/b43-firmware/lib/firmware/b43 /var/lib/vendorfw/
+run0 bunix ext enable apple-intel
+```
+
+Then restart: a driver that was loaded before its firmware was there does
+not ask again.  Updates leave the files alone.
 
 ## How a machine gets and keeps its board
 
@@ -150,20 +172,35 @@ owner's (`docs/owner-signing.md`).
 * **Loaded late.**  `systemd-sysext` merges extensions after udev has
   gone over the machine's devices once, so udev's first pass finds no
   driver for a device whose module is in an extension.  After the
-  merge, `systemd-sysext.service.d/bunix.conf` has udev go over every
-  device again as if each had just appeared (`udevadm trigger
-  --action=add`, then `udevadm settle`), and makes the device nodes of
-  the modules it brings (`kmod static-nodes`).  Nothing that `/usr`,
-  `/var` or the root file system needs may be in an extension.
+  merge, `systemd-sysext.service.d/bunix.conf` has udev go over the PCI
+  devices again as if each had just appeared (`udevadm trigger
+  --action=add`).  Devices on other buses, and the device nodes of the
+  modules an extension brings (`kmod static-nodes`), are to be added
+  with the first module that needs them.  Nothing that `/usr`, `/var` or
+  the root file system needs may be in an extension.
 * **One index.**  kmod finds modules through one set of index files in
   `/usr/lib/modules/<release>/` (`modules.dep`, `modules.alias`, ...).
   Laid over each other, the extensions' and `/usr`'s would hide one
   another: the last one wins, and the others' modules are never loaded.
-  So an extension carries modules and no index (its build refuses one),
-  and after the merge a service runs `depmod` for the running kernel
-  into a directory in memory laid over `/usr/lib/modules/<release>/`.
+  So an extension carries modules and no index.
+  A board's modules are of the kernel's own build, which makes the index
+  while it has them all (`nix/boot/linux.sh`): `/usr`'s names them too,
+  and they are found once the extension is there.  Without it, the
+  device has no driver, and `modprobe` says that the file is missing.
+  The extension's build refuses modules of another build than the
+  system's kernel (`nix/images/extension-parts.sh`).
+  Modules of another build, an owner's or NVIDIA's, are in no index.
+  They need one made on the machine: after the merge a service runs
+  `depmod` for the running kernel into a directory in memory laid over
+  `/usr/lib/modules/<release>/`.  Not built yet.
   The index only says where a module is; the kernel still checks each
   module's signature as it loads it.
+* **Firmware its owner adds.**  The kernel looks where it is told before
+  it looks in `/usr`, so of `/var/lib/vendorfw` it is told of the
+  directories a board's drivers ask for, and no others
+  (`usr/lib/bunix/owner-firmware`; `b43` is the only one yet).  It is
+  told before the merge: udev may load a driver as soon as its module is
+  there, and a driver asks for its firmware once.
 
 ## Boot files
 
