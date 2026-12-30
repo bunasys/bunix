@@ -33,7 +33,8 @@ missing).  Not tried on such a machine.
 ## What you need
 
 - The builder for aarch64 (`tools/nix-builder/lima.yaml`), running, on
-  this Mac or on one reachable over SSH (`BUNIX_AARCH64_BUILDER`); and
+  this Mac or on one reachable over SSH (`BUNIX_AARCH64_BUILDER`), or in
+  its place an aarch64 Linux machine with Nix (`BUNIX_AARCH64_MACHINE`); and
   an x86_64 machine with bunix, set up with `bunix tools add nix
   --builder` and reachable over SSH (`BUNIX_X86_BUILDER`).  The
   Mac `tools/publish.sh` is run on is the one you sit at: 1Password
