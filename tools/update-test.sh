@@ -31,7 +31,9 @@
 #      downloaded and laid over /usr at once, and its programs run.
 #      While no release has the extension, asking leaves the machine as
 #      it was.  It has no Nix: `bunix tools add nix` installs it, and
-#      keeps a store that is there; `--builder` sets it up to build bunix
+#      keeps a store that is there; `--builder` sets it up to build bunix.
+#      On x86_64 the apple-intel extension's Wi-Fi driver loads, a module
+#      of the kernel's that /usr does not have
 #   4. the llvm extension builds software: turned on the same way, a C
 #      and a C++ program are compiled and run, and /usr/local takes
 #      what is installed there
@@ -148,6 +150,10 @@ broken_update=$(build "$source"/nix/images/update.nix --argstr version "$broken"
 installed_update=$(build "$source"/nix/images/update.nix)
 installed_devtools=$(build "$source"/nix/images/devtools.nix -A image)
 installed_llvm=$(build "$source"/nix/images/llvm.nix -A image)
+# x86_64's alone: the extension that brings modules of the kernel's
+if [ "$architecture" = x86_64 ]; then
+    installed_apple_intel=$(build "$source"/nix/images/apple-intel.nix -A image)
+fi
 next_devtools=$(build "$source"/nix/images/devtools.nix -A image --argstr version "$next")
 # and its file system alone, before anything was signed: what an
 # extension nobody signed would be
@@ -171,6 +177,9 @@ in_machine_directory "truncate -s +2G disk.raw"
 copy_built_directory "$installed_update" "$work/served/installed"
 copy_built_directory "$installed_devtools" "$work/served/installed"
 copy_built_directory "$installed_llvm" "$work/served/installed"
+if [ "$architecture" = x86_64 ]; then
+    copy_built_directory "$installed_apple_intel" "$work/served/installed"
+fi
 copy_built_directory "$next_update" "$work/served/next"
 copy_built_directory "$broken_update" "$work/served/broken"
 copy_built_directory "$next_devtools" "$work/served/next"
@@ -495,6 +504,41 @@ if in_guest "test -e /etc/sysupdate.d/llvm.feature.d"; then
     fail "bunix ext enable enabled llvm, though the name after it is no extension's"
 fi
 echo "  on, and its programs run: $(head -n 1 "$work/ext-enable-programs.log")"
+
+# x86_64: the apple-intel extension brings a driver, b43, whose module
+# /usr's index names and /usr does not have.  This machine has no such
+# device; what is seen is that the kernel takes the module from there, and
+# is told of the owner's firmware for it and of nothing else beside it.
+# Off again after, or the machine would take no version without it.
+if [ "$architecture" = x86_64 ]; then
+    if in_guest modprobe b43 2> "$work/b43-without-extension.log"; then
+        fail "/usr has the module b43, which is the apple-intel extension's"
+    fi
+    in_guest "mkdir -p /var/lib/vendorfw/b43 /var/lib/vendorfw/i915" \
+        || fail "could not make the owner's directories of firmware"
+    # What the kernel has been told by the time the extension is laid over
+    # /usr, when udev may load the driver: later is too late.  It is told
+    # of nothing first (a byte of 0 empties its setting), as at boot.
+    in_guest "printf \"\\\\0\" > /sys/module/firmware_class/parameters/path &&
+        mkdir -p /run/systemd/system/systemd-sysext.service.d &&
+        cat > /run/systemd/system/systemd-sysext.service.d/zz-test.conf &&
+        systemctl daemon-reload" <<'END' || fail "could not have the merge watched"
+[Service]
+ExecStartPre=/usr/bin/cp /sys/module/firmware_class/parameters/path /run/path-before-merge
+END
+    in_guest bunix ext enable apple-intel > "$work/ext-enable-apple-intel.log" 2>&1 \
+        || fail "bunix ext enable apple-intel failed; see $work/ext-enable-apple-intel.log"
+    in_guest modprobe b43 2> "$work/b43.log" \
+        || fail "the module b43 of the apple-intel extension does not load; see $work/b43.log"
+    kernels_firmware=$(in_guest "ls \$(cat /run/path-before-merge)")
+    [ "$kernels_firmware" = b43 ] \
+        || fail "the kernel is told of the owner's firmware '$kernels_firmware', and not of b43 alone"
+    in_guest "modprobe -r b43 && rm /run/systemd/system/systemd-sysext.service.d/zz-test.conf && systemctl daemon-reload &&
+        rm -r /etc/sysupdate.d/apple-intel.feature.d /var/lib/vendorfw /var/lib/bunix/extensions/apple-intel_*.raw &&
+        systemctl restart systemd-sysext.service" \
+        || fail "the apple-intel extension could not be taken off again"
+    echo "  apple-intel: its Wi-Fi driver loads, and finds the owner's firmware"
+fi
 
 # devtools brings no Nix (#46): it is its makers' latest release
 # (`bunix tools add nix`, from the internet).  Removed and added again, it

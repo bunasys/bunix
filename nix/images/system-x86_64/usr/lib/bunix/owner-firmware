@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# Names to the kernel the firmware a machine's owner has put in
+# /var/lib/vendorfw, for the drivers of the apple-intel extension
+# (systemd-sysext.service.d/owner-firmware.conf runs this).
+#
+# Only b43, the Wi-Fi's, whose firmware bunix may not hand out: the kernel
+# looks where it is told before it looks in /usr, whose firmware is checked
+# with it.  Told of /var/lib/vendorfw itself, it would take a file there in
+# place of any of /usr's.
+set -eu
+
+shown=/run/bunix/owner-firmware
+kernels_path=/sys/module/firmware_class/parameters/path
+
+# The machine was started with a directory of its own: that one stays
+named_already=$(cat $kernels_path)
+if [ -n "$named_already" ] && [ "$named_already" != $shown ]; then
+    exit 0
+fi
+
+# a link to nothing, where the owner has put none
+mkdir -p $shown
+ln -sfn /var/lib/vendorfw/b43 $shown/b43
+echo -n $shown > $kernels_path

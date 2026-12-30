@@ -55,7 +55,20 @@ let
       # bunix's mark in one colour, for the screen of a kernel that
       # stops (tools/render-branding.sh makes it)
       logo = ../files/branding/logo-mono.pbm;
+      # x86: what only an Intel Mac has a use for, by module.  Built with
+      # the kernel, as it takes no other build's, and left out of /usr.
+      # Wi-Fi (BCM4331): b43, and what it needs.
+      apple_intel_modules = [ "b43" "bcma" "cordic" ];
     };
+  };
+
+  # The kernel's modules for the apple-intel extension
+  # (images/apple-intel.nix), as linux.sh set them aside.  For x86.
+  apple-intel-modules = mkSystemPackage {
+    name = "apple-intel-modules";
+    version = sources.linux.version;
+    script = ./boot/apple-intel-modules.sh;
+    env = { kernel = linux; };
   };
 
   # Aura, Aurora Silicon's boot loader for Apple Silicon Macs (from m1n1):
@@ -168,5 +181,5 @@ let
   };
 in
 {
-  inherit linux aura mac-stage2 u-boot-apple u-boot-qemu firmware microcode shim;
+  inherit linux apple-intel-modules aura mac-stage2 u-boot-apple u-boot-qemu firmware microcode shim;
 }

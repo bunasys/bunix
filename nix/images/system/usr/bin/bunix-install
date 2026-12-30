@@ -582,6 +582,11 @@ fi
 # has none, before anything is deleted: an earlier bunix on this disk may
 # have the only copy.
 firmware_of_this_boot=$(cat /sys/module/firmware_class/parameters/path)
+# On x86 that may be links to what the owner put in /var/lib/vendorfw
+# (usr/lib/bunix/owner-firmware): the files are what is kept
+if [ "$firmware_of_this_boot" = /run/bunix/owner-firmware ]; then
+  firmware_of_this_boot=/var/lib/vendorfw
+fi
 was_handed_firmware=no
 if [ -n "$firmware_of_this_boot" ] && [ -d "$firmware_of_this_boot" ]; then
   was_handed_firmware=yes

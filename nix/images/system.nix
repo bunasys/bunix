@@ -141,7 +141,7 @@ stagedBuild {
     #   usr/bin/gpg, which systemd runs to check it: not GnuPG, but a
     #   script that hands the check to sqv.
     # - system-x86_64/, x86 only: the board extension of Intel Macs, as
-    #   sysupdate is told of it.
+    #   sysupdate is told of it, and its owner's firmware for it.
     bunix_files = [ ./system ] ++ (if system == "x86_64-linux" then [ ./system-x86_64 ] else []);
     # passwd: a user changes their own password, in /etc/shadow, which
     # only root may write (PAM asks for the old one first).
