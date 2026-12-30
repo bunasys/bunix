@@ -15,6 +15,9 @@
 # Installed in /usr/lib/modules/<release>/, the place UAPI.9 gives the
 # kernel image, as vmlinuz whatever the architecture calls it.
 unpack $src
+for fix in $patches; do
+    patch -p1 < $fix
+done
 
 case $system in
     aarch64-linux)
