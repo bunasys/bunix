@@ -67,6 +67,9 @@
 #                        built, for ssh; default: this Mac.  For a run
 #                        on another Mac than the builder's: the one
 #                        whose person is at it, for the password manager.
+#   BUNIX_AARCH64_MACHINE
+#                        in place of a Mac's builder: an aarch64 Linux
+#                        machine that builds with its own Nix, for ssh
 #   BUNIX_MANIFEST_DAYS  for how long the list is good; default 30
 #   BUNIX_SIGNED_BY      `development`: test systems' files, whose images
 #                        the builds sign with the development key
@@ -77,8 +80,9 @@
 #                        in its name, and is never to be uploaded.
 #
 # Needs: git, limactl with the builder running (here, or on
-# BUNIX_AARCH64_BUILDER), ssh to the x86_64 builder, and what
-# tools/sign.sh, tools/sign-kernel-image.sh and tools/sign-list.sh need.
+# BUNIX_AARCH64_BUILDER; not with BUNIX_AARCH64_MACHINE), ssh to the
+# x86_64 builder, and what tools/sign.sh, tools/sign-kernel-image.sh and
+# tools/sign-list.sh need.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -86,6 +90,7 @@ out=${1:?usage: tools/publish.sh <output directory>}
 architectures=${BUNIX_ARCHITECTURES:-aarch64 x86_64}
 x86_builder=${BUNIX_X86_BUILDER:-reenas-bunix.local}
 aarch64_builders_mac=${BUNIX_AARCH64_BUILDER:-}
+aarch64_machine=${BUNIX_AARCH64_MACHINE:-}
 days=${BUNIX_MANIFEST_DAYS:-30}
 signed_by=${BUNIX_SIGNED_BY:-release}
 
@@ -95,6 +100,9 @@ die() {
 }
 
 # What would stop this run is found now, not after the builds.
+if [ -n "$aarch64_builders_mac" ] && [ -n "$aarch64_machine" ]; then
+    die "aarch64 is built in one place: set BUNIX_AARCH64_BUILDER or BUNIX_AARCH64_MACHINE, not both"
+fi
 command -v sq > /dev/null || die "no sq to sign the list with (brew install sequoia-sq)"
 case $signed_by in
     release)
@@ -152,18 +160,20 @@ trap 'rm -rf "$unfinished" "$signed_here"' EXIT
 # The commands are to have no single quote in them: what goes to ssh
 # goes inside a pair of them.
 #
-# The x86_64 builder's own shell is not bash, and what ssh runs there does
-# not have Nix in its PATH.
-x86_nix='export PATH=/nix/var/nix/profiles/default/bin:$PATH'
+# A builder's own shell may not be bash, and what ssh runs there does not
+# have Nix in its PATH.
+nix_in_path='export PATH=/nix/var/nix/profiles/default/bin:$PATH'
 in_builder() {
     case $1 in
         aarch64)
-            if [ -z "$aarch64_builders_mac" ]; then
+            if [ -n "$aarch64_machine" ]; then
+                ssh "$aarch64_machine" "bash -c '$nix_in_path && $2'"
+            elif [ -z "$aarch64_builders_mac" ]; then
                 limactl shell bunix-builder bash -c "cd && $2"
             else
                 ssh "$aarch64_builders_mac" "limactl shell bunix-builder bash -c 'cd && $2'"
             fi ;;
-        x86_64) ssh "$x86_builder" "bash -c '$x86_nix && $2'" ;;
+        x86_64) ssh "$x86_builder" "bash -c '$nix_in_path && $2'" ;;
         *) die "nothing builds for $1" ;;
     esac
 }
