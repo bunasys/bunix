@@ -28,13 +28,12 @@ settings=$out/usr/share/upower
 mkdir -p $settings
 mv $out/etc/UPower/UPower.conf $settings/UPower.conf
 rm -r $out/etc
-# When the battery is all but empty: power off.  Its own choice, Auto,
-# is logind's Sleep(), which is a suspend where there is no hibernation,
-# as on a Mac: the battery then runs out while it sleeps, and the
-# machine is cut off without a clean shutdown.
-sed -i 's/^CriticalPowerAction=Auto$/CriticalPowerAction=PowerOff/' $settings/UPower.conf
+# When the battery is all but empty: power off.  Its own choice,
+# HybridSleep, falls back on others where there is no hibernation, as on
+# a Mac: bunix names the one it wants, a clean shutdown.
+sed -i 's/^CriticalPowerAction=.*$/CriticalPowerAction=PowerOff/' $settings/UPower.conf
 grep -q -x 'CriticalPowerAction=PowerOff' $settings/UPower.conf || {
-    echo "upower.sh: UPower.conf's CriticalPowerAction is not Auto any more" >&2
+    echo "upower.sh: UPower.conf has no CriticalPowerAction any more" >&2
     exit 1
 }
 install -D -m 644 /dev/stdin $out/usr/lib/systemd/system/upower.service.d/bunix.conf <<'UNIT'
