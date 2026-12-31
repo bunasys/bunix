@@ -205,7 +205,7 @@ for who in signer stranger; do
     mkdir -m 700 "$signing_keys/$who"
     gpg --homedir "$signing_keys/$who" --batch --quiet --passphrase '' \
         --faked-system-time $an_hour_ago \
-        --quick-generate-key "bunix update test: $who" ed25519 sign never 2>> "$work/gpg.log" \
+        --quick-generate-key "bunix update test: $who" nistp384 sign never 2>> "$work/gpg.log" \
         || fail "gpg made no key for the $who; see $work/gpg.log"
 done
 in_a_month=$(date -u -v+30d +%F)
