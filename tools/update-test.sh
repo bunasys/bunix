@@ -71,7 +71,7 @@
 #   BUNIX_ARCHITECTURE, BUNIX_X86_BUILDER
 #                    tools/test-machine.sh
 #   BUNIX_SSH_KEY    the public key the test logs in with; default
-#                    ~/.ssh/id_ed25519.pub
+#                    ~/.ssh/id_mldsa44_ed25519.pub
 #   BUNIX_SSH_PORT   the Mac's port for the machine's SSH; default 2022
 #   BUNIX_HTTP_PORT  the Mac's port the files are served on; default 8643
 #
@@ -91,7 +91,7 @@ if [ "${BUNIX_EFI:-}" = u-boot ] && [ "$architecture" != aarch64 ]; then
 fi
 ssh_port=${BUNIX_SSH_PORT:-2022}
 http_port=${BUNIX_HTTP_PORT:-8643}
-public_key_file=${BUNIX_SSH_KEY:-$HOME/.ssh/id_ed25519.pub}
+public_key_file=${BUNIX_SSH_KEY:-$HOME/.ssh/id_mldsa44_ed25519.pub}
 if [ ! -f "$public_key_file" ]; then
     echo "update-test.sh: no public key in $public_key_file to log in with" >&2
     exit 1

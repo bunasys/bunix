@@ -31,7 +31,7 @@
 #                     well, as root, by bash (tools/vm-checks/).  The
 #                     check fails if it does, or if it leaves a unit
 #                     failed.
-#   BUNIX_SSH_KEY     the public key that may; default ~/.ssh/id_ed25519.pub
+#   BUNIX_SSH_KEY     the public key that may; default ~/.ssh/id_mldsa44_ed25519.pub
 #   BUNIX_SSH_PORT    the Mac's port for it; default 2022
 #   BUNIX_MONITOR     set, to look at the machine's screen: QEMU's
 #                     monitor is then the socket machine/monitor in this
@@ -107,7 +107,7 @@ fi
 #   ssh -p 2022 -o UserKnownHostsFile=/dev/null root@127.0.0.1
 #
 # (no known_hosts: the guest makes new host keys at every boot).
-public_key_file=${BUNIX_SSH_KEY:-$HOME/.ssh/id_ed25519.pub}
+public_key_file=${BUNIX_SSH_KEY:-$HOME/.ssh/id_mldsa44_ed25519.pub}
 
 # The key that may log in is this user's, given on the kernel's command
 # line as what systemd calls a credential, which sshd's unit takes

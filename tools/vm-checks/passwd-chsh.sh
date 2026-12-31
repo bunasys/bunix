@@ -28,7 +28,7 @@ privileged=$(find /usr -type f -perm /6000 | sort | tr '\n' ' ')
 [ "$privileged" = "/usr/bin/chsh /usr/bin/passwd " ] || fail "set-user-id or set-group-id: $privileged"
 
 key=$(mktemp -d)/key
-ssh-keygen -q -t ed25519 -N '' -f $key
+ssh-keygen -q -t mldsa44-ed25519 -N '' -f $key
 for name in $user $other_user; do
     useradd $name
     echo "$name:$first_password" | chpasswd

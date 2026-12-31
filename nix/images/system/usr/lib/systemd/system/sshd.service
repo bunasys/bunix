@@ -25,7 +25,7 @@ ImportCredential=bunix.authorized_keys
 # of that file, and this reaches it with an update.  PAM makes each login
 # a session logind knows (usr/lib/pam.d/sshd); keys stay the only way in.
 ExecStart=/usr/bin/sshd -D -o UsePAM=yes \
-    -o HostKey=/var/lib/sshd/etc/ssh/ssh_host_ed25519_key \
+    -o HostKey=/var/lib/sshd/etc/ssh/ssh_host_mldsa44_ed25519_key \
     -o HostKey=/var/lib/sshd/etc/ssh/ssh_host_rsa_key \
     -o HostKey=/var/lib/sshd/etc/ssh/ssh_host_ecdsa_key \
     -o "AuthorizedKeysFile=.ssh/authorized_keys %d/bunix.authorized_keys"

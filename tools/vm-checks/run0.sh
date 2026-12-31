@@ -24,7 +24,7 @@ echo "polkit answers, and its password check waits to be asked"
     || fail "polkit-agent-helper.socket is not active: no password can be checked"
 
 key=$(mktemp -d)/key
-ssh-keygen -q -t ed25519 -N '' -f $key
+ssh-keygen -q -t mldsa44-ed25519 -N '' -f $key
 make_user() {
     local user=$1 password=$2
     useradd $user

@@ -18,7 +18,7 @@
 # keyboard, and, once it is on a network, `ssh root@<its address>`.
 #
 #   BUNIX_SSH_KEY     the public key that may log in; default
-#                     ~/.ssh/id_ed25519.pub
+#                     ~/.ssh/id_mldsa44_ed25519.pub
 #   BUNIX_ROOT        the name of a partition of that Mac's disk to keep
 #                     /var, /home and /root on, as bunix-root.  Without
 #                     it nothing outlasts the boot.
@@ -87,7 +87,7 @@ fi
 
 # as tools/boot-vm.sh: the key is given on the kernel's command line, as a
 # credential of systemd's
-public_key_file=${BUNIX_SSH_KEY:-$HOME/.ssh/id_ed25519.pub}
+public_key_file=${BUNIX_SSH_KEY:-$HOME/.ssh/id_mldsa44_ed25519.pub}
 authorized_keys=
 if [ -f "$public_key_file" ]; then
     authorized_keys="systemd.set_credential_binary=bunix.authorized_keys:$(base64 < "$public_key_file" | tr -d '\n')"
