@@ -71,14 +71,14 @@
 #   BUNIX_ARCHITECTURE, BUNIX_X86_BUILDER
 #                    tools/test-machine.sh
 #   BUNIX_SSH_KEY    the public key the test logs in with; default
-#                    ~/.ssh/id_ed25519.pub
+#                    ~/.ssh/id_mldsa44_ed25519.pub
 #   BUNIX_SSH_PORT   the Mac's port for the machine's SSH; default 2022
 #
 # Needs: what tools/boot-vm.sh needs.
 set -eu
 
 ssh_port=${BUNIX_SSH_PORT:-2022}
-public_key_file=${BUNIX_SSH_KEY:-$HOME/.ssh/id_ed25519.pub}
+public_key_file=${BUNIX_SSH_KEY:-$HOME/.ssh/id_mldsa44_ed25519.pub}
 if [ ! -f "$public_key_file" ]; then
     echo "install-test.sh: no public key in $public_key_file to log in with" >&2
     exit 1

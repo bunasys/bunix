@@ -48,7 +48,7 @@ echo "root runs a command as the user"
 
 echo "the user logs in over SSH with a key, into a session of logind's"
 key=$(mktemp -d)/key
-ssh-keygen -q -t ed25519 -N '' -f $key
+ssh-keygen -q -t mldsa44-ed25519 -N '' -f $key
 install -d -m 700 -o $user -g $user /home/$user/.ssh
 install -m 600 -o $user -g $user $key.pub /home/$user/.ssh/authorized_keys
 # -n: nothing of this script's own input is the command's to read
