@@ -1,4 +1,7 @@
 unpack $src
+for fix in $patches; do
+    patch -p1 < $fix
+done
 
 # the kernel's headers, beside glibc's own
 mkdir -p $out/usr

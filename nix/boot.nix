@@ -49,6 +49,14 @@ let
       ++ (if system == "x86_64-linux" then [ base.elfutils base.pkgconf base.zstd base.kmod ] else []);
     env = {
       requiredSystemFeatures = [ "big-parallel" ];
+      # Linux 7.3.11's, which Aurora's 7.3.0 does not have yet: sockets
+      # that IPv4 and IPv6 take for each other's, with which a remote
+      # sender corrupts the kernel's memory (0002: CVE-2026-157840,
+      # "ConfusedTCP").  To go when the source has them.
+      patches = [
+        ../files/linux/0001-tcp-type-confusion-on-receive.patch
+        ../files/linux/0002-ipv4-ignore-icmp-errors-for-ipv6-sockets.patch
+      ];
       options_directory = ./boot/linux;
       # whose signature on an image's hash the kernel takes: public
       verity_certificate = ../keys/verity.crt;

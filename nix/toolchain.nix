@@ -42,7 +42,14 @@ let
     name = "glibc";
     source = sources.glibc;
     script = ./toolchain/glibc.sh;
-    env = { linux_headers = stage1.linuxHeaders; };
+    env = {
+      linux_headers = stage1.linuxHeaders;
+      # Upstream's fixes since the release, which it publishes on a branch
+      # and not as releases: a dozen CVEs, one of them setuid programs that
+      # took OUTPUT_CHARSET from whoever ran them (CVE-2026-136270).  A new
+      # one of these rebuilds everything, as a new glibc does.
+      patches = [ ../files/glibc/2.44-stable-21db70b.patch ];
+    };
   };
 
   binutils = mkSystemPackage {
