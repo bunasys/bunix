@@ -108,8 +108,8 @@ case $signed_by in
     release)
         # A key from a file is for a trial; left in the environment, it
         # would sign a release in place of bunix's.
-        if [ -n "${BUNIX_RELEASE_KEY_FILE:-}${BUNIX_VERITY_KEY_FILE:-}${BUNIX_SECURE_BOOT_KEY_FILE:-}" ]; then
-            die "a release takes its keys from the password manager: unset BUNIX_RELEASE_KEY_FILE, BUNIX_VERITY_KEY_FILE and BUNIX_SECURE_BOOT_KEY_FILE"
+        if [ -n "${BUNIX_RELEASE_KEY_FILE:-}${BUNIX_TRANSITION_RELEASE_KEY_FILE:-}${BUNIX_VERITY_KEY_FILE:-}${BUNIX_SECURE_BOOT_KEY_FILE:-}" ]; then
+            die "a release takes its keys from the password manager: unset BUNIX_RELEASE_KEY_FILE, BUNIX_TRANSITION_RELEASE_KEY_FILE, BUNIX_VERITY_KEY_FILE and BUNIX_SECURE_BOOT_KEY_FILE"
         fi
         # and its certificates from the repository
         if [ -n "${BUNIX_VERITY_CERTIFICATE:-}${BUNIX_SECURE_BOOT_CERTIFICATE:-}" ]; then
@@ -365,13 +365,32 @@ done
 # bytes: that is how systemd reads it.  (date -v: this runs on a Mac.)
 best_before=BEST-BEFORE-$(date -u -v+"$days"d +%F)
 (cd "$unfinished" && touch "$best_before" && shasum -a 256 * > SHA256SUMS && rm "$best_before")
-tools/sign-list.sh "$unfinished/SHA256SUMS" > "$unfinished/SHA256SUMS.gpg"
+
+# During a release-key rollover (docs/updates.md), keys/release-ed25519-retiring.pgp
+# is kept in the repository for the transition release so that publish.sh
+# automatically co-signs SHA256SUMS with the retiring key and checks both
+# signatures.  Remove that file for the cutover release after it.
+retiring_cert=keys/release-ed25519-retiring.pgp
+if [ "$signed_by" = release ] && [ -r "$retiring_cert" ]; then
+    transition_doc=${BUNIX_TRANSITION_RELEASE_KEY_DOC:-"bunix release key (ed25519, retiring)"}
+    echo "publish.sh: transition release -- co-signing SHA256SUMS with '$transition_doc'"
+    BUNIX_TRANSITION_RELEASE_KEY_DOC="$transition_doc" \
+        tools/sign-list.sh "$unfinished/SHA256SUMS" > "$unfinished/SHA256SUMS.gpg"
+else
+    tools/sign-list.sh "$unfinished/SHA256SUMS" > "$unfinished/SHA256SUMS.gpg"
+fi
 
 # Signed by the key machines take, and not by another document of the
-# password manager: checked with the certificate they come with.
+# password manager: checked with the certificate they come with.  On a
+# transition release, checked against the retiring certificate as well so
+# existing machines on earlier releases can update to it.
 if [ $signed_by = release ]; then
     sq --home none verify --signer-file nix/images/system/usr/lib/systemd/import-pubring.pgp \
         --signature-file "$unfinished/SHA256SUMS.gpg" "$unfinished/SHA256SUMS" > /dev/null
+    if [ -r "$retiring_cert" ]; then
+        sq --home none verify --signer-file "$retiring_cert" \
+            --signature-file "$unfinished/SHA256SUMS.gpg" "$unfinished/SHA256SUMS" > /dev/null
+    fi
 fi
 
 mv "$unfinished" "$release"
@@ -382,4 +401,7 @@ if [ $signed_by = development ]; then
 fi
 echo "publish.sh: bunix $version is in $release"
 echo "  next: tools/release-test.sh $release <the version before>"
+if [ -r "$retiring_cert" ]; then
+    echo "  and from the retiring key: BUNIX_LIST_CERTIFICATE=$retiring_cert tools/release-test.sh $release <the version before>"
+fi
 echo "  its tag, when it is published (docs/release.md): git tag v$version $commit"

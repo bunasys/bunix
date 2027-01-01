@@ -15,10 +15,11 @@
 # that is not the one published with it, so it cannot start.  The Mac serves
 # their files, and the machine is told to look there.  Then:
 #
-#   1. the installed version takes the list of files bunix 0.5.5 was
-#      published with, as signed by the release key, by the certificate it
-#      comes with, and a list with a post-quantum signature (ML-DSA) by
-#      that key's certificate; and neither with a byte changed
+#   1. the installed version takes a list signed by the release key
+#      (ML-DSA-87+Ed448) by the certificate it comes with, refuses the
+#      retired Ed25519 release key's 0.5.5 list, takes a dual-signed
+#      list against either certificate alone, and refuses a list with a
+#      byte added
 #   2. it refuses the next version while the list of its files is not
 #      signed, is signed by a key the machine does not know, was changed
 #      after it was signed, or is past the day it says it is good until;
@@ -388,30 +389,41 @@ lists=$(dirname "$0")/update-test
 send_to_guest() {
     in_guest "cat > /tmp/$2" < "$1"
 }
-send_to_guest "$lists/0.5.5.SHA256SUMS" SHA256SUMS
-send_to_guest "$lists/0.5.5.SHA256SUMS.gpg" SHA256SUMS.gpg
+send_to_guest "$lists/release.SHA256SUMS" SHA256SUMS
+send_to_guest "$lists/release.SHA256SUMS.gpg" SHA256SUMS.gpg
 check_published_list='gpg --keyring=/usr/lib/systemd/import-pubring.pgp --verify /tmp/SHA256SUMS.gpg - < /tmp/SHA256SUMS'
 in_guest "$check_published_list" > "$work/release-key.log" 2>&1 \
-    || fail "the list bunix 0.5.5 was published with was not taken; see $work/release-key.log"
+    || fail "the list signed by the release key was not taken; see $work/release-key.log"
 in_guest "echo >> /tmp/SHA256SUMS"
 if in_guest "$check_published_list" > "$work/release-key-changed.log" 2>&1; then
-    fail "the list bunix 0.5.5 was published with was taken with a byte added"
+    fail "the list signed by the release key was taken with a byte added"
 fi
-echo "  taken as published, refused with a byte added"
+echo "  taken as signed by the release key, refused with a byte added"
 
-# A post-quantum signature (ML-DSA-87+Ed448, RFC 9980), by a test key,
-# for the release key to move to one
+# The retired Ed25519 release key (bunix 0.5.5's list) is no longer
+# trusted by /usr/lib/systemd/import-pubring.pgp
+send_to_guest "$lists/0.5.5.SHA256SUMS" 0.5.5.SHA256SUMS
+send_to_guest "$lists/0.5.5.SHA256SUMS.gpg" 0.5.5.SHA256SUMS.gpg
+if in_guest "gpg --keyring=/usr/lib/systemd/import-pubring.pgp --verify /tmp/0.5.5.SHA256SUMS.gpg - < /tmp/0.5.5.SHA256SUMS" \
+    > "$work/retired-key.log" 2>&1; then
+    fail "the list signed by the retired Ed25519 release key was still taken"
+fi
+echo "  retired Ed25519 release key: refused"
+
+# A dual-signed manifest (as used for a release-key rollover): a keyring
+# with only one of the two certificates still accepts it
 send_to_guest "$lists/post-quantum.pgp" post-quantum.pgp
 send_to_guest "$lists/post-quantum.SHA256SUMS" post-quantum.SHA256SUMS
 send_to_guest "$lists/post-quantum.SHA256SUMS.gpg" post-quantum.SHA256SUMS.gpg
-check_post_quantum_list='gpg --keyring=/tmp/post-quantum.pgp --verify /tmp/post-quantum.SHA256SUMS.gpg - < /tmp/post-quantum.SHA256SUMS'
-in_guest "$check_post_quantum_list" > "$work/post-quantum.log" 2>&1 \
-    || fail "a list with a post-quantum signature was not taken; see $work/post-quantum.log"
-in_guest "echo >> /tmp/post-quantum.SHA256SUMS"
-if in_guest "$check_post_quantum_list" > "$work/post-quantum-changed.log" 2>&1; then
-    fail "a list with a post-quantum signature was taken with a byte added"
-fi
-echo "  a post-quantum signature: taken, and refused with a byte added"
+send_to_guest "$lists/release.SHA256SUMS" dual-release.SHA256SUMS
+in_guest "cat /tmp/SHA256SUMS.gpg /tmp/post-quantum.SHA256SUMS.gpg > /tmp/dual.gpg"
+in_guest "gpg --keyring=/usr/lib/systemd/import-pubring.pgp --verify /tmp/dual.gpg - < /tmp/dual-release.SHA256SUMS" \
+    > "$work/dual-release.log" 2>&1 \
+    || fail "a dual-signed list was not taken by the system certificate; see $work/dual-release.log"
+in_guest "gpg --keyring=/tmp/post-quantum.pgp --verify /tmp/dual.gpg - < /tmp/post-quantum.SHA256SUMS" \
+    > "$work/dual-pq.log" 2>&1 \
+    || fail "a dual-signed list was not taken by the second certificate; see $work/dual-pq.log"
+echo "  a dual-signed list: taken by either certificate alone"
 
 echo "2. $installed refuses $next while its list of files cannot be trusted"
 look_for_updates_in next

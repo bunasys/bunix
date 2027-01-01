@@ -264,7 +264,8 @@ they do not want.
   extensions of 0.6.0 are never merged with it.
 * **Its channel.**  The owner publishes the files, and their list
   (`SHA256SUMS`, with the date until which it is good, as bunix's has:
-  `docs/updates.md`) signed with the owner's OpenPGP key, on a server of
+  `docs/updates.md`) signed with the owner's OpenPGP key (RFC 9980
+  `mldsa87-ed448`, matching bunix's release key), on a server of
   theirs; their build machine signs the list again before that date.
   The owner's `/usr` carries its channel: its sysupdate transfers name
   the owner's server, and its `import-pubring.pgp` the owner's

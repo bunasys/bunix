@@ -2,6 +2,7 @@
 # the signing keys: everything here is private but the certificates
 keys/*
 !keys/*.crt
+!keys/release-ed25519-retiring.pgp
 out/
 src/bunix/target/
 __pycache__/

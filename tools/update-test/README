@@ -1,16 +1,21 @@
 Signed lists that tools/update-test.sh has the system's gpg check (step
 1), as systemd-sysupdate has it check a release's SHA256SUMS.gpg:
 
-  0.5.5.SHA256SUMS(.gpg)      bunix 0.5.5's list as published, signed by
-                              the release key: taken by the certificate
+  release.SHA256SUMS(.gpg)    a list signed by the release key (RFC 9980
+                              ML-DSA-87+Ed448): taken by the certificate
                               the system comes with, and refused with a
                               byte added
+  0.5.5.SHA256SUMS(.gpg)      bunix 0.5.5's list as published, signed by
+                              the retired Ed25519 release key: refused by
+                              the certificate the system comes with
   post-quantum.SHA256SUMS(.gpg)
-                              a list signed by a test key of RFC 9980's
-                              ML-DSA-87+Ed448, whose certificate is
-                              post-quantum.pgp: the system's gpg checks
-                              post-quantum signatures, as the release key
-                              is to move to one (docs/updates.md)
+                              a list signed by a second test key of RFC
+                              9980's ML-DSA-87+Ed448, whose certificate is
+                              post-quantum.pgp: combined with
+                              release.SHA256SUMS.gpg to verify that a
+                              dual-signed list is accepted against either
+                              certificate alone (used during release-key
+                              rollovers; docs/updates.md)
 
 Kept here, not downloaded: older releases are deleted, and the latest
 may be signed by a key a checkout's system does not have yet.
