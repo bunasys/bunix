@@ -41,8 +41,11 @@ missing).  Not tried on such a machine.
   asks on its own screen.
 - The image key, the Secure Boot key and the release key, as the
   1Password documents "bunix verity key", "bunix secure boot key" and
-  "bunix release key".  No file has them, and no build reads them
-  (`docs/nix-usr-system.md`, "Who signs").
+  "bunix release key" (RFC 9980 ML-DSA-87+Ed448).  During the transition
+  release while `keys/release-ed25519-retiring.pgp` is present,
+  `tools/publish.sh` also asks for "bunix release key (ed25519, retiring)"
+  to co-sign `SHA256SUMS.gpg` and checks both signatures.  No file has
+  them, and no build reads them (`docs/nix-usr-system.md`, "Who signs").
 - `keys/secureboot.crt`, the Secure Boot key's certificate, in the
   checkout: what the x86-64 kernel image's signature is checked against.
 - Sequoia's `sq`, for the list's signature (`brew install sequoia-sq`),
@@ -87,6 +90,15 @@ takes it, restarts into it, and marks it good.
 ```
 tools/release-test.sh out/updates/<version> <the version before>
 BUNIX_ARCHITECTURE=x86_64 tools/release-test.sh out/updates/<version> <the version before>
+```
+
+On the transition release, also test updating from the retiring key's
+certificate so an existing 0.5.6–0.5.8 machine is verified to accept the
+dual-signed manifest:
+
+```
+BUNIX_LIST_CERTIFICATE=keys/release-ed25519-retiring.pgp \
+  tools/release-test.sh out/updates/<version> <the version before>
 ```
 
 Once for each architecture: the first machine is the Mac's, the second

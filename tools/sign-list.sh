@@ -17,6 +17,13 @@
 #   BUNIX_RELEASE_KEY_FILE
 #           a file to take the key from, in place of the password
 #           manager: for a key made to try this with
+#   BUNIX_TRANSITION_RELEASE_KEY_DOC
+#           1Password document name of a retiring release key to co-sign
+#           with during a key rollover (produces a dual-signed manifest
+#           that both old and new systems accept)
+#   BUNIX_TRANSITION_RELEASE_KEY_FILE
+#           a file to take the retiring key from, in place of the
+#           password manager: for testing a dual-signed manifest
 #
 # Needs: Sequoia's sq, and the 1Password command line (op), signed in,
 # with the key as the document "bunix release key".
@@ -31,6 +38,10 @@ if [ -t 1 ]; then
     echo "sign-list.sh: the signature is not text; send it to a file" >&2
     exit 1
 fi
+if [ -n "${BUNIX_TRANSITION_RELEASE_KEY_FILE:-}" ] && [ -n "${BUNIX_TRANSITION_RELEASE_KEY_DOC:-}" ]; then
+    echo "sign-list.sh: set BUNIX_TRANSITION_RELEASE_KEY_FILE or BUNIX_TRANSITION_RELEASE_KEY_DOC, not both" >&2
+    exit 1
+fi
 
 # The key goes from where it is kept into sq through a pipe: it is on no
 # disk on the way.
@@ -42,8 +53,21 @@ key() {
     fi
 }
 
+transition_key() {
+    if [ -n "${BUNIX_TRANSITION_RELEASE_KEY_FILE:-}" ]; then
+        cat "$BUNIX_TRANSITION_RELEASE_KEY_FILE"
+    else
+        op document get "$BUNIX_TRANSITION_RELEASE_KEY_DOC"
+    fi
+}
+
 # --home none: sq is to take nothing from, and keep nothing in, the
 # stores of keys it has for a person.  --binary, and beside the list
 # rather than around it: the form systemd asks for (SHA256SUMS.gpg).
 # sq says on its standard error whose key signed.
-sq --home none sign --signer-file <(key) --signature-file - --binary "$list"
+if [ -n "${BUNIX_TRANSITION_RELEASE_KEY_FILE:-}${BUNIX_TRANSITION_RELEASE_KEY_DOC:-}" ]; then
+    sq --home none sign --signer-file <(key) --signer-file <(transition_key) \
+        --signature-file - --binary "$list"
+else
+    sq --home none sign --signer-file <(key) --signature-file - --binary "$list"
+fi

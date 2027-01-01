@@ -65,8 +65,9 @@ bunix_<v>.<arch>.efi       Unified Kernel Image: kernel + initrd + command line
 <name>_<v>.<arch>.raw      an extension: devtools, llvm, gcc, desktop, and on
                            x86-64 apple-intel (sysext DDI, signed verity)
 SHA256SUMS                 hashes of all of the above, with BEST-BEFORE-<date>
-SHA256SUMS.gpg             OpenPGP signature over SHA256SUMS (Ed25519,
-                           made with Sequoia's sq, not GnuPG)
+SHA256SUMS.gpg             OpenPGP signature over SHA256SUMS (RFC 9980
+                           ML-DSA-87+Ed448, made with Sequoia's sq, not
+                           GnuPG)
 ```
 
 `<arch>` is `arm64` or `x86-64`; docs/release.md lists a release's files.
@@ -160,7 +161,7 @@ System side:
   `url-file` from the base URL into `/var/lib/bunix/extensions/`; the
   other extensions have a feature and a transfer each.
 * `/usr/lib/systemd/import-pubring.pgp`: the release certificate (v6,
-  Ed25519).  `/usr/bin/gpg` hands systemd-pull's check to `sqv`.
+  ML-DSA-87+Ed448).  `/usr/bin/gpg` hands systemd-pull's check to `sqv`.
 * `/usr/lib/systemd/sysext.conf.d/bunix.conf`:
   `ImagePolicy=root=signed+absent:usr=signed+absent` -- systemd's default
   also accepts unsigned images.
@@ -257,21 +258,32 @@ Nothing else (minisign, signify, SSH signatures, PKCS#7, Sigstore) is
 accepted.  So the format stays OpenPGP, but the implementation does not have
 to be GnuPG:
 
-* **Signing:** Sequoia's `sq` (Rust) with an Ed25519 key, from a password
-  manager, outside the build (`tools/sign-list.sh`).
+* **Signing:** Sequoia's `sq` (Rust) with an RFC 9980 ML-DSA-87+Ed448 key,
+  from a password manager, outside the build (`tools/sign-list.sh`).
 * **Verifying (on bunix):** Sequoia's verify-only `sqv` behind a small `gpg`
   wrapper (`nix/images/system/usr/bin/gpg`) that accepts exactly systemd-pull's
   command line.  (Sequoia's GnuPG-compatible front end, sequoia-chameleon-
   gnupg, has had no release since March 2025.)
 * **Cryptography:** OpenSSL, the system's libcrypto.  Of Sequoia's
   backends fit for use, it is the one that checks post-quantum signatures
-  as well (ML-DSA, RFC 9980; Botan, used through 0.5.5, does not), so that
-  the release key can move to one.  Its Rust bindings are made by bindgen,
-  with llvm's libclang, which the kernel's build has too.  Sequoia's pure
-  Rust backend is marked not production-ready and not constant-time.
-  A machine with the Botan sqv refuses a post-quantum signature: a list is
-  signed by the new key alone only once no machine is older than the
-  release that brings this sqv.  Until then, by both keys.
+  as well (ML-DSA, RFC 9980; Botan, used through 0.5.5, does not).  Its
+  Rust bindings are made by bindgen, with llvm's libclang, which the
+  kernel's build has too.  Sequoia's pure Rust backend is marked not
+  production-ready and not constant-time.
+* **Key rollover (Ed25519 → ML-DSA-87+Ed448):** The transition release
+  replaces `/usr/lib/systemd/import-pubring.pgp` with the new
+  ML-DSA-87+Ed448 certificate alone, while `tools/publish.sh` dual-signs
+  `SHA256SUMS.gpg` with both the new key and the retiring Ed25519 key
+  (triggered by `keys/release-ed25519-retiring.pgp`).  Existing 0.5.6+
+  machines accept the transition release via the Ed25519 signature and
+  reboot onto `/usr` trusting only the ML-DSA-87+Ed448 key; the next
+  release removes `keys/release-ed25519-retiring.pgp` and signs with
+  ML-DSA-87+Ed448 alone.  A 0.5.6+ machine that skips the transition
+  release can still recover without reinstalling by placing the new
+  certificate (verified out-of-band by fingerprint) at
+  `/etc/systemd/import-pubring.pgp`, running `bunix update && systemctl
+  reboot`, and then deleting `/etc/systemd/import-pubring.pgp` so future
+  rotations from `/usr` are not shadowed.
 
 The manifest signature is the second line of defence anyway.  The first is
 the kernel: every image's dm-verity root hash carries a PKCS#7 signature
